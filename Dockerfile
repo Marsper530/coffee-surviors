@@ -4,7 +4,7 @@ WORKDIR /app
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
-COPY standalone.py tower.py standalone-schema.sql transfer_archive.py ./
+COPY standalone.py tower.py lobby.py standalone-schema.sql transfer_archive.py ./
 COPY scripts/import-save.py scripts/native-ledger.mjs scripts/native-host.mjs scripts/native-tower.mjs ./scripts/
 COPY native-engine.mjs ./
 COPY client/ ./client/

@@ -8,7 +8,9 @@ main=client/'build/main-BhDiOjbR.js'
 source=(ROOT/'reference/main.js').read_text('utf8')
 old='function Yc(){return ly===null&&(ly=o_.includes(i_(location.hostname))),ly}'
 assert source.count(old)==1
-source=source.replace(old,'function Yc(){return ["127.0.0.1","localhost","[::1]"].includes(location.hostname)||o_.includes(i_(location.hostname))}')
+# Loopback hosts plus this machine's Tailscale address, so the game can be
+# reached from a phone on the tailnet without widening the check to any host.
+source=source.replace(old,'function Yc(){return ["127.0.0.1","localhost","[::1]","100.122.233.2","chenmac-mini.tail600973.ts.net"].includes(location.hostname)||o_.includes(i_(location.hostname))}')
 def patch_once(old,new):
     global source
     assert source.count(old)==1,old[:100]

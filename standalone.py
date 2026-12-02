@@ -15,6 +15,7 @@ import time
 from aiohttp import web, WSMsgType
 import psycopg
 import tower
+import lobby as lobby_mod
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
@@ -24,6 +25,7 @@ BUILD='9742f92f6'
 LOCAL_VERSION='second-jobs-1'
 limits=defaultdict(deque)
 RULES=json.loads((ROOT/'client/rules.json').read_text('utf8'))
+lobbies=lobby_mod.LobbyRegistry()
 
 def native(doc,body,run=None):
     result=subprocess.run(['node',str(ROOT/'scripts/native-ledger.mjs')],input=json.dumps({'doc':doc,'body':body,'run':run},default=str),capture_output=True,text=True,encoding='utf8',timeout=20)
@@ -141,6 +143,7 @@ def dispatch(method,action,b,token):
             con.execute('INSERT INTO localro.sessions(token,account) VALUES(%s,%s)',(hashlib.sha256(raw.encode()).hexdigest(),a['id']))
             return save_reply(a)|{'token':raw}
         if action in ('visit','crash'): return {'ok':True}
+        if action=='lobbies':return {'lobbies':lobbies.stats()}
         a=authenticate(con,token); aid=a['id']
         if action=='logout':
             con.execute('DELETE FROM localro.sessions WHERE token=%s',(hashlib.sha256(token.encode()).hexdigest(),));return {'ok':True}
@@ -277,7 +280,6 @@ def dispatch(method,action,b,token):
             con.execute('INSERT INTO localro.writes VALUES(%s,%s,%s,%s)',(aid,wid,digest,Jsonb(reply)))
             return reply
         if action=='ladder':return {'rows':[],'me':[],'season':'local'}
-        if action=='lobbies':return {'lobbies':[{'id':1,'n':1,'max':2000}]}
         raise Reject('unsupported',501)
 
 def run_cap(stage,request):
@@ -325,20 +327,78 @@ async def socket(request):
     if request.query.get('endless')=='1':return await tower.websocket(request,connect,authenticate,Reject)
     ws=web.WebSocketResponse(max_msg_size=32768,heartbeat=30)
     await ws.prepare(request)
+    lobby_id=int(request.query.get('l') or 1)
     uid=None
-    async for msg in ws:
-        if msg.type!=WSMsgType.TEXT:continue
-        try:
-            data=json.loads(msg.data);bounded(data)
-            if uid is None:
-                if data.get('t')!='hello':await ws.close(code=1008);break
-                def auth():
-                    with connect() as con:return authenticate(con,data.get('token',''))['id']
-                uid=await asyncio.to_thread(auth)
-                await ws.send_json({'t':'welcome','id':str(uid),'players':[],'channel':1})
-                await ws.send_json({'t':'friends','list':[],'asks':[]})
-            elif data.get('t')=='channels':await ws.send_json({'t':'channels','c':[{'id':1,'n':1}],'me':1})
-        except (ValueError,Reject):await ws.close(code=1008);break
+    player=None
+    lobby=lobbies.lobby(lobby_id)
+    try:
+        async for msg in ws:
+            if msg.type!=WSMsgType.TEXT:continue
+            try:
+                data=json.loads(msg.data);bounded(data)
+                if uid is None:
+                    if data.get('t')!='hello':await ws.close(code=1008);break
+                    def auth():
+                        with connect() as con:return authenticate(con,data.get('token',''))['id']
+                    uid=await asyncio.to_thread(auth)
+                    # Character appearance comes from the account's first character.
+                    def profile():
+                        with connect() as con:
+                            row=con.execute('SELECT doc FROM localro.accounts WHERE id=%s',(uid,)).fetchone()
+                        doc=row['doc'] if row else {}
+                        chars=json.loads(doc.get('characters.v1','[]'))
+                        if chars:
+                            ch=chars[0]
+                            return {'name':ch.get('name'),'look':ch.get('look') or {},'job':ch.get('job'),'equip':ch.get('equipped') or {}}
+                        return {'name':None,'look':{},'job':None,'equip':{}}
+                    prof=await asyncio.to_thread(profile)
+                    name=prof['name'] or f'guest-{uid}'
+                    look={'job':prof['job'],'equip':prof['equip'],**(prof['look'] or {})}
+                    player=lobby_mod.Player(uid,name,look,0,0,0,1,ws)
+                    lobby.add(player)
+                    lobbies.track(lobby_id,player)
+                    peers=[p.public() for p in lobby.members(1) if p.id!=uid]
+                    await ws.send_json({'t':'welcome','id':str(uid),'players':peers,'channel':1,'gm':False})
+                    await ws.send_json({'t':'friends','list':[],'asks':[]})
+                    await lobby_mod.broadcast(lobby,1,{'t':'join','p':player.public()},exclude=uid)
+                else:
+                    kind=data.get('t')
+                    if kind=='channels':
+                        await ws.send_json({'t':'channels','c':lobby.roster(),'me':player.channel})
+                    elif kind=='hop':
+                        target=int(data.get('n') or 1)
+                        if target<1 or target>lobby_mod.CHANNEL_COUNT:
+                            await ws.send_json({'t':'hopErr','e':'full'})
+                            continue
+                        if lobby.count(target)>=lobby_mod.CHANNEL_CAPACITY:
+                            await ws.send_json({'t':'hopErr','e':'full'})
+                            continue
+                        old=player.channel
+                        moved,lobby_old=lobby.move_channel(uid,target)
+                        if old!=target:
+                            await lobby_mod.broadcast(lobby,old,{'t':'leave','id':str(uid)})
+                            await lobby_mod.broadcast(lobby,target,{'t':'join','p':player.public()},exclude=uid)
+                            await ws.send_json({'t':'status','s':{'state':'ok'}})
+                    elif kind=='move':
+                        player.x=int(data.get('x') or 0);player.y=int(data.get('y') or 0);player.f=int(data.get('f') or 0)
+                        await lobby_mod.broadcast(lobby,player.channel,{'t':'moves','m':[[str(uid),player.x,player.y,player.f]]},exclude=uid)
+                    elif kind=='chat':
+                        text=str(data.get('text') or '')[:500]
+                        if text:
+                            await lobby_mod.broadcast(lobby,player.channel,{'t':'chat','ch':data.get('ch') or 'local','name':player.name,'text':text,'id':str(uid),'c':player.channel,'gm':False})
+                    elif kind=='emote':
+                        await lobby_mod.broadcast(lobby,player.channel,{'t':'emote','id':str(uid),'e':data.get('e')})
+                    elif kind=='profile':
+                        prof=data.get('p')
+                        if isinstance(prof,dict):
+                            player.look=prof
+                            await lobby_mod.broadcast(lobby,player.channel,{'t':'profile','id':str(uid),'p':prof,'name':player.name},exclude=uid)
+            except (ValueError,Reject):await ws.close(code=1008);break
+    finally:
+        if player is not None:
+            lobby.remove(uid)
+            lobbies.untrack(uid)
+            await lobby_mod.broadcast(lobby,player.channel,{'t':'leave','id':str(uid)})
     return ws
 
 async def index(request):return web.FileResponse(ROOT/'client/index.html')

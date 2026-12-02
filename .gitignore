@@ -3,3 +3,7 @@ var/
 __pycache__/
 .godot/
 native-engine.mjs
+
+# local backups
+*.bak-*
+compose.yaml.bak-*
