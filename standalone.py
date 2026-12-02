@@ -358,7 +358,7 @@ async def socket(request):
                     lobby.add(player)
                     lobbies.track(lobby_id,player)
                     peers=[p.public() for p in lobby.members(1) if p.id!=uid]
-                    await ws.send_json({'t':'welcome','id':str(uid),'players':peers,'channel':1,'gm':False})
+                    await ws.send_json({'t':'welcome','id':uid,'players':peers,'channel':1,'gm':False})
                     await ws.send_json({'t':'friends','list':[],'asks':[]})
                     await lobby_mod.broadcast(lobby,1,{'t':'join','p':player.public()},exclude=uid)
                 else:
@@ -376,23 +376,23 @@ async def socket(request):
                         old=player.channel
                         moved,lobby_old=lobby.move_channel(uid,target)
                         if old!=target:
-                            await lobby_mod.broadcast(lobby,old,{'t':'leave','id':str(uid)})
+                            await lobby_mod.broadcast(lobby,old,{'t':'leave','id':uid})
                             await lobby_mod.broadcast(lobby,target,{'t':'join','p':player.public()},exclude=uid)
                             await ws.send_json({'t':'status','s':{'state':'ok'}})
                     elif kind=='move':
                         player.x=int(data.get('x') or 0);player.y=int(data.get('y') or 0);player.f=int(data.get('f') or 0)
-                        await lobby_mod.broadcast(lobby,player.channel,{'t':'moves','m':[[str(uid),player.x,player.y,player.f]]},exclude=uid)
+                        await lobby_mod.broadcast(lobby,player.channel,{'t':'moves','m':[[uid,player.x,player.y,player.f]]},exclude=uid)
                     elif kind=='chat':
                         text=str(data.get('text') or '')[:500]
                         if text:
-                            await lobby_mod.broadcast(lobby,player.channel,{'t':'chat','ch':data.get('ch') or 'local','name':player.name,'text':text,'id':str(uid),'c':player.channel,'gm':False})
+                            await lobby_mod.broadcast(lobby,player.channel,{'t':'chat','ch':data.get('ch') or 'local','name':player.name,'text':text,'id':uid,'c':player.channel,'gm':False})
                     elif kind=='emote':
-                        await lobby_mod.broadcast(lobby,player.channel,{'t':'emote','id':str(uid),'e':data.get('e')})
+                        await lobby_mod.broadcast(lobby,player.channel,{'t':'emote','id':uid,'e':data.get('e')})
                     elif kind=='profile':
                         prof=data.get('p')
                         if isinstance(prof,dict):
                             player.look=prof
-                            await lobby_mod.broadcast(lobby,player.channel,{'t':'profile','id':str(uid),'p':prof,'name':player.name},exclude=uid)
+                            await lobby_mod.broadcast(lobby,player.channel,{'t':'profile','id':uid,'p':prof,'name':player.name},exclude=uid)
                     elif kind=='partyInvite':
                         target=lobby.find_player(int(data.get('id') or 0))
                         if target is None:
@@ -401,7 +401,7 @@ async def socket(request):
                             await ws.send_json({'t':'partyErr','why':'inparty','name':target.name})
                         else:
                             lobby.invites[target.id]=uid
-                            await target.ws.send_json({'t':'partyAsk','id':str(uid),'name':player.name})
+                            await target.ws.send_json({'t':'partyAsk','id':uid,'name':player.name})
                     elif kind=='partyReply':
                         inviter=lobby.find_player(lobby.invites.pop(uid,None))
                         ok=bool(data.get('ok'))
@@ -505,7 +505,7 @@ async def socket(request):
             lobby.invites.pop(uid,None)
             lobby.remove(uid)
             lobbies.untrack(uid)
-            await lobby_mod.broadcast(lobby,player.channel,{'t':'leave','id':str(uid)})
+            await lobby_mod.broadcast(lobby,player.channel,{'t':'leave','id':uid})
     return ws
 
 async def index(request):return web.FileResponse(ROOT/'client/index.html')
