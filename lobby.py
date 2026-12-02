@@ -14,6 +14,18 @@ Official contract, as consumed by the client:
     {t:"emote", e:<id>}
     {t:"profile", p:{...}}
 
+  Party (recovered from official build 7e733d390, client class KG / NG):
+    {t:"partyInvite", id:<player id>}   -> ask a player to join your party
+    {t:"partyReply", ok:<bool>}         -> answer an invite
+    {t:"partyLeave"}
+    {t:"partyKick", mid:<member id>}
+    {t:"partyLead", mid:<member id>}
+    {t:"partyReady", ok:<bool>}         -> ready check for a trip
+    {t:"partyGo", trip:<...>}           -> start the party trip
+    {t:"partyJoinFar", name:<name>}     -> join a party in another lobby
+    {t:"partyReplyFar", name:<name>, ok:<bool>}
+    {t:"partyInviteFar", name:<name>}
+
   Server -> client
     {t:"welcome", id:<own id>, players:[<player>...], channel:<id>, gm?:bool}
     {t:"channels", c:[[<channel id>, <player count>], ...], me:<channel id>}
@@ -22,6 +34,17 @@ Official contract, as consumed by the client:
     {t:"moves", m:[[<id>, <x>, <y>, <f>], ...]}
     {t:"chat", ch, name, text, id, c, gm, links?}
     {t:"friends", list:[], asks:[]}
+    {t:"party", p:<party view>}         -> full party state, see below
+    {t:"partyAsk", id:<inviter id>, name:<inviter name>}
+    {t:"partyErr", why:<reason>, name:<name>}
+    {t:"partyCheck", trip, ready}
+    {t:"partyCheckEnd", why, name}
+    {t:"partyStart", trip}
+
+  Party view shape (client reads view.me / view.leader / view.members):
+    {me:<member id>, leader:<member id>, members:[
+       {mid, id, name, job, gender, promotion, level, gs,
+        online, channel, inRun}, ...]}
 
 The channel roster is an array of [id, count] pairs. The shipped local
 backend answered with a list of objects, which the client's renderChannels
@@ -40,6 +63,8 @@ import time
 
 CHANNEL_CAPACITY = 25
 CHANNEL_COUNT = 32
+PARTY_MAX = 10          # client constant Dk in the official build
+
 LOBBY_NAMES = [
     'Asgard', 'Midgard', 'Alfheim', 'Vanaheim', 'Jotunheim',
     'Nidavellir', 'Svartalfheim', 'Niflheim', 'Muspelheim',
@@ -48,9 +73,12 @@ PROTOCOL_VERSION = 16
 
 
 class Player:
-    __slots__ = ('id', 'name', 'look', 'x', 'y', 'f', 'channel', 'ws', 'guest', 'gm', 'last_seen')
+    __slots__ = ('id', 'name', 'look', 'x', 'y', 'f', 'channel', 'ws', 'guest',
+                 'gm', 'last_seen', 'job', 'gender', 'promotion', 'level', 'gs')
 
-    def __init__(self, pid, name, look, x=0, y=0, f=0, channel=1, ws=None, guest=False, gm=False):
+    def __init__(self, pid, name, look, x=0, y=0, f=0, channel=1, ws=None,
+                 guest=False, gm=False, job=None, gender=None, promotion=None,
+                 level=1, gs=0):
         self.id = pid
         self.name = name
         self.look = look
@@ -62,6 +90,11 @@ class Player:
         self.guest = guest
         self.gm = gm
         self.last_seen = time.time()
+        self.job = job
+        self.gender = gender
+        self.promotion = promotion
+        self.level = level
+        self.gs = gs
 
     def public(self):
         return {
@@ -84,6 +117,10 @@ class Lobby:
         self.name = name
         self.channels = {c: {} for c in range(1, CHANNEL_COUNT + 1)}
         self.players = {}
+        self.parties = {}          # party leader pid -> Party
+        self.member_party = {}     # pid -> Party
+        self.invites = {}          # target pid -> inviter pid
+        self._mid = 0
 
     def channel_of(self, pid):
         p = self.players.get(pid)
@@ -123,6 +160,104 @@ class Lobby:
         player.channel = channel
         self.channels.setdefault(channel, {})[pid] = player
         return player, old
+
+    # ---- party ------------------------------------------------------
+
+    def next_mid(self):
+        self._mid += 1
+        return self._mid
+
+    def party_of(self, pid):
+        return self.member_party.get(pid)
+
+    def find_player(self, pid):
+        return self.players.get(pid)
+
+    def party_view(self, party, for_pid=None):
+        """Party state in the shape the official client's KG view expects."""
+        members = []
+        for mp in party.members.values():
+            player = self.players.get(mp['pid'])
+            members.append({
+                'mid': mp['mid'],
+                'id': mp['pid'],
+                'name': mp['name'],
+                'job': mp.get('job'),
+                'gender': mp.get('gender'),
+                'promotion': mp.get('promotion'),
+                'level': mp.get('level', 1),
+                'gs': mp.get('gs', 0),
+                'online': player is not None,
+                'channel': player.channel if player else 0,
+                'inRun': bool(mp.get('inRun')),
+            })
+        return {
+            'me': party.members[for_pid]['mid'] if for_pid in party.members else 0,
+            'leader': party.leader_mid,
+            'members': members,
+        }
+
+    def create_party(self, player):
+        party = Party(self.next_mid(), player)
+        self.parties[party.leader_pid] = party
+        self.member_party[player.id] = party
+        member = self.add_to_party(party, player)
+        party.leader_mid = member['mid']
+        return party
+
+    def add_to_party(self, party, player):
+        if len(party.members) >= PARTY_MAX:
+            return None
+        member = {
+            'mid': self.next_mid(),
+            'pid': player.id,
+            'name': player.name,
+            'job': player.job,
+            'gender': player.gender,
+            'promotion': player.promotion,
+            'level': player.level,
+            'gs': player.gs,
+            'inRun': False,
+        }
+        party.members[player.id] = member
+        self.member_party[player.id] = party
+        return member
+
+    def remove_from_party(self, party, pid):
+        member = party.members.pop(pid, None)
+        self.member_party.pop(pid, None)
+        if party.leader_pid == pid:
+            # hand leadership to the next member
+            old_leader = party.leader_pid
+            if party.members:
+                nxt = next(iter(party.members.values()))
+                party.leader_pid = nxt['pid']
+                party.leader_mid = nxt['mid']
+                self.parties.pop(old_leader, None)
+                self.parties[party.leader_pid] = party
+            else:
+                party.leader_pid = None
+                party.leader_mid = 0
+                self.parties.pop(old_leader, None)
+        return member
+
+    def disband_party(self, party):
+        for pid in list(party.members):
+            self.member_party.pop(pid, None)
+        self.parties.pop(party.leader_pid, None)
+
+
+class Party:
+    """A party of up to PARTY_MAX players inside one lobby."""
+
+    def __init__(self, mid, leader):
+        self.mid = mid
+        self.leader_pid = leader.id
+        self.leader_mid = 0
+        self.members = {}
+        self.ready = None          # list of member ids that are ready
+        self.trip = None
+
 
 
 class LobbyRegistry:
@@ -180,6 +315,24 @@ async def broadcast(lobby, channel, message, exclude=None):
             continue
         try:
             await ws.send_str(payload)
+        except Exception:
+            pass
+
+
+async def broadcast_party(lobby, party):
+    """Send the party state to each member with their own `me` member id.
+
+    The official client reads view.me to decide whether it is the leader
+    (KG.isLeader -> view.leader === view.me), so a shared payload would
+    make every member think it leads the party.
+    """
+    for pid in list(party.members):
+        player = lobby.players.get(pid)
+        if player is None or player.ws is None or player.ws.closed:
+            continue
+        view = lobby.party_view(party, for_pid=pid)
+        try:
+            await player.ws.send_json({'t': 'party', 'p': view})
         except Exception:
             pass
 

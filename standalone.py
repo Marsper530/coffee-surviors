@@ -393,9 +393,86 @@ async def socket(request):
                         if isinstance(prof,dict):
                             player.look=prof
                             await lobby_mod.broadcast(lobby,player.channel,{'t':'profile','id':str(uid),'p':prof,'name':player.name},exclude=uid)
+                    elif kind=='partyInvite':
+                        target=lobby.find_player(int(data.get('id') or 0))
+                        if target is None:
+                            await ws.send_json({'t':'partyErr','why':'gone','name':''})
+                        elif lobby.party_of(target.id) is not None:
+                            await ws.send_json({'t':'partyErr','why':'inparty','name':target.name})
+                        else:
+                            lobby.invites[target.id]=uid
+                            await target.ws.send_json({'t':'partyAsk','id':str(uid),'name':player.name})
+                    elif kind=='partyReply':
+                        inviter=lobby.find_player(lobby.invites.pop(uid,None))
+                        ok=bool(data.get('ok'))
+                        if inviter is None:
+                            await ws.send_json({'t':'partyErr','why':'gone','name':player.name})
+                        elif not ok:
+                            await inviter.ws.send_json({'t':'partyErr','why':'declined','name':player.name})
+                        else:
+                            party=lobby.party_of(inviter.id)
+                            if party is None:
+                                party=lobby.create_party(inviter)
+                            if len(party.members)>=lobby_mod.PARTY_MAX:
+                                await inviter.ws.send_json({'t':'partyErr','why':'full','name':player.name})
+                            else:
+                                lobby.add_to_party(party,player)
+                                await lobby_mod.broadcast_party(lobby,party)
+                    elif kind=='partyLeave':
+                        party=lobby.party_of(uid)
+                        if party is not None:
+                            lobby.remove_from_party(party,uid)
+                            await ws.send_json({'t':'party','p':None})
+                            if party.members:
+                                await lobby_mod.broadcast_party(lobby,party)
+                            else:
+                                await lobby_mod.broadcast_all(lobby,{'t':'party','p':None})
+                    elif kind=='partyKick':
+                        party=lobby.party_of(uid)
+                        if party is None or party.leader_pid!=uid:
+                            await ws.send_json({'t':'partyErr','why':'leader','name':player.name})
+                        else:
+                            mid=int(data.get('mid') or 0)
+                            victim=next((m for m in party.members.values() if m['mid']==mid),None)
+                            if victim is not None:
+                                vplayer=lobby.find_player(victim['pid'])
+                                lobby.remove_from_party(party,victim['pid'])
+                                if vplayer is not None and vplayer.ws is not None:
+                                    await vplayer.ws.send_json({'t':'party','p':None})
+                                await lobby_mod.broadcast_party(lobby,party) if party.members else await lobby_mod.broadcast_all(lobby,{'t':'party','p':None})
+                    elif kind=='partyLead':
+                        party=lobby.party_of(uid)
+                        if party is None or party.leader_pid!=uid:
+                            await ws.send_json({'t':'partyErr','why':'leader','name':player.name})
+                        else:
+                            mid=int(data.get('mid') or 0)
+                            target=next((m for m in party.members.values() if m['mid']==mid),None)
+                            if target is not None:
+                                party.leader_pid=target['pid'];party.leader_mid=target['mid']
+                                lobby.parties.pop(uid,None)
+                                lobby.parties[target['pid']]=party
+                                await lobby_mod.broadcast_party(lobby,party)
+                    elif kind=='partyReady':
+                        party=lobby.party_of(uid)
+                        if party is None:
+                            await ws.send_json({'t':'partyErr','why':'gone','name':player.name})
+                        else:
+                            ready=list(party.ready or [])
+                            mid=party.members.get(uid,{}).get('mid')
+                            if data.get('ok'):
+                                if mid is not None and mid not in ready:ready.append(mid)
+                            else:
+                                ready=[m for m in ready if m!=mid]
+                            party.ready=ready
+                            await lobby_mod.broadcast_all(lobby,{'t':'partyCheck','trip':party.trip,'ready':ready})
             except (ValueError,Reject):await ws.close(code=1008);break
     finally:
         if player is not None:
+            party=lobby.party_of(uid)
+            if party is not None:
+                lobby.remove_from_party(party,uid)
+                await lobby_mod.broadcast_party(lobby,party) if party.members else await lobby_mod.broadcast_all(lobby,{'t':'party','p':None})
+            lobby.invites.pop(uid,None)
             lobby.remove(uid)
             lobbies.untrack(uid)
             await lobby_mod.broadcast(lobby,player.channel,{'t':'leave','id':str(uid)})
