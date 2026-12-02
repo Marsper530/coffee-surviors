@@ -1,0 +1,183 @@
+"""Prepare the official 2026-12-01 build (7e733d390) for loopback deployment.
+
+Same intent as prepare-client.py, but the upstream build renamed every
+minified identifier between 2026-11-30 and 2026-12-01, so every anchor
+below is written against the 12-01 source directly.  Each anchor was
+verified by locating the corresponding construct in both builds.
+
+Kept as a separate script so the working 11-30 deployment stays
+reproducible while the 12-01 upgrade is being verified.
+"""
+from pathlib import Path
+import re
+import shutil
+
+ROOT = Path(__file__).resolve().parents[1]
+client = ROOT / 'client'
+OFFICIAL = ROOT / 'reference/official-2026.12.01'
+main = client / 'build/main-B5fPZH1M.js'
+source = (OFFICIAL / 'build/main-B5fPZH1M.js').read_text('utf8')
+
+ALLOWED_HOSTS = '["127.0.0.1","localhost","[::1]","100.122.233.2","chenmac-mini.tail600973.ts.net"]'
+
+patched = []
+
+
+def patch(old, new, label):
+    """Apply one patch; the anchor must be unique in the 12-01 build."""
+    global source
+    n = source.count(old)
+    assert n == 1, f'{label}: {n} matches for {old[:100]}'
+    source = source.replace(old, new)
+    patched.append(label)
+
+
+# 1. hostname allowlist.  11-30: Yc()/o_/i_/ly  ->  12-01: Zc()/c_/d_/uy
+patch(
+    'function Zc(){return uy===null&&(uy=c_.includes(d_(location.hostname))),uy}',
+    'function Zc(){return ' + ALLOWED_HOSTS +
+    '.includes(location.hostname)||c_.includes(d_(location.hostname))}',
+    'host allowlist')
+
+# 2. Second job: activating a rank-2 job rewrites the character.
+#    11-30: function qI(a){const e=   12-01: function BI(a){const e=
+patch(
+    'function BI(a){const e=',
+    'function BI(a){a={...a};localActivateSecond(a);const e=',
+    'second job load')
+
+# 3. Prontera Castle unlocks for rank-2 jobs.
+#    11-30 used Ie(); 12-01 uses _e().
+patch(
+    'c=!s.jobLvMin||a.jobLevel>=s.jobLvMin',
+    'c=!s.jobLvMin||a.jobLevel>=s.jobLvMin||(s.id==="prt_castle"&&_e(a.job).rank===2)',
+    'prt_castle unlock for rank 2')
+
+# 4. Story-only stages stay closed until a rank-2 job is active.
+patch(
+    'h=!!s.storyOnly&&(!!a.promotion||',
+    'h=!!s.storyOnly&&(!!localSecondJobId(a)||',
+    'story-only stage gate')
+
+# 5. Account-wide promotion summary uses the active rank-2 job.
+patch(
+    'a.flatMap(s=>s.promotion?[s.promotion]:[])',
+    'a.flatMap(s=>localSecondJobId(s)?[localSecondJobId(s)]:[])',
+    'promotion summary')
+
+# 6. Job list shows the base job.
+patch(
+    'a.filter(s=>s.record.runs>0).map(s=>s.job)',
+    'a.filter(s=>s.record.runs>0).map(s=>_e(s.job).base??s.job)',
+    'job list base job')
+
+# 7. Job level summary keeps the base job level.
+patch(
+    '...a.map(s=>s.jobLevel)',
+    '...a.map(s=>Math.max(s.jobLevel,s.localSecondJob?.baseJobLevel??0))',
+    'job level summary')
+
+# 8. Never report negative gains.
+#    11-30 used rk(); 12-01 uses hk().
+patch(
+    'jobLevelsGained:a.jobLevel-r',
+    'jobLevelsGained:Math.max(0,a.jobLevel-r)',
+    'jobLevelsGained clamp')
+patch(
+    'talentPoints:hk(a.jobLevel)-hk(r)',
+    'talentPoints:Math.max(0,hk(a.jobLevel)-hk(r))',
+    'talentPoints clamp')
+
+# 9. A rank-2 job renders with its own appearance.
+#    11-30: Ta(Ie(t.promotion),...)  12-01: La(_e(t.promotion),...)
+patch(
+    'return t!=null&&t.promotion?La(_e(t.promotion),t.look.gender):null',
+    'const job=t?.promotion??(this.g.classDef.rank===2?this.g.classDef.id:null);'
+    'return job?La(_e(job),t.look.gender):null',
+    'promotion appearance')
+
+# 10. Story reward is only granted without a promotion.
+patch(
+    'if(t.reward&&!a.promotion&&',
+    'if(t.reward&&!localSecondJobId(a)&&',
+    'story reward without promotion')
+
+# 11. Tower eligibility recognises a real rank-2 job.
+#    11-30: function Au(a){...}   12-01: function Pu(a){...}
+patch(
+    'function Pu(a){return!!a.promotion}',
+    'function Pu(a){return!!a.promotion||(_e(a.job).rank??1)>=2}',
+    'tower eligibility')
+
+# 12. Specialization reset must be awaited before the UI updates.
+patch(
+    '()=>{var pe;X&&qw(-X);for(const de of Object.keys(t.talents))((pe=It[de])==null?void 0:pe.job)===t.job&&delete t.talents[de];delete t.spec,n(),Gh={reset:I},H.ui("ef_blessing",.3),Ja()}',
+    'async()=>{try{await localResetSpecialization(t);n(),Gh={reset:I},H.ui("ef_blessing",.3),Ja()}catch(error){qe(P,Zs(error),[{label:d("Cerrar")}])}}',
+    'specialization reset')
+
+source += '\n' + (ROOT / 'scripts/second-jobs.js').read_text('utf8')
+
+# 13. Local operation id, so retries of an op are idempotent.
+prefix = 'async function et(a,e,t,s=!1){if(!Zc())throw new Error("host");'
+assert source.count(prefix) == 1, 'api wrapper anchor'
+source = source.replace(prefix, prefix + (
+    'let localOperationKey=null;'
+    'if((e==="op"||e.startsWith("endless/"))&&t&&!["loot","tick","runstate"].includes(t.op)'
+    '&&["127.0.0.1","localhost"].includes(location.hostname)){'
+    'const k="local-operation:"+e+":"+JSON.stringify(t);localOperationKey=k;'
+    'let id=sessionStorage.getItem(k);if(!id){id=crypto.randomUUID();sessionStorage.setItem(k,id)}'
+    't={...t,wid:id};}'))
+
+reply = 'if(!o.ok)throw new Rt(o.status,i);return i}'
+assert source.count(reply) == 1, 'reply anchor'
+source = source.replace(
+    reply,
+    'if(localOperationKey&&(o.ok||o.status<500))sessionStorage.removeItem(localOperationKey);' + reply)
+
+# 14. Exports used by the server-side rules adapter.
+#     11-30 names -> 12-01 names: St->pt, cb->hb, xl->Ml, qi->Ou, og->yP,
+#     Nl->Lk, __->D_, db->pb, sy->iy, PE->so, wh->BL.
+source += (
+    '\nexport const preservedRules={items:Ae,monsters:Xe,stages:pt,story:We,prices:hb,'
+    'weaponPrice:Ml,drops:Ou,cardDrops:yP,petDrops:$n,qualities:Ue,gearCap:Lk(1)};'
+    'export const preservationFunctions={refine:D_.toString(),refineOre:pb.toString(),'
+    'dropRate:iy.toString(),quality:so.toString(),affixes:BL.toString()};\n')
+
+# 15. Native engine: strip the upstream boot and wire the local simulation.
+boot = 'LV().catch('
+assert source.count(boot) == 1, 'boot anchor'
+start = source.rindex(boot)
+end = source.index(';export{', start)
+native = (source[:start] + 'Promise.resolve()' + source[end:]).replace('from"./', 'from"./client/build/')
+native += '\n' + (ROOT / 'scripts/native-api.js').read_text('utf8')
+native = native.replace(
+    'this.world3d=new UE(this.map,document.getElementById("stage"))',
+    'this.world3d=new NativeWorld(this.map)')
+native = native.replace(
+    'this.ambient=new _T(this.map),this.mapEffects=new yN(this.map)',
+    'this.ambient=new NativeWorld(this.map),this.mapEffects=new NativeWorld(this.map)')
+native = native.replace('this.player=new fc(t,s)', 'this.player=new NativeAvatar(t,s)')
+native += '\n' + (ROOT / 'scripts/native-simulation-api.js').read_text('utf8')
+(ROOT / 'native-engine.mjs').write_text(native, 'utf8')
+
+# 16. index.html: keep every chunk filename in step with the new build.
+html = (OFFICIAL / 'index.html').read_text('utf8')
+html = re.sub(r'<link[^>]*href="https://fonts\.[^"]*"[^>]*>', '', html)
+html = html.replace('<title>', '<meta name="local-build" content="7e733d390"><title>')
+(client / 'index.html').write_text(html, 'utf8')
+
+# 17. Copy every 12-01 chunk next to the generated main bundle.
+#     Clear first, then copy, then re-emit the patched main bundle.
+shutil.rmtree(client / 'build', ignore_errors=True)
+(client / 'build').mkdir(parents=True)
+for asset in (OFFICIAL / 'build').iterdir():
+    shutil.copy2(asset, client / 'build' / asset.name)
+main.write_text(source, 'utf8')
+
+(client / 'status.json').write_text('{"state":"ok"}', 'utf8')
+(client / 'sw.js').write_text(
+    "self.addEventListener('install',()=>self.skipWaiting());"
+    "self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));", 'utf8')
+
+print('Prepared official build 7e733d390 (2026-12-01) for loopback deployment')
+print('patched:', ', '.join(patched))

@@ -465,6 +465,36 @@ async def socket(request):
                                 ready=[m for m in ready if m!=mid]
                             party.ready=ready
                             await lobby_mod.broadcast_all(lobby,{'t':'partyCheck','trip':party.trip,'ready':ready})
+                    elif kind=='partyGo':
+                        party=lobby.party_of(uid)
+                        if party is None:
+                            await ws.send_json({'t':'partyErr','why':'gone','name':player.name})
+                        elif party.leader_pid!=uid:
+                            await ws.send_json({'t':'partyErr','why':'leader','name':player.name})
+                        else:
+                            # Official frame (captured live from ro-survivors.com):
+                            #   out {"t":"partyGo","trip":{"stage":"mvp_arena",
+                            #        "diff":{"count":1,"damage":1,"hp":1,"speed":1,
+                            #                "events":1,"bank":0}}}
+                            # The leader proposes the trip, everybody in the party
+                            # is asked to ready up, and the server answers with
+                            #   in {"t":"partyCheck","trip":...,"ready":[<mid>,...]}
+                            # followed by
+                            #   in {"t":"partyCheckEnd","why":"timeout"}
+                            # when the check expires.
+                            trip=data.get('trip') or {}
+                            party.trip=trip
+                            party.ready=[]
+                            await lobby_mod.broadcast_all(lobby,{'t':'partyCheck','trip':trip,'ready':[]})
+                            ready_deadline=time.time()+30
+                            while time.time()<ready_deadline:
+                                await asyncio.sleep(0.5)
+                                if party.ready and len(party.ready)>=len(party.members):
+                                    break
+                            if party.ready and len(party.ready)>=len(party.members):
+                                await lobby_mod.broadcast_all(lobby,{'t':'partyStart','trip':trip})
+                            else:
+                                await lobby_mod.broadcast_all(lobby,{'t':'partyCheckEnd','why':'timeout'})
             except (ValueError,Reject):await ws.close(code=1008);break
     finally:
         if player is not None:
