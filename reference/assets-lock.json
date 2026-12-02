@@ -37540,7 +37540,136 @@
     "assets/maps/sunken_deck/water/w31.jpg": {
       "size": 18131,
       "sha256": "1f4387bda093dd1d1e522526d1968cc44087d77c2c848f6ab6e6a0c1b30f1c4a"
+    },
+    "assets/runitems/b_area.png": {
+      "size": 399,
+      "sha256": "a02324149cc2bf9a034e9c5513cfca5f0c491a438b29152313ba9743ef11d5d9"
+    },
+    "assets/runitems/b_cast.png": {
+      "size": 400,
+      "sha256": "f93ea70761f2a182c078dd44cbc328483d0a7e5c5cfc0a590e333e85c1afdee0"
+    },
+    "assets/runitems/b_cd.png": {
+      "size": 399,
+      "sha256": "a8a1b2b3414c9fc153f26f08ed15610efff99aea9235e7b40db83fdbf1970c5f"
+    },
+    "assets/runitems/b_dmg.png": {
+      "size": 397,
+      "sha256": "adf0210c23aa3f240474735200583276227af3c25b2efa2448a9947285b3b0ec"
+    },
+    "assets/runitems/b_double.png": {
+      "size": 399,
+      "sha256": "aa4268600ea2a7b12f262f4eb822700c3b34559eff3312c14e7591ba97809636"
+    },
+    "assets/runitems/b_lifesteal.png": {
+      "size": 400,
+      "sha256": "4d52971be6bb93542c554af6525317b83f61984908f8c5841280df1e69bca2bf"
+    },
+    "assets/runitems/b_plenty.png": {
+      "size": 399,
+      "sha256": "e9ca10ecef1c7ca551a8581f50a4d545d3e6c85e1bdf5d736ced1f2d1e5c6263"
+    },
+    "assets/runitems/b_reach.png": {
+      "size": 400,
+      "sha256": "461984e3e27657a39b03088df6db04f42ad3e77a4df27310275a336fd1546d16"
+    },
+    "assets/runitems/b_regen.png": {
+      "size": 395,
+      "sha256": "8843ba0c91cda63ee5cc39661b4e8a5ad28d87c3423548d39670e271bb1dce19"
+    },
+    "assets/runitems/b_wisdom.png": {
+      "size": 401,
+      "sha256": "12665eb0d4b748a434c9daf0fae187707a92d7ccc3c0ead43f6140669dade58d"
+    },
+    "assets/runitems/e_area.png": {
+      "size": 394,
+      "sha256": "672960c3ee70dd6c08642b8681b8bf2865615710ab9205cfb6dd5b4beff848a6"
+    },
+    "assets/runitems/e_armor.png": {
+      "size": 394,
+      "sha256": "03645f6cb190c50ad92bf34ccbfbaae16095d13dc7a04937ee5a336e8fe051db"
+    },
+    "assets/runitems/e_cast.png": {
+      "size": 393,
+      "sha256": "40cd41709bc9b39e6bed784adf467f7dd4a28520bea97054d907acb46cef11b0"
+    },
+    "assets/runitems/e_crit.png": {
+      "size": 397,
+      "sha256": "f915f067cba35be5aaafadf083be4052e1c1371618886a5413bb1f944790b012"
+    },
+    "assets/runitems/e_critdmg.png": {
+      "size": 395,
+      "sha256": "4c91e5de727a903255999e830d700aa4c677d276255b8bb7665947f74a30acb5"
+    },
+    "assets/runitems/e_dmg.png": {
+      "size": 397,
+      "sha256": "eb1c77f9f15a885f8344547c6c56d4a4f077f37bc59021b712cdba10fbb9e279"
+    },
+    "assets/runitems/e_dodge.png": {
+      "size": 395,
+      "sha256": "9f82090fe93384ddca88d5a44c94e3aa9fe4db956e2b0cc09f57ac1a39212d0a"
+    },
+    "assets/runitems/e_dot.png": {
+      "size": 395,
+      "sha256": "d937039ae145958baac5e7cbff66f12062ff4f2f459873cb0b63eb3180859d5b"
+    },
+    "assets/runitems/e_hp.png": {
+      "size": 397,
+      "sha256": "47ce22c90340f9ea3548c6ef3bc68e3597d6236c27e8b1f75a92a68a1288a9cb"
+    },
+    "assets/runitems/e_surprise.png": {
+      "size": 397,
+      "sha256": "3a691e7d719677528778b1b455686245f24c8e968ca3551e46536f3ba999b475"
+    },
+    "assets/runitems/p_area.png": {
+      "size": 355,
+      "sha256": "69e5e5f2e1180c744c98f8cefe2bd2b566bc9ca3b1f52430546fe4f460fc6d39"
+    },
+    "assets/runitems/p_armor.png": {
+      "size": 353,
+      "sha256": "a92d2e81fc508e567fec07f66ae697a4d4f7e19495f08f6e50d13c24363d9af4"
+    },
+    "assets/runitems/p_cast.png": {
+      "size": 353,
+      "sha256": "e2cbeb80aae99db58e7096559043bd4201c4ffd7231ad90ace4f039a3fc4cda4"
+    },
+    "assets/runitems/p_cd.png": {
+      "size": 352,
+      "sha256": "0e1a903fc6be2de70a3b69663d630b079c44933c5d71ad2acffe43ce21343d82"
+    },
+    "assets/runitems/p_discovery.png": {
+      "size": 356,
+      "sha256": "c060b50d2b0130780b695356504b59d0e3dc2c36ef35150e0f353f26fc6c60e7"
+    },
+    "assets/runitems/p_dmg.png": {
+      "size": 346,
+      "sha256": "d04c45f9bcc488df09c4a9fddbeb6c5c50a294128072fd6ac8157f66f454b0bb"
+    },
+    "assets/runitems/p_greed.png": {
+      "size": 352,
+      "sha256": "bd7e068928e116024f5030415c3d75817c23cf5939a0f59f44c48ec268c4f232"
+    },
+    "assets/runitems/p_hp.png": {
+      "size": 354,
+      "sha256": "1b7252c2483c24d20660b489e552a8300b2b1c1c72e5bbf6b0ec713824459444"
+    },
+    "assets/runitems/p_pickup.png": {
+      "size": 352,
+      "sha256": "c664356915fcf84fef833a7ffabd427df26dbfd436b54dd030bcfafe1e9ab41b"
+    },
+    "assets/runitems/p_reach.png": {
+      "size": 355,
+      "sha256": "748b3c934b05983f330fff44d0b72e5df653e59a394d8268e4edf2fb860c2839"
+    },
+    "assets/runitems/p_regen.png": {
+      "size": 347,
+      "sha256": "9c82cf0c097118b1a2f24ee4570ada3853a96638f53dea337b68c42dd2c3e178"
+    },
+    "assets/runitems/p_speed.png": {
+      "size": 355,
+      "sha256": "b7992ff047ebe78f3ab6e6f172ecd1b539aa8405e1d4871d9191e067b9fd90f0"
     }
+
   },
   "failed": []
 }
