@@ -347,3 +347,30 @@ async def broadcast_all(lobby, message):
             await ws.send_str(payload)
         except Exception:
             pass
+
+
+async def await_ready_check(lobby, party, trip, timeout=30):
+    """Wait for every party member to ready up, then start or cancel the trip.
+
+    This runs as a background task, never awaited inside the socket read loop:
+    the leader's own connection must stay readable so its `partyReady` frame is
+    processed.  Official frames (captured live from ro-survivors.com):
+
+        in {"t":"partyCheck","trip":...,"ready":[<mid>,...]}
+        in {"t":"partyStart","trip":...}          when everybody is ready
+        in {"t":"partyCheckEnd","why":"timeout"}   when the check expires
+    """
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        await asyncio.sleep(0.25)
+        ready = party.ready or []
+        # A member that disconnects must not keep the check open forever.
+        if len(ready) >= len(party.members) and party.members:
+            break
+        if not party.members:
+            break
+    ready = party.ready or []
+    if party.members and len(ready) >= len(party.members):
+        await broadcast_all(lobby, {'t': 'partyStart', 'trip': trip})
+    else:
+        await broadcast_all(lobby, {'t': 'partyCheckEnd', 'why': 'timeout'})

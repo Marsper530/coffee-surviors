@@ -486,15 +486,15 @@ async def socket(request):
                             party.trip=trip
                             party.ready=[]
                             await lobby_mod.broadcast_all(lobby,{'t':'partyCheck','trip':trip,'ready':[]})
-                            ready_deadline=time.time()+30
-                            while time.time()<ready_deadline:
-                                await asyncio.sleep(0.5)
-                                if party.ready and len(party.ready)>=len(party.members):
-                                    break
-                            if party.ready and len(party.ready)>=len(party.members):
-                                await lobby_mod.broadcast_all(lobby,{'t':'partyStart','trip':trip})
-                            else:
-                                await lobby_mod.broadcast_all(lobby,{'t':'partyCheckEnd','why':'timeout'})
+                            # The ready check must NOT be awaited here: this handler
+                            # runs inside the `async for msg in ws` read loop, so
+                            # awaiting 30s would stop reading the leader's own
+                            # socket. The leader's `partyReady` would then never be
+                            # processed, the check would always time out, and any
+                            # later partyLead/partyKick from the same connection
+                            # would sit unread in the buffer.
+                            # Run the wait as a background task instead.
+                            asyncio.create_task(lobby_mod.await_ready_check(lobby,party,trip))
             except (ValueError,Reject):await ws.close(code=1008);break
     finally:
         if player is not None:
