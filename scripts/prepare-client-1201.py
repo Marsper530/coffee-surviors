@@ -9,6 +9,7 @@ Kept as a separate script so the working 11-30 deployment stays
 reproducible while the 12-01 upgrade is being verified.
 """
 from pathlib import Path
+import json
 import re
 import shutil
 
@@ -115,7 +116,50 @@ patch(
     'async()=>{try{await localResetSpecialization(t);n(),Gh={reset:I},H.ui("ef_blessing",.3),Ja()}catch(error){qe(P,Zs(error),[{label:d("Cerrar")}])}}',
     'specialization reset')
 
-source += '\n' + (ROOT / 'scripts/second-jobs.js').read_text('utf8')
+# The injected scripts reference the build's minified symbols.  The 12-01
+# build renamed nearly every one of them, so the scripts are rewritten to the
+# 12-01 names before being appended.  The map is produced by
+# scripts/alias-map.py and checked against the pristine upstream bundle.
+INJECTED = ['scripts/second-jobs.js', 'scripts/native-api.js',
+            'scripts/native-simulation-api.js']
+ALIASES = json.loads((ROOT / 'scripts/symbol-map-1201.json').read_text('utf8'))['renames']
+
+
+def shadowed_names(src):
+    """Names bound locally in the script, which must not be renamed."""
+    names = set()
+    for m in re.finditer(r'(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)', src):
+        names.add(m.group(1))
+    for m in re.finditer(r'function\s+\w+\s*\(([^)]*)\)', src):
+        for p in m.group(1).split(','):
+            p = p.strip().split('=')[0].strip()
+            if p:
+                names.add(p)
+    for m in re.finditer(r'\(([^()]*)\)\s*=>', src):
+        for p in m.group(1).split(','):
+            p = p.strip().split('=')[0].strip()
+            if p and re.match(r'^[A-Za-z_$][\w$]*$', p):
+                names.add(p)
+    return names
+
+
+def rename_build_symbols(src, aliases):
+    """Rewrite free build symbols to their 12-01 names."""
+    local = shadowed_names(src)
+    out = src
+    for old, new in sorted(aliases.items()):
+        if old == new or old in local:
+            continue
+        # free identifier only: not a property access, not an object key
+        out = re.sub(r'(?<![A-Za-z0-9_$.])' + re.escape(old) +
+                     r'(?![A-Za-z0-9_$])', new, out)
+    return out
+
+
+# Only second-jobs.js belongs in the browser bundle; the native adapter
+# scripts are appended to native-engine.mjs further down.
+source += '\n' + rename_build_symbols(
+    (ROOT / 'scripts/second-jobs.js').read_text('utf8'), ALIASES)
 
 # 13. Local operation id, so retries of an op are idempotent.
 prefix = 'async function et(a,e,t,s=!1){if(!Zc())throw new Error("host");'
@@ -135,13 +179,27 @@ source = source.replace(
     'if(localOperationKey&&(o.ok||o.status<500))sessionStorage.removeItem(localOperationKey);' + reply)
 
 # 14. Exports used by the server-side rules adapter.
-#     11-30 names -> 12-01 names: St->pt, cb->hb, xl->Ml, qi->Ou, og->yP,
-#     Nl->Lk, __->D_, db->pb, sy->iy, PE->so, wh->BL.
+#     Every name below was verified by reading the call site in the 12-01
+#     build, not by assuming the import alias survived the rename:
+#       items Ae, monsters Xe, stages pt, story We, prices hb,
+#       weaponPrice Ml, drops qi, cardDrops dg, petDrops $n,
+#       qualities Ue, gearCap Fl (Fl(i) is the per-run gear cap),
+#       refine D_, refineOre pb (pb(type, level) picks the ore),
+#       dropRate ry (ry(id, rate, isBoss)), quality BE, affixes Sh.
 source += (
     '\nexport const preservedRules={items:Ae,monsters:Xe,stages:pt,story:We,prices:hb,'
-    'weaponPrice:Ml,drops:Ou,cardDrops:yP,petDrops:$n,qualities:Ue,gearCap:Lk(1)};'
+    'weaponPrice:Ml,drops:qi,cardDrops:dg,petDrops:$n,qualities:Ue,gearCap:Fl(1)};'
     'export const preservationFunctions={refine:D_.toString(),refineOre:pb.toString(),'
-    'dropRate:iy.toString(),quality:so.toString(),affixes:BL.toString()};\n')
+    'dropRate:ry.toString(),quality:BE.toString(),affixes:Sh.toString()};\n')
+
+# 14b. Local test hook: expose the lobby instance.
+#      The Ms008 NPC is a canvas-space actor whose talk handler is only
+#      reachable by walking to it, which no automated check can do.  The
+#      hook is additive and only used by the loopback deployment.
+patch(
+    'const i=ce=new mU(n,Oc(e),o,e.name,Es);',
+    'const i=ce=new mU(n,Oc(e),o,e.name,Es);window.__lobby=ce;',
+    'lobby test hook')
 
 # 15. Native engine: strip the upstream boot and wire the local simulation.
 boot = 'LV().catch('
@@ -149,7 +207,7 @@ assert source.count(boot) == 1, 'boot anchor'
 start = source.rindex(boot)
 end = source.index(';export{', start)
 native = (source[:start] + 'Promise.resolve()' + source[end:]).replace('from"./', 'from"./client/build/')
-native += '\n' + (ROOT / 'scripts/native-api.js').read_text('utf8')
+native += '\n' + rename_build_symbols((ROOT / 'scripts/native-api.js').read_text('utf8'), ALIASES)
 native = native.replace(
     'this.world3d=new UE(this.map,document.getElementById("stage"))',
     'this.world3d=new NativeWorld(this.map)')
@@ -157,7 +215,7 @@ native = native.replace(
     'this.ambient=new _T(this.map),this.mapEffects=new yN(this.map)',
     'this.ambient=new NativeWorld(this.map),this.mapEffects=new NativeWorld(this.map)')
 native = native.replace('this.player=new fc(t,s)', 'this.player=new NativeAvatar(t,s)')
-native += '\n' + (ROOT / 'scripts/native-simulation-api.js').read_text('utf8')
+native += '\n' + rename_build_symbols((ROOT / 'scripts/native-simulation-api.js').read_text('utf8'), ALIASES)
 (ROOT / 'native-engine.mjs').write_text(native, 'utf8')
 
 # 16. index.html: keep every chunk filename in step with the new build.

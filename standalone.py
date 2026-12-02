@@ -510,9 +510,26 @@ async def socket(request):
 
 async def index(request):return web.FileResponse(ROOT/'client/index.html')
 
+@web.middleware
+async def no_store_for_client_assets(request, handler):
+    """Never let the browser cache the client bundle.
+
+    The upstream build ships every chunk under a content hash, but the
+    prepared 12-01 build rewrites the bundle in place, so the filename stays
+    the same while the content changes.  A cached copy then silently runs
+    stale code, which is very hard to spot.  Game assets (images, audio) are
+    still cached.
+    """
+    response=await handler(request)
+    path=request.path
+    if path=='/' or path.startswith('/build/') or path.endswith(('.html','.json')):
+        response.headers['Cache-Control']='no-store, must-revalidate'
+        response.headers['Pragma']='no-cache'
+    return response
+
 def main():
     with connect() as con:con.execute((ROOT/'standalone-schema.sql').read_text('utf8'))
-    app=web.Application(client_max_size=8*1024*1024)
+    app=web.Application(client_max_size=8*1024*1024,middlewares=[no_store_for_client_assets])
     app.router.add_route('*','/api/{action:.*}',api)
     app.router.add_get('/ws',socket)
     app.router.add_get('/ws-run',socket)

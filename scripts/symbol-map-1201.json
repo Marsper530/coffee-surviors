@@ -1,530 +1,894 @@
 {
- "$E": "LE",
- "$L": "TL",
- "$P": "EP",
- "$j": "VE",
- "$k": "dg",
- "$o": "DL",
- "AE": "Om",
- "AL": "ig",
- "AP": "JE",
- "Aa": "ja",
- "Ae": "Ae",
- "Aj": "XE",
- "Ak": "eu",
- "BE": "Ci",
- "BL": "NL",
- "BP": "bu",
- "Be": "Be",
- "Bj": "Nj",
- "Bk": "wq",
- "Bm": "cm",
- "Bu": "qi",
- "CE": "RL",
- "CL": "Fu",
- "CP": "TP",
- "Ci": "zm",
- "Cj": "Aj",
- "Ck": "xP",
- "Cr": "jP",
- "DE": "um",
- "DL": "OL",
- "DP": "lw",
- "Dj": "Oj",
- "Dk": "kq",
- "Dm": "Ra",
- "Du": "zi",
- "EE": "Jv",
- "EL": "AL",
- "EP": "CP",
- "Ee": "Ca",
- "Ej": "ny",
- "Ek": "rr",
- "Eo": "Eo",
- "FE": "kj",
- "FL": "H",
- "FP": "GP",
- "Fj": "Hj",
- "Fk": "Kk",
- "Fl": "pq",
- "Fm": "yu",
- "Fr": "Gu",
- "Fu": "ty",
- "Fv": "Gv",
- "GE": "jj",
- "GL": "nc",
- "GP": "Rk",
- "Gi": "rg",
- "Gj": "Tk",
- "Gn": "ia",
- "Gv": "Vv",
- "H": "Mt",
- "HE": "Tj",
- "HL": "pk",
- "HP": "UP",
- "Hi": "fu",
- "Hj": "Uj",
- "Hm": "YP",
- "Hu": "HE",
- "Hv": "Kv",
- "IE": "Ku",
- "IL": "Fr",
- "IP": "QE",
- "Ia": "KL",
- "Ie": "_e",
- "Ij": "Ek",
- "Ik": "aq",
- "Im": "Dm",
- "Io": "cs",
- "It": "It",
- "Iu": "Du",
- "J": "ee",
- "J0": "tw",
- "J3": "eL",
- "JE": "a5",
- "JL": "ZL",
- "JP": "QP",
- "Jd": "OP",
- "Jf": "ag",
- "Jg": "cg",
- "Jh": "tp",
- "Jj": "Zj",
- "Jr": "jL",
- "Jv": "OE",
- "K0": "Y0",
- "K3": "X3",
- "KE": "qk",
- "KL": "NE",
- "KP": "o5",
- "Ka": "Ka",
- "Kf": "Jf",
- "Kh": "Yh",
- "Ki": "nr",
- "Kj": "Wj",
- "Kn": "ze",
- "Kv": "Xv",
- "LE": "Ta",
- "LL": "kh",
- "LP": "Lt",
- "Lj": "Pj",
- "Lk": "Ik",
- "Lt": "Cr",
- "ME": "AE",
- "ML": "CL",
- "MP": "$P",
- "Mj": "Ej",
- "Mk": "Yj",
- "Mn": "Mn",
- "Mr": "Gl",
- "NE": "gj",
- "NL": "Gn",
- "NP": "zl",
- "Ne": "FE",
- "Nj": "Fj",
- "Nk": "Sq",
- "Nl": "Lk",
- "Nm": "Hm",
- "No": "BE",
- "Nr": "Or",
- "Nu": "kt",
- "OE": "yj",
- "OL": "bn",
- "OP": "HP",
- "Oa": "ul",
- "Og": "e",
- "Oj": "zj",
- "Ok": "Uk",
- "Ol": "FP",
- "Om": "Sk",
- "Oo": "ge",
- "Or": "qE",
- "Ou": "Gi",
- "Ov": "Hv",
- "PE": "so",
- "PL": "xh",
- "PP": "qP",
- "Pa": "_a",
- "Pc": "_i",
- "Pi": "Pi",
- "Pj": "gu",
- "Pk": "Bk",
- "Q0": "sw",
- "Q3": "tL",
- "QE": "s5",
- "QL": "ej",
- "QP": "Nk",
- "Qd": "e5",
- "Qe": "re",
- "Qf": "sg",
- "Qg": "GE",
- "Qj": "eP",
- "Qn": "Qn",
- "Qr": "qL",
- "Qv": "si",
- "RE": "fn",
- "RL": "eb",
- "RP": "DP",
- "Ra": "Kn",
- "Rj": "Ck",
- "Rk": "md",
- "Rm": "Nm",
- "Rs": "RE",
- "Ru": "Nu",
- "SE": "TE",
- "SL": "EL",
- "SP": "MP",
- "Sj": "kk",
- "Sk": "Kj",
- "Sq": "Cq",
- "St": "pt",
- "TE": "Oa",
- "TL": "jE",
- "TP": "AP",
- "Ta": "La",
- "Tj": "Lj",
- "Tk": "LP",
- "Tt": "ey",
- "UE": "Rj",
- "UL": "No",
- "UP": "ep",
- "Ue": "Ue",
- "Ui": "lg",
- "Uj": "Vj",
- "Us": "QL",
- "Uv": "Wv",
- "V0": "J0",
- "V3": "Y3",
- "VE": "IP",
- "VL": "XL",
- "VP": "hw",
- "Va": "Va",
- "Vf": "Qf",
- "Vg": "Jg",
- "Vh": "JL",
- "Vj": "Xj",
- "Vo": "Vo",
- "Vt": "Wt",
- "Vv": "Yv",
- "W0": "Q0",
- "W3": "J3",
- "WE": "nb",
- "WL": "YL",
- "WP": "Vm",
- "Wc": "Uu",
- "Wf": "Zf",
- "Wg": "Qg",
- "Wh": "ab",
- "Wj": "Ak",
- "Wv": "uo",
- "X0": "Z0",
- "X3": "Q3",
- "XE": "zP",
- "XL": "Jh",
- "XP": "JP",
- "Xc": "Qc",
- "Xe": "Xe",
- "Xf": "eg",
- "Xg": "PL",
- "Xh": "Mj",
- "Xj": "Jj",
- "Xv": "zr",
- "Y0": "$o",
- "Y3": "Z3",
- "YE": "t5",
- "YL": "Us",
- "YP": "mm",
- "Yf": "tg",
- "Yg": "_E",
- "Yh": "VP",
- "Yj": "Qj",
- "Yr": "Jr",
- "Yv": "rj",
- "Z0": "gk",
- "Z3": "aL",
- "ZE": "KP",
- "ZL": "tj",
- "ZP": "tq",
- "Zf": "ng",
- "Zg": "Zh",
- "Zj": "tP",
- "Zr": "Sh",
- "Zt": "Zt",
- "Zv": "mc",
- "_E": "DE",
- "_L": "zu",
- "_P": "RP",
- "_a": "tt",
- "_i": "fk",
- "_j": "Mk",
- "_k": "ZP",
- "_n": "hq",
- "_r": "PE",
- "a5": "Hk",
- "aL": "oL",
- "aP": "nP",
- "ab": "ob",
- "ac": "Hi",
- "ag": "dm",
- "aj": "ho",
- "ak": "rk",
- "am": "im",
- "ao": "ao",
- "aq": "nq",
- "ar": "ar",
- "at": "ns",
- "aw": "nw",
- "ay": "kl",
- "b": "f",
- "bE": "SE",
- "bL": "kL",
- "bP": "hd",
- "be": "be",
- "bh": "Zg",
- "bj": "wj",
- "bk": "WE",
- "bn": "Qe",
- "bq": "zk",
- "cL": "hL",
- "cP": "uP",
- "cd": "jk",
- "cj": "yk",
- "ck": "ij",
- "cl": "dl",
- "cm": "Gm",
- "cn": "cn",
- "co": "co",
- "cq": "uq",
- "cs": "nj",
- "cw": "uw",
- "d": "d",
- "dL": "pL",
- "dP": "hP",
- "da": "da",
- "db": "ss",
- "dd": "dq",
- "dj": "hj",
- "dk": "Zv",
- "dl": "el",
- "dm": "Dk",
- "dn": "dn",
- "dq": "_n",
- "ds": "ds",
- "dt": "FL",
- "e5": "dw",
- "e9": "En",
- "eL": "sL",
- "eP": "aP",
- "eb": "_j",
- "ec": "ac",
- "ee": "Ne",
- "eg": "og",
- "ej": "Jc",
- "eo": "eo",
- "eq": "sq",
- "et": "$g",
- "ew": "lj",
- "ey": "pm",
- "fL": "bL",
- "fP": "ry",
- "fa": "cq",
- "fh": "bh",
- "fi": "fi",
- "fj": "UE",
- "fk": "vk",
- "fn": "ew",
- "fq": "yq",
- "fu": "ZE",
- "gE": "kE",
- "gL": "vL",
- "gP": "bP",
- "ge": "oa",
- "gh": "vh",
- "gj": "bj",
- "gk": "$j",
- "gq": "vq",
- "hL": "fL",
- "hP": "mP",
- "hc": "tb",
- "hd": "Fk",
- "hj": "bk",
- "hk": "Qh",
- "ho": "vn",
- "hq": "Mr",
- "hu": "IE",
- "iL": "cL",
- "iP": "lP",
- "ia": "dt",
- "id": "P",
- "ig": "ug",
- "ij": "ut",
- "ik": "_L",
- "im": "VL",
- "iq": "lq",
- "iw": "n5",
- "jE": "Ui",
- "jL": "Zr",
- "jP": "PP",
- "jj": "qj",
- "jk": "tu",
- "jt": "Ee",
- "kE": "EE",
- "kL": "ML",
- "kP": "SP",
- "kh": "mk",
- "kj": "Sj",
- "kk": "$k",
- "kq": "hg",
- "kt": "Io",
- "lL": "uL",
- "lP": "dP",
- "lj": "dj",
- "lk": "Hu",
- "lm": "KE",
- "lq": "qn",
- "ls": "ls",
- "lw": "WP",
- "mL": "yL",
- "mP": "gP",
- "mc": "yc",
- "mj": "ay",
- "mk": "sy",
- "mq": "fd",
- "mu": "$h",
- "nL": "rL",
- "nP": "iP",
- "na": "Vu",
- "nb": "rb",
- "ng": "aj",
- "nj": "Mh",
- "nk": "ck",
- "nm": "lm",
- "no": "no",
- "nq": "iq",
- "nr": "Fm",
- "ns": "UL",
- "nw": "iw",
- "ny": "eq",
- "oL": "lL",
- "oP": "rP",
- "oa": "Ki",
- "ob": "lb",
- "og": "yP",
- "oj": "aw",
- "ok": "dk",
- "om": "HL",
- "oq": "rq",
- "ow": "Km",
- "oy": "gq",
- "pL": "gL",
- "pP": "fP",
- "pc": "fc",
- "pd": "bq",
- "pj": "fj",
- "pk": "mj",
- "pq": "ly",
- "pu": "sb",
- "qE": "WL",
- "qL": "IL",
- "qP": "_P",
- "qa": "Ia",
- "qc": "Rc",
- "qi": "Ou",
- "qj": "Ij",
- "qk": "i5",
- "qn": "fa",
- "rL": "dL",
- "rP": "cP",
- "re": "zL",
- "rg": "r5",
- "rj": "cj",
- "rk": "hk",
- "rm": "uj",
- "rq": "pd",
- "rr": "Fl",
- "rw": "cw",
- "sL": "iL",
- "sP": "oP",
- "sb": "Hr",
- "sg": "Qv",
- "si": "Oo",
- "sj": "oj",
- "sk": "lk",
- "sm": "rm",
- "so": "Rs",
- "sq": "oq",
- "sr": "sr",
- "sw": "ow",
- "sy": "iy",
- "t5": "XP",
- "tL": "nL",
- "tP": "sP",
- "tb": "NP",
- "tc": "sc",
- "tg": "Qr",
- "tj": "sj",
- "tk": "ik",
- "to": "to",
- "tq": "Ok",
- "tw": "zE",
- "ty": "Bj",
- "uL": "mL",
- "uP": "pP",
- "ua": "ua",
- "ud": "fq",
- "uj": "pj",
- "uk": "gc",
- "uo": "LL",
- "uq": "mq",
- "ut": "wn",
- "v": "T",
- "vE": "ME",
- "vL": "xL",
- "vP": "wP",
- "vh": "uk",
- "vj": "hm",
- "vk": "YE",
- "vl": "wl",
- "vn": "ye",
- "vq": "xq",
- "wE": "$E",
- "wL": "SL",
- "wP": "kP",
- "we": "we",
- "wh": "BL",
- "wj": "xj",
- "wk": "oy",
- "wl": "gd",
- "wn": "rw",
- "wq": "Gk",
- "wt": "jt",
- "xE": "CE",
- "xL": "$L",
- "xP": "Pk",
- "xa": "xa",
- "xh": "BP",
- "xi": "xi",
- "xj": "wk",
- "xk": "Dj",
- "xq": "Eq",
- "y": "xI",
- "yE": "xE",
- "yL": "wL",
- "yP": "vP",
- "ye": "xt",
- "yh": "wh",
- "yj": "vj",
- "yk": "Cj",
- "yq": "xl",
- "zE": "xk",
- "zL": "GL",
- "zP": "ib",
- "za": "za",
- "ze": "Q",
- "zi": "_r",
- "zj": "Gj",
- "zl": "Hl",
- "zm": "Um",
- "zr": "_k",
- "zu": "Ic",
- "zv": "Uv"
+ "renames": {
+  "Ao": "Ao",
+  "Au": "Pu",
+  "Bc": "Oc",
+  "Ep": "Lp",
+  "Ew": "Aw",
+  "Hd": "Kd",
+  "Ie": "_e",
+  "Iu": "Du",
+  "Mh": "Ch",
+  "Og": "Gg",
+  "Pt": "Pt",
+  "Qo": "Qo",
+  "St": "pt",
+  "Uc": "Wc",
+  "Wc": "Uu",
+  "Wi": "Wi",
+  "Xm": "Zm",
+  "Xn": "Xn",
+  "Yo": "Yo",
+  "Ys": "Ys",
+  "__": "D_",
+  "db": "pb",
+  "e9": "t9",
+  "et": "et",
+  "hg": "yg",
+  "io": "io",
+  "it": "st",
+  "js": "js",
+  "lb": "ub",
+  "mv": "yv",
+  "na": "na",
+  "ok": "dk",
+  "ox": "dx",
+  "tS": "iS",
+  "xn": "xn",
+  "Gd": "Vd",
+  "Zd": "R5",
+  "Km": "Ym",
+  "qw": "Rw",
+  "Cl": "Al",
+  "We": "We",
+  "Is": "Is"
+ },
+ "unresolved": {
+  "Ar": "not a build symbol",
+  "Cl": "no body match",
+  "Gd": "function body ambiguous: ['au', 'Vd']",
+  "Is": "no body match",
+  "Km": "local const in 11-30 with no match in 12-01",
+  "NativeAvatar": "not a build symbol",
+  "NativeWorld": "not a build symbol",
+  "Tr": "not a build symbol",
+  "We": "no body match",
+  "Zd": "function body ambiguous: ['au', 'Vd']",
+  "_": "no body match",
+  "a": "no body match",
+  "action": "not a build symbol",
+  "actions": "not a build symbol",
+  "add": "not a build symbol",
+  "amount": "not a build symbol",
+  "app": "not a build symbol",
+  "attack": "not a build symbol",
+  "b": "no body match",
+  "ball": "not a build symbol",
+  "baseTalents": "not a build symbol",
+  "before": "not a build symbol",
+  "boss": "not a build symbol",
+  "c": "no body match",
+  "cache": "not a build symbol",
+  "canonical": "not a build symbol",
+  "cap": "not a build symbol",
+  "card": "not a build symbol",
+  "cards": "not a build symbol",
+  "cast": "not a build symbol",
+  "changed": "not a build symbol",
+  "char": "not a build symbol",
+  "character": "not a build symbol",
+  "chars": "not a build symbol",
+  "cid": "not a build symbol",
+  "claim": "not a build symbol",
+  "code": "not a build symbol",
+  "constructor": "not a build symbol",
+  "cosmetic": "not a build symbol",
+  "cost": "not a build symbol",
+  "count": "not a build symbol",
+  "counts": "not a build symbol",
+  "currency": "not a build symbol",
+  "data": "not a build symbol",
+  "def": "not a build symbol",
+  "definition": "not a build symbol",
+  "dependencies": "not a build symbol",
+  "destroy": "not a build symbol",
+  "die": "not a build symbol",
+  "dir": "not a build symbol",
+  "doc": "not a build symbol",
+  "dup": "not a build symbol",
+  "duration": "not a build symbol",
+  "dust": "not a build symbol",
+  "e6": "not a build symbol",
+  "equipped": "not a build symbol",
+  "events": "not a build symbol",
+  "expected": "not a build symbol",
+  "fail": "not a build symbol",
+  "fallback": "not a build symbol",
+  "fixed": "not a build symbol",
+  "fresh": "not a build symbol",
+  "gained": "not a build symbol",
+  "game": "not a build symbol",
+  "gear": "not a build symbol",
+  "got": "not a build symbol",
+  "granted": "not a build symbol",
+  "group": "not a build symbol",
+  "groups": "not a build symbol",
+  "heightAt": "not a build symbol",
+  "hole": "not a build symbol",
+  "holes": "not a build symbol",
+  "i": "no body match",
+  "index": "not a build symbol",
+  "integer": "not a build symbol",
+  "item": "not a build symbol",
+  "j": "no body match",
+  "job": "not a build symbol",
+  "k": "no body match",
+  "key": "not a build symbol",
+  "kills": "not a build symbol",
+  "level": "not a build symbol",
+  "loadout": "not a build symbol",
+  "localActivateSecond": "not a build symbol",
+  "localResetSpecialization": "not a build symbol",
+  "localSecondJobId": "not a build symbol",
+  "localSecondJobs": "not a build symbol",
+  "loot": "not a build symbol",
+  "map": "not a build symbol",
+  "max": "not a build symbol",
+  "min": "not a build symbol",
+  "mob": "not a build symbol",
+  "n": "no body match",
+  "name": "not a build symbol",
+  "nativeSecondJobCastleSettlement": "not a build symbol",
+  "nativeSecondJobLoadout": "not a build symbol",
+  "nativeTower": "not a build symbol",
+  "nativeTowerClaim": "not a build symbol",
+  "nativeTowerFinish": "not a build symbol",
+  "nativeTowerInfo": "not a build symbol",
+  "nativeTransaction": "not a build symbol",
+  "ncard": "not a build symbol",
+  "next": "not a build symbol",
+  "normal": "not a build symbol",
+  "o": "no body match",
+  "old": "not a build symbol",
+  "ore": "not a build symbol",
+  "owned": "not a build symbol",
+  "p": "no body match",
+  "pair": "not a build symbol",
+  "pay": "not a build symbol",
+  "pool": "not a build symbol",
+  "pose": "not a build symbol",
+  "progress": "not a build symbol",
+  "project": "not a build symbol",
+  "quality": "not a build symbol",
+  "qw": "no body match",
+  "rank": "not a build symbol",
+  "remove": "not a build symbol",
+  "reply": "not a build symbol",
+  "result": "not a build symbol",
+  "revive": "not a build symbol",
+  "roll": "not a build symbol",
+  "run": "not a build symbol",
+  "rush": "not a build symbol",
+  "s": "no body match",
+  "same": "not a build symbol",
+  "seed": "not a build symbol",
+  "seen": "not a build symbol",
+  "selected": "not a build symbol",
+  "sheet": "not a build symbol",
+  "sheets": "not a build symbol",
+  "slot": "not a build symbol",
+  "slots": "not a build symbol",
+  "stage": "not a build symbol",
+  "status": "not a build symbol",
+  "t": "no body match",
+  "talents": "not a build symbol",
+  "texture": "not a build symbol",
+  "tier": "not a build symbol",
+  "type": "not a build symbol",
+  "uid": "not a build symbol",
+  "update": "not a build symbol",
+  "v": "no body match",
+  "values": "not a build symbol",
+  "vi": "not a build symbol",
+  "wave": "not a build symbol",
+  "weights": "not a build symbol",
+  "x": "no body match",
+  "y": "no body match",
+  "zs": "not a build symbol"
+ },
+ "used": {
+  "za": [
+   "scripts/second-jobs.js"
+  ],
+  "localSecondJobId": [
+   "scripts/second-jobs.js"
+  ],
+  "Ys": [
+   "scripts/second-jobs.js"
+  ],
+  "localActivateSecond": [
+   "scripts/native-api.js",
+   "scripts/second-jobs.js"
+  ],
+  "se": [
+   "scripts/second-jobs.js"
+  ],
+  "Ie": [
+   "scripts/native-api.js",
+   "scripts/second-jobs.js"
+  ],
+  "localResetSpecialization": [
+   "scripts/second-jobs.js"
+  ],
+  "et": [
+   "scripts/second-jobs.js"
+  ],
+  "Wi": [
+   "scripts/native-api.js",
+   "scripts/second-jobs.js"
+  ],
+  "fresh": [
+   "scripts/second-jobs.js"
+  ],
+  "it": [
+   "scripts/native-simulation-api.js",
+   "scripts/second-jobs.js"
+  ],
+  "localSecondJobs": [
+   "scripts/second-jobs.js"
+  ],
+  "Qo": [
+   "scripts/second-jobs.js"
+  ],
+  "c": [
+   "scripts/native-api.js",
+   "scripts/second-jobs.js"
+  ],
+  "reply": [
+   "scripts/second-jobs.js"
+  ],
+  "next": [
+   "scripts/native-api.js",
+   "scripts/second-jobs.js"
+  ],
+  "y": [
+   "scripts/native-api.js",
+   "scripts/native-simulation-api.js"
+  ],
+  "wb": [
+   "scripts/native-api.js"
+  ],
+  "Yo": [
+   "scripts/native-api.js"
+  ],
+  "_": [
+   "scripts/native-api.js"
+  ],
+  "M5": [
+   "scripts/native-api.js"
+  ],
+  "e6": [
+   "scripts/native-api.js"
+  ],
+  "key": [
+   "scripts/native-api.js",
+   "scripts/native-simulation-api.js"
+  ],
+  "xa": [
+   "scripts/native-api.js"
+  ],
+  "slot": [
+   "scripts/native-api.js"
+  ],
+  "integer": [
+   "scripts/native-api.js"
+  ],
+  "x": [
+   "scripts/native-api.js",
+   "scripts/native-simulation-api.js"
+  ],
+  "Wc": [
+   "scripts/native-api.js",
+   "scripts/native-simulation-api.js"
+  ],
+  "vi": [
+   "scripts/native-api.js"
+  ],
+  "def": [
+   "scripts/native-api.js",
+   "scripts/native-simulation-api.js"
+  ],
+  "It": [
+   "scripts/native-api.js"
+  ],
+  "Dc": [
+   "scripts/native-api.js"
+  ],
+  "max": [
+   "scripts/native-api.js"
+  ],
+  "zE": [
+   "scripts/native-api.js"
+  ],
+  "zs": [
+   "scripts/native-api.js"
+  ],
+  "boss": [
+   "scripts/native-api.js"
+  ],
+  "selected": [
+   "scripts/native-api.js"
+  ],
+  "i": [
+   "scripts/native-api.js"
+  ],
+  "v": [
+   "scripts/native-api.js"
+  ],
+  "got": [
+   "scripts/native-api.js"
+  ],
+  "ball": [
+   "scripts/native-api.js"
+  ],
+  "talents": [
+   "scripts/native-api.js"
+  ],
+  "Hd": [
+   "scripts/native-api.js"
+  ],
+  "tier": [
+   "scripts/native-api.js"
+  ],
+  "chars": [
+   "scripts/native-api.js"
+  ],
+  "granted": [
+   "scripts/native-api.js"
+  ],
+  "ng": [
+   "scripts/native-api.js",
+   "scripts/native-simulation-api.js"
+  ],
+  "hole": [
+   "scripts/native-api.js"
+  ],
+  "cosmetic": [
+   "scripts/native-api.js"
+  ],
+  "nativeTransaction": [
+   "scripts/native-api.js"
+  ],
+  "db": [
+   "scripts/native-api.js"
+  ],
+  "run": [
+   "scripts/native-api.js"
+  ],
+  "tR": [
+   "scripts/native-api.js"
+  ],
+  "PE": [
+   "scripts/native-api.js"
+  ],
+  "ox": [
+   "scripts/native-api.js"
+  ],
+  "Mh": [
+   "scripts/native-api.js"
+  ],
+  "status": [
+   "scripts/native-api.js"
+  ],
+  "Ar": [
+   "scripts/native-api.js"
+  ],
+  "counts": [
+   "scripts/native-api.js"
+  ],
+  "expected": [
+   "scripts/native-api.js"
+  ],
+  "gained": [
+   "scripts/native-api.js"
+  ],
+  "slots": [
+   "scripts/native-api.js"
+  ],
+  "nativeSecondJobCastleSettlement": [
+   "scripts/native-api.js"
+  ],
+  "count": [
+   "scripts/native-api.js"
+  ],
+  "Cl": [
+   "scripts/native-api.js"
+  ],
+  "Wv": [
+   "scripts/native-api.js"
+  ],
+  "t": [
+   "scripts/native-api.js"
+  ],
+  "definition": [
+   "scripts/native-api.js"
+  ],
+  "dust": [
+   "scripts/native-api.js"
+  ],
+  "St": [
+   "scripts/native-api.js"
+  ],
+  "gear": [
+   "scripts/native-api.js"
+  ],
+  "Xm": [
+   "scripts/native-api.js"
+  ],
+  "Iu": [
+   "scripts/native-api.js"
+  ],
+  "quality": [
+   "scripts/native-api.js"
+  ],
+  "Fu": [
+   "scripts/native-api.js",
+   "scripts/native-simulation-api.js"
+  ],
+  "xl": [
+   "scripts/native-api.js"
+  ],
+  "qw": [
+   "scripts/native-api.js"
+  ],
+  "loadout": [
+   "scripts/native-api.js"
+  ],
+  "xn": [
+   "scripts/native-api.js"
+  ],
+  "currency": [
+   "scripts/native-api.js"
+  ],
+  "og": [
+   "scripts/native-api.js"
+  ],
+  "Tr": [
+   "scripts/native-api.js"
+  ],
+  "na": [
+   "scripts/native-api.js"
+  ],
+  "Xe": [
+   "scripts/native-api.js"
+  ],
+  "pay": [
+   "scripts/native-api.js"
+  ],
+  "s": [
+   "scripts/native-api.js"
+  ],
+  "p": [
+   "scripts/native-api.js"
+  ],
+  "Uc": [
+   "scripts/native-api.js",
+   "scripts/native-simulation-api.js"
+  ],
+  "bu": [
+   "scripts/native-api.js"
+  ],
+  "normal": [
+   "scripts/native-api.js"
+  ],
+  "groups": [
+   "scripts/native-api.js"
+  ],
+  "cb": [
+   "scripts/native-api.js"
+  ],
+  "Xn": [
+   "scripts/native-api.js",
+   "scripts/native-simulation-api.js"
+  ],
+  "Zd": [
+   "scripts/native-api.js"
+  ],
+  "dependencies": [
+   "scripts/native-api.js"
+  ],
+  "wh": [
+   "scripts/native-api.js"
+  ],
+  "nativeSecondJobLoadout": [
+   "scripts/native-api.js"
+  ],
+  "jf": [
+   "scripts/native-api.js"
+  ],
+  "item": [
+   "scripts/native-api.js"
+  ],
+  "We": [
+   "scripts/native-api.js"
+  ],
+  "io": [
+   "scripts/native-api.js",
+   "scripts/native-simulation-api.js"
+  ],
+  "cost": [
+   "scripts/native-api.js"
+  ],
+  "holes": [
+   "scripts/native-api.js"
+  ],
+  "dup": [
+   "scripts/native-api.js"
+  ],
+  "old": [
+   "scripts/native-api.js"
+  ],
+  "cards": [
+   "scripts/native-api.js"
+  ],
+  "Bc": [
+   "scripts/native-api.js"
+  ],
+  "PL": [
+   "scripts/native-api.js"
+  ],
+  "hg": [
+   "scripts/native-api.js"
+  ],
+  "rank": [
+   "scripts/native-api.js"
+  ],
+  "values": [
+   "scripts/native-api.js"
+  ],
+  "qi": [
+   "scripts/native-api.js"
+  ],
+  "pool": [
+   "scripts/native-api.js"
+  ],
+  "Pt": [
+   "scripts/native-api.js"
+  ],
+  "owned": [
+   "scripts/native-api.js"
+  ],
+  "__": [
+   "scripts/native-api.js"
+  ],
+  "Km": [
+   "scripts/native-api.js"
+  ],
+  "code": [
+   "scripts/native-api.js"
+  ],
+  "canonical": [
+   "scripts/native-api.js"
+  ],
+  "k": [
+   "scripts/native-api.js",
+   "scripts/native-simulation-api.js"
+  ],
+  "amount": [
+   "scripts/native-api.js"
+  ],
+  "uid": [
+   "scripts/native-api.js"
+  ],
+  "type": [
+   "scripts/native-api.js"
+  ],
+  "level": [
+   "scripts/native-api.js"
+  ],
+  "weights": [
+   "scripts/native-api.js"
+  ],
+  "Ao": [
+   "scripts/native-api.js"
+  ],
+  "index": [
+   "scripts/native-api.js"
+  ],
+  "pair": [
+   "scripts/native-api.js"
+  ],
+  "a": [
+   "scripts/native-api.js"
+  ],
+  "Ae": [
+   "scripts/native-api.js"
+  ],
+  "tS": [
+   "scripts/native-api.js"
+  ],
+  "ncard": [
+   "scripts/native-api.js"
+  ],
+  "js": [
+   "scripts/native-api.js"
+  ],
+  "job": [
+   "scripts/native-api.js"
+  ],
+  "l_": [
+   "scripts/native-api.js"
+  ],
+  "Gd": [
+   "scripts/native-api.js"
+  ],
+  "result": [
+   "scripts/native-api.js"
+  ],
+  "qL": [
+   "scripts/native-api.js"
+  ],
+  "kills": [
+   "scripts/native-api.js"
+  ],
+  "mv": [
+   "scripts/native-api.js"
+  ],
+  "id": [
+   "scripts/native-api.js"
+  ],
+  "before": [
+   "scripts/native-api.js"
+  ],
+  "min": [
+   "scripts/native-api.js"
+  ],
+  "mob": [
+   "scripts/native-api.js"
+  ],
+  "card": [
+   "scripts/native-api.js",
+   "scripts/native-simulation-api.js"
+  ],
+  "character": [
+   "scripts/native-api.js"
+  ],
+  "roll": [
+   "scripts/native-api.js"
+  ],
+  "Au": [
+   "scripts/native-api.js",
+   "scripts/native-simulation-api.js"
+  ],
+  "changed": [
+   "scripts/native-api.js"
+  ],
+  "ZI": [
+   "scripts/native-api.js"
+  ],
+  "ok": [
+   "scripts/native-api.js"
+  ],
+  "Ew": [
+   "scripts/native-api.js"
+  ],
+  "ore": [
+   "scripts/native-api.js"
+  ],
+  "n": [
+   "scripts/native-api.js"
+  ],
+  "lb": [
+   "scripts/native-api.js"
+  ],
+  "Ep": [
+   "scripts/native-api.js"
+  ],
+  "fixed": [
+   "scripts/native-api.js"
+  ],
+  "ao": [
+   "scripts/native-api.js"
+  ],
+  "Hl": [
+   "scripts/native-api.js"
+  ],
+  "seen": [
+   "scripts/native-api.js"
+  ],
+  "same": [
+   "scripts/native-api.js"
+  ],
+  "group": [
+   "scripts/native-api.js"
+  ],
+  "j": [
+   "scripts/native-api.js"
+  ],
+  "ds": [
+   "scripts/native-api.js"
+  ],
+  "doc": [
+   "scripts/native-api.js",
+   "scripts/native-simulation-api.js"
+  ],
+  "cap": [
+   "scripts/native-api.js"
+  ],
+  "sy": [
+   "scripts/native-api.js"
+  ],
+  "b": [
+   "scripts/native-api.js"
+  ],
+  "baseTalents": [
+   "scripts/native-api.js"
+  ],
+  "stage": [
+   "scripts/native-api.js"
+  ],
+  "equipped": [
+   "scripts/native-api.js"
+  ],
+  "xb": [
+   "scripts/native-api.js"
+  ],
+  "tg": [
+   "scripts/native-api.js",
+   "scripts/native-simulation-api.js"
+  ],
+  "NE": [
+   "scripts/native-api.js"
+  ],
+  "fail": [
+   "scripts/native-api.js"
+  ],
+  "cast": [
+   "scripts/native-simulation-api.js"
+  ],
+  "e9": [
+   "scripts/native-simulation-api.js"
+  ],
+  "dt": [
+   "scripts/native-simulation-api.js"
+  ],
+  "actions": [
+   "scripts/native-simulation-api.js"
+  ],
+  "events": [
+   "scripts/native-simulation-api.js"
+  ],
+  "fallback": [
+   "scripts/native-simulation-api.js"
+  ],
+  "cache": [
+   "scripts/native-simulation-api.js"
+  ],
+  "nativeTower": [
+   "scripts/native-simulation-api.js"
+  ],
+  "remove": [
+   "scripts/native-simulation-api.js"
+  ],
+  "duration": [
+   "scripts/native-simulation-api.js"
+  ],
+  "update": [
+   "scripts/native-simulation-api.js"
+  ],
+  "heightAt": [
+   "scripts/native-simulation-api.js"
+  ],
+  "Is": [
+   "scripts/native-simulation-api.js"
+  ],
+  "Og": [
+   "scripts/native-simulation-api.js"
+  ],
+  "texture": [
+   "scripts/native-simulation-api.js"
+  ],
+  "attack": [
+   "scripts/native-simulation-api.js"
+  ],
+  "claim": [
+   "scripts/native-simulation-api.js"
+  ],
+  "app": [
+   "scripts/native-simulation-api.js"
+  ],
+  "destroy": [
+   "scripts/native-simulation-api.js"
+  ],
+  "add": [
+   "scripts/native-simulation-api.js"
+  ],
+  "revive": [
+   "scripts/native-simulation-api.js"
+  ],
+  "data": [
+   "scripts/native-simulation-api.js"
+  ],
+  "seed": [
+   "scripts/native-simulation-api.js"
+  ],
+  "be": [
+   "scripts/native-simulation-api.js"
+  ],
+  "loot": [
+   "scripts/native-simulation-api.js"
+  ],
+  "map": [
+   "scripts/native-simulation-api.js"
+  ],
+  "action": [
+   "scripts/native-simulation-api.js"
+  ],
+  "rush": [
+   "scripts/native-simulation-api.js"
+  ],
+  "pose": [
+   "scripts/native-simulation-api.js"
+  ],
+  "Mn": [
+   "scripts/native-simulation-api.js"
+  ],
+  "o": [
+   "scripts/native-simulation-api.js"
+  ],
+  "die": [
+   "scripts/native-simulation-api.js"
+  ],
+  "constructor": [
+   "scripts/native-simulation-api.js"
+  ],
+  "NativeAvatar": [
+   "scripts/native-simulation-api.js"
+  ],
+  "dir": [
+   "scripts/native-simulation-api.js"
+  ],
+  "re": [
+   "scripts/native-simulation-api.js"
+  ],
+  "char": [
+   "scripts/native-simulation-api.js"
+  ],
+  "game": [
+   "scripts/native-simulation-api.js"
+  ],
+  "sheets": [
+   "scripts/native-simulation-api.js"
+  ],
+  "project": [
+   "scripts/native-simulation-api.js"
+  ],
+  "nativeTowerClaim": [
+   "scripts/native-simulation-api.js"
+  ],
+  "cid": [
+   "scripts/native-simulation-api.js"
+  ],
+  "nativeTowerInfo": [
+   "scripts/native-simulation-api.js"
+  ],
+  "wave": [
+   "scripts/native-simulation-api.js"
+  ],
+  "sheet": [
+   "scripts/native-simulation-api.js"
+  ],
+  "nativeTowerFinish": [
+   "scripts/native-simulation-api.js"
+  ],
+  "progress": [
+   "scripts/native-simulation-api.js"
+  ],
+  "name": [
+   "scripts/native-simulation-api.js"
+  ],
+  "NativeWorld": [
+   "scripts/native-simulation-api.js"
+  ]
+ }
 }
