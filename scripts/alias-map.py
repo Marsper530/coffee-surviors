@@ -137,6 +137,18 @@ MANUAL = {
     'Cl': 'Al',    # const Cl=500               -> const Al=500
     'We': 'We',    # stages table, name kept
     'Is': 'Is',    # game class alias, name kept
+
+    # The doc store moved symbols between builds.  These two are the save
+    # document loader and getter used by the injected rules adapter:
+    #   11-30: Fu(doc) loads the doc, Wc() returns it
+    #   12-01: Uu(doc) loads the doc, Jc() returns it
+    # The alias names survived in 12-01 but were re-pointed at *different*
+    # exports, so the "alias survived unchanged" rule above cannot see the
+    # move: Fu is now soul_linker's c8 (the constant 200) and Wc now points
+    # at the loader instead of the getter.  Both were confirmed by reading
+    # the 12-01 call sites (Uu(t)/Uu({}) and sent:JSON.stringify(Jc())).
+    'Fu': 'Uu',    # doc loader      -> doc loader
+    'Wc': 'Jc',    # doc getter      -> doc getter
 }
 
 def main():
