@@ -34,6 +34,9 @@ LOCAL = {
     'chat': lambda uid: {'t': 'chat', 'ch': 'local', 'name': 'n',
                           'text': 'x', 'id': uid, 'c': 1, 'gm': False},
     'emote': lambda uid: {'t': 'emote', 'id': uid, 'e': 1},
+    'look': lambda uid: {'t': 'look', 'id': uid, 'look': {
+        'job': 'archer', 'gender': 'f', 'hair': 5, 'hairColor': 3,
+        'cloth': 0, 'equip': {}, 'promotion': 'hunter'}},
     'friends': lambda uid: {'t': 'friends', 'list': [], 'asks': []},
     'welcome': lambda uid: {'t': 'welcome', 'id': uid, 'players': [],
                              'channel': 1, 'gm': False},
@@ -135,7 +138,7 @@ def main():
             if extra:
                 problems.append(f'party member: extra keys {sorted(extra)}')
 
-    print(f'checked {checked} frame types against {path.name}')
+    print(f'checked {checked} frame types against {Path(path).name}')
     if problems:
         print('\nMISMATCHES:')
         for p in problems:

@@ -401,6 +401,14 @@ async def socket(request):
                             await lobby_mod.broadcast(lobby,player.channel,{'t':'chat','ch':data.get('ch') or 'local','name':player.name,'text':text,'id':uid,'c':player.channel,'gm':False})
                     elif kind=='emote':
                         await lobby_mod.broadcast(lobby,player.channel,{'t':'emote','id':uid,'e':data.get('e')})
+                    elif kind=='look':
+                        # The client sends its appearance when it changes, and
+                        # expects the server to rebroadcast it so the other
+                        # players' sprites update.
+                        look=data.get('look')
+                        if isinstance(look,dict):
+                            player.look=look
+                            await lobby_mod.broadcast(lobby,player.channel,{'t':'look','id':uid,'look':look},exclude=uid)
                     elif kind=='profile':
                         prof=data.get('p')
                         if isinstance(prof,dict):
