@@ -1,27 +1,53 @@
+#!/usr/bin/env python3
 """Resolve the 11-30 build symbols used by the injected scripts to 12-01.
 
 The injected scripts (second-jobs.js, native-api.js, native-simulation-api.js)
 are appended to the main bundle, so every build symbol they reference must
-resolve in the bundle's top-level scope.  The 2026-12-01 build renamed nearly
-every minified identifier, so the scripts need a per-build alias table.
+resolve in the bundle's *module* scope.  Module scope is what makes this
+safe: a name that also exists as a function-local elsewhere in the bundle is
+a different binding, and renaming to that would silently change behaviour.
 
-Resolution rules, in order:
+Two rules, in order.
 
-  1. Import aliases.  Both builds import the same *export names* from
-     soul_linker, but under different local aliases.  If the 11-30 bundle
-     bound local alias `Ie` to export `j`, then the 12-01 bundle's local
-     alias for export `j` is the replacement.  This is exact: the export
-     names are the stable contract, the local aliases are not.
+  1. Soul-linker symbols, matched by content.
 
-  2. Local function definitions.  Bodies are identical apart from renamed
-     identifiers, so normalising identifiers to a placeholder makes them
-     comparable and yields an exact match.
+     Both builds import the same *export names* from soul_linker, but the
+     export a name refers to can change, and the export names themselves get
+     reassigned between builds.  The stable identity of a linker symbol is
+     therefore its *definition*, not its export name: the 11-30 linker
+     definition is matched against the 12-01 linker definitions, and the
+     replacement is the local alias the 12-01 main bundle gives the
+     matching export.
 
-  3. Local constant tables, matched by normalised literal content.
+     This matters concretely.  The save-document loader and getter were
+     linker exports dC and dD in 11-30, and dD and dE in 12-01 — the exports
+     shifted.  Matching by export name gives the wrong answer twice over;
+     matching by definition gives the loader and getter correctly.
+
+  2. Local bindings, matched by declaration chain.
+
+     Minified bundles pack many bindings into one statement:
+
+         const Ut={...},cb={...},y_=[...],xl=60;
+         ...vi=[...],bu=7555;
+
+     A single value like `Tr=100` is not unique in a bundle this size, but
+     the chain it belongs to is: the neighbouring declarations travel with it
+     when the build is rebuilt.  Chains are compared with identifiers blanked
+     and literals kept, and matched member-wise.
+
+     Rule 2 matters more than it looks.  The 12-01 build reuses names: `cb`
+     is still a module binding there, but it is now an unrelated empty
+     array, so the injected script's `cb` (the ore price table) silently
+     became the wrong table.  Chain matching catches that, because the whole
+     chain moved together.
 
 Matching runs against the *pristine* upstream 12-01 bundle
 (reference/official-2026.12.01), because the prepare script rewrites a few
-function bodies and would otherwise break exact body matching.
+function bodies and would otherwise break exact matching.
+
+Entries in MANUAL are applied last and win.  Each one was confirmed by
+reading the 11-30 call site and the 12-01 counterpart, not by guessing.
 """
 import json
 import re
@@ -29,11 +55,13 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from define_map_lib import definitions, normalise  # noqa: E402
+from module_map_lib import module_chains, module_imports, normalise_text  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 OLD = (ROOT / 'reference/main.js').read_text('utf8', errors='replace')
 NEW = (ROOT / 'reference/official-2026.12.01/build/main-B5fPZH1M.js').read_text('utf8', errors='replace')
+OLD_LINK = (ROOT / 'reference/shared.js').read_text('utf8', errors='replace')
+NEW_LINK = (ROOT / 'reference/official-2026.12.01/build/soul_linker-JI7_ZzFw.js').read_text('utf8', errors='replace')
 INJECTED = ['scripts/second-jobs.js', 'scripts/native-api.js',
             'scripts/native-simulation-api.js']
 
@@ -42,7 +70,6 @@ KEYWORDS = set('''await break case catch class const continue debugger default d
 enum export extends false finally for function if implements import in instanceof interface let new null
 package private protected public return static super switch this throw true try typeof var void while with
 yield of get set async undefined NaN Infinity'''.split())
-
 HOST_GLOBALS = set('''window document globalThis location history navigator fetch
 console JSON Math Object Array String Number Boolean Date Promise Error TypeError Map Set WeakMap
 WeakSet Symbol RegExp Function Intl Reflect Proxy BigInt
@@ -50,6 +77,16 @@ localStorage sessionStorage performance crypto structuredClone requestAnimationF
 setTimeout setInterval clearTimeout clearInterval
 alert prompt confirm Buffer process require module exports
 import export default'''.split())
+
+MANUAL = {
+    'Gd': 'Vd',    # Gd(a){return HU(a)}        -> Vd(a){return GU(a)}   card sell price
+    'Zd': 'au',    # Zd(a){return j5(a)}        -> au(a){return R5(a)}   refineable slot
+    'Km': 'Ym',    # Km(a,e,t) stage unlock     -> Ym(a,e,t)
+    'qw': 'Rw',    # qw(a,e) run record         -> Rw(a,e)
+    'Cl': 'Al',    # const Cl=500               -> const Al=500
+    'We': 'We',    # stages table, name kept
+    'Is': 'Is',    # game class alias, name kept
+}
 
 
 def strip_comments(src):
@@ -76,99 +113,145 @@ def free_identifiers(src):
     return out
 
 
-def import_bindings(src):
-    """local alias -> export name, for every static import in the bundle."""
-    binds = {}
-    for m in re.finditer(r'import\{([^}]*)\}from"([^"]+)"', src):
-        for part in m.group(1).split(','):
-            p = part.strip()
-            if not p:
-                continue
-            if ' as ' in p:
-                o, a = p.split(' as ')
-                binds[a.strip()] = o.strip()
-            else:
-                binds[p] = p
-    return binds
-
-
-def local_names(src):
-    names = set()
-    for m in re.finditer(r'(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)', src):
-        names.add(m.group(1))
-    return names
-
-
-def const_tables(src):
+def export_map(link):
+    """export name -> local name inside the soul_linker bundle."""
     out = {}
-    for m in re.finditer(r'(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?!\s*(?:function|async))', src):
-        name = m.group(1)
-        tail = src[m.end():m.end() + 3000]
-        depth = 0
-        end = None
-        for i, ch in enumerate(tail):
-            if ch in '([{':
-                depth += 1
-            elif ch in ')]}':
-                depth -= 1
-                if depth == 0 and i > 0:
-                    end = i
-                    break
-            elif ch == ';' and depth == 0:
-                end = i
-                break
-        if end is None or end < 3:
-            continue
-        norm, _ = normalise(tail[:end])
-        out.setdefault(norm, []).append(name)
+    m = re.search(r'export\{([^}]*)\}', link)
+    if not m:
+        return out
+    for part in m.group(1).split(','):
+        part = part.strip()
+        if ' as ' in part:
+            loc, exp = part.split(' as ')
+            out[exp.strip()] = loc.strip()
+        elif part:
+            out[part] = part
     return out
 
 
+def _match_brace(src, open_idx):
+    depth = 0
+    i = open_idx
+    n = len(src)
+    while i < n:
+        c = src[i]
+        if c in '"\'':
+            q = c
+            i += 1
+            while i < n and src[i] != q:
+                i += 2 if src[i] == '\\' else 1
+        elif c == '`':
+            i += 1
+            while i < n and src[i] != '`':
+                i += 2 if src[i] == '\\' else 1
+        elif c == '{':
+            depth += 1
+        elif c == '}':
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    return n
 
-# Symbols whose 12-01 target cannot be derived automatically because the
-# upstream build contains several functions with an identical body.  Each
-# entry was confirmed by reading the 11-30 call site and the 12-01
-# counterpart, not by guessing.
-MANUAL = {
-    'Gd': 'Vd',    # Gd(a){return HU(a)}        -> Vd(a){return GU(a)}   card sell price
-    'Zd': 'R5',    # Zd(a){return j5(a)}        -> R5(a)               refineable slot
-    'Km': 'Ym',    # Km(a,e,t) stage unlock     -> Ym(a,e,t)
-    'qw': 'Rw',    # qw(a,e) run record         -> Rw(a,e)
-    'Cl': 'Al',    # const Cl=500               -> const Al=500
-    'We': 'We',    # stages table, name kept
-    'Is': 'Is',    # game class alias, name kept
 
-    # The doc store moved symbols between builds.  These two are the save
-    # document loader and getter used by the injected rules adapter:
-    #   11-30: Fu(doc) loads the doc, Wc() returns it
-    #   12-01: Uu(doc) loads the doc, Jc() returns it
-    # The alias names survived in 12-01 but were re-pointed at *different*
-    # exports, so the "alias survived unchanged" rule above cannot see the
-    # move: Fu is now soul_linker's c8 (the constant 200) and Wc now points
-    # at the loader instead of the getter.  Both were confirmed by reading
-    # the 12-01 call sites (Uu(t)/Uu({}) and sent:JSON.stringify(Jc())).
-    'Fu': 'Uu',    # doc loader      -> doc loader
-    'Wc': 'Jc',    # doc getter      -> doc getter
-}
+def _value_end(src, i):
+    n = len(src)
+    depth = 0
+    while i < n:
+        c = src[i]
+        if c in '"\'':
+            q = c
+            i += 1
+            while i < n and src[i] != q:
+                i += 2 if src[i] == '\\' else 1
+            i += 1
+            continue
+        if c == '`':
+            i += 1
+            while i < n and src[i] != '`':
+                i += 2 if src[i] == '\\' else 1
+            i += 1
+            continue
+        if c in '{[(':
+            depth += 1
+        elif c in '}])':
+            if depth == 0:
+                return i
+            depth -= 1
+        elif depth == 0 and c in ',;\n':
+            return i
+        i += 1
+    return n
+
+
+def definition(src, name):
+    """The complete definition text of `name` in `src`, or None."""
+    m = re.search(r'function\s+' + re.escape(name) + r'\s*\(', src)
+    if m:
+        brace = src.find('{', m.end())
+        if brace >= 0:
+            return src[m.start():_match_brace(src, brace)]
+    m = re.search(r'(?<![A-Za-z0-9_$.])' + re.escape(name) + r'\s*=(?!=)', src)
+    if m:
+        return src[m.start():_value_end(src, m.end())]
+    return None
+
+
+def chain_index(src):
+    """normalised chain body -> list of member lists."""
+    idx = {}
+    for names, body, _start in module_chains(src):
+        idx.setdefault(normalise_text(body), []).append(names)
+    return idx
+
+
+def function_index(src):
+    """normalised function body -> list of function names."""
+    idx = {}
+    for m in re.finditer(r'function\s+([A-Za-z_$][\w$]*)\s*\(', src):
+        name = m.group(1)
+        brace = src.find('{', m.end())
+        if brace < 0:
+            continue
+        body = src[brace:_match_brace(src, brace)]
+        idx.setdefault(normalise_text(body), []).append(name)
+    return idx
+
 
 def main():
-    old_imports = import_bindings(OLD)
-    new_imports = import_bindings(NEW)
-    new_locals = local_names(NEW)
-    old_locals = local_names(OLD)
+    old_imports = module_imports(OLD)
+    new_imports = module_imports(NEW)
+    old_exports = export_map(OLD_LINK)
+    new_exports = export_map(NEW_LINK)
 
-    # export name -> local alias in 12-01
+    # export name -> the local alias the 12-01 main bundle gives it
     new_by_export = {}
     for alias, export in new_imports.items():
         new_by_export.setdefault(export, alias)
 
-    old_defs = definitions(OLD)
-    new_defs = definitions(NEW)
-    new_fn_index = {}
-    for name, (_s, body) in new_defs.items():
-        norm, _h = normalise(body)
-        new_fn_index.setdefault(norm, []).append(name)
-    new_const_index = const_tables(NEW)
+    # 12-01 linker definitions, keyed by normalised content
+    new_link_index = {}
+    for export, local in new_exports.items():
+        text = definition(NEW_LINK, local)
+        if text is None:
+            continue
+        new_link_index.setdefault(normalise_text(text), []).append(export)
+
+    old_chain_of = {}
+    for names, body, _start in module_chains(OLD):
+        for n in names:
+            old_chain_of.setdefault(n, (names, body))
+    new_index = chain_index(NEW)
+
+    # 12-01 module-scope functions, matched by normalised body
+    new_fn_index = function_index(NEW)
+    old_fn_text = {}
+    for m in re.finditer(r'function\s+([A-Za-z_$][\w$]*)\s*\(', OLD):
+        name = m.group(1)
+        brace = OLD.find('{', m.end())
+        if brace < 0:
+            continue
+        old_fn_text.setdefault(name, OLD[brace:_match_brace(OLD, brace)])
 
     used = {}
     for rel in INJECTED:
@@ -179,50 +262,86 @@ def main():
     renames = {}
     unresolved = []
     for sym in sorted(used):
+        # ---- rule 1: a soul_linker symbol, matched by definition -------
         if sym in old_imports:
             export = old_imports[sym]
-            if sym in new_imports:
-                continue                       # alias survived unchanged
-            if export in new_by_export:
-                renames[sym] = new_by_export[export]
+            local = old_exports.get(export)
+            text = definition(OLD_LINK, local) if local else None
+            if text is None:
+                unresolved.append((sym, f'linker export "{export}" not found'))
                 continue
-            unresolved.append((sym, f'export "{export}" has no 12-01 import alias'))
+            cands = new_link_index.get(normalise_text(text), [])
+            # Prefer the export whose *name* is unchanged: identical bodies do
+            # occur (the linker has several one-line helpers with the same
+            # shape), and a surviving export name is the stronger identity.
+            if export in cands:
+                cands = [export]
+            aliases = {new_by_export.get(e, e) for e in cands}
+            if len(aliases) == 1:
+                renames[sym] = next(iter(aliases))
+                continue
+            if not cands:
+                unresolved.append((sym, f'linker export "{export}": no content match'))
+                continue
+            unresolved.append((sym, f'linker export "{export}": ambiguous'))
             continue
-        if sym in old_defs:
-            norm, holes = normalise(old_defs[sym][1])
-            cands = new_fn_index.get(norm, [])
+
+        # ---- rule 2: a local binding, matched by declaration chain -----
+        hit = old_chain_of.get(sym)
+        if hit is not None:
+            names, body = hit
+            cands = new_index.get(normalise_text(body), [])
+            if len(cands) == 1:
+                new_names = cands[0]
+                if len(new_names) == len(names):
+                    renames[sym] = dict(zip(names, new_names))[sym]
+                    continue
+                unresolved.append((sym, 'chain length changed'))
+                continue
+            if not cands:
+                unresolved.append((sym, 'chain not found in 12-01'))
+                continue
+            unresolved.append((sym, f'chain ambiguous: {len(cands)} candidates'))
+            continue
+
+        # ---- rule 3: a module-scope function, matched by body ----------
+        body = old_fn_text.get(sym)
+        if body is not None:
+            cands = new_fn_index.get(normalise_text(body), [])
             if len(cands) == 1:
                 renames[sym] = cands[0]
                 continue
-            if len(cands) > 1:
-                unresolved.append((sym, f'function body ambiguous: {cands[:8]}'))
+            if not cands:
+                unresolved.append((sym, 'function body not found in 12-01'))
                 continue
-            cands2 = new_const_index.get(norm, [])
-            if len(cands2) == 1:
-                renames[sym] = cands2[0]
-                continue
-            unresolved.append((sym, 'no body match'))
+            unresolved.append((sym, f'function body ambiguous: {len(cands)} candidates'))
             continue
-        if sym in old_locals and sym not in new_locals:
-            unresolved.append((sym, 'local const in 11-30 with no match in 12-01'))
-            continue
-        if sym in new_locals or sym in new_imports:
-            continue
-        unresolved.append((sym, 'not a build symbol'))
+
+        unresolved.append((sym, 'no module-scope declaration found'))
 
     # Manual overrides win over the automatic derivation.
     for sym, target in MANUAL.items():
         if sym in used:
             renames[sym] = target
 
-    # Every rename must land on a name that actually exists in 12-01 scope.
-    bad = []
-    for old, new in renames.items():
-        if new not in new_imports and new not in new_locals:
-            bad.append((old, new, 'target missing from 12-01 scope'))
-    for old, new, why in bad:
-        renames.pop(old)
-        unresolved.append((old, why))
+    # Every rename must land on a name that exists in the 12-01 build.
+    # A name is usable if the 12-01 main bundle imports it, or defines it
+    # (as a function or as an assignment).  Checking only the multi-declarator
+    # chains would miss plain function declarations such as `Au` -> `Pu`.
+    new_imports_set = set(new_imports)
+
+    def usable(name):
+        if name in new_imports_set:
+            return True
+        if definition(NEW, name) is not None:
+            return True
+        # a soul_linker export alias, e.g. a function that only exists there
+        return name in set(new_by_export.values())
+
+    for old, new in list(renames.items()):
+        if not usable(new):
+            renames.pop(old)
+            unresolved.append((old, f'target "{new}" missing from 12-01 scope'))
 
     out = ROOT / 'scripts/symbol-map-1201.json'
     out.write_text(json.dumps({
@@ -234,11 +353,10 @@ def main():
     print(f'--- renames ({len(renames)}) ---')
     for s, t in sorted(renames.items()):
         mark = '' if s != t else '  (unchanged)'
-        print(f'   {s:8} -> {t:8}   [{" ,".join(x.split("/")[-1] for x in used[s])}]{mark}')
+        print(f'   {s:8} -> {t:8}   [{",".join(x.split("/")[-1] for x in used[s])}]{mark}')
     print(f'\n--- unresolved ({len(unresolved)}) ---')
     for s, w in unresolved:
         print(f'   {s:8} {w}')
-    print(f'\n-> {out}')
 
 
 if __name__ == '__main__':
