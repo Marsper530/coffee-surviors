@@ -7,3 +7,7 @@ native-engine.mjs
 # local backups
 *.bak-*
 compose.yaml.bak-*
+
+# The live official capture is rewritten every 30s by the archiver.
+reference/official-ws/frames-latest.json
+reference/official-ws/history/
