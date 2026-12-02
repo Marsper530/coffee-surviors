@@ -92,7 +92,8 @@ def validate_projection(old_doc,new_doc):
             definition=RULES['items'].get(str(item.get('itemId')),{})
             owner=item.get('owner')
             # The shipped character creator may supply a starter without an owner field.
-            candidates=[c for cid,c in chars.items() if cid not in existing and c['job'] in definition.get('jobs',[])]
+            jobs=definition.get('jobs')
+            candidates=[c for cid,c in chars.items() if cid not in existing and (jobs is None or c['job'] in jobs)]
             if not definition.get('starter') or not candidates or owner is not None and owner not in chars:raise Reject('authority',403)
             if item.get('quality',0)!=0 or item.get('affixes',[]):raise Reject('authority',403)
     def total_cards(account):
