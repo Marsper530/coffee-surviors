@@ -40,6 +40,11 @@ LOCAL = {
     'profile': lambda uid: {'t': 'profile', 'id': uid, 'p': {},
                              'name': 'n'},
     'partyAsk': lambda uid: {'t': 'partyAsk', 'id': uid, 'name': 'n'},
+    'party': lambda uid: {'t': 'party', 'p': {
+        'me': 1, 'leader': 1, 'members': [{
+            'mid': 1, 'id': uid, 'name': 'n', 'job': 'swordsman',
+            'gender': 'm', 'promotion': None, 'level': 35, 'jobLevel': 50,
+            'gs': 881, 'online': True, 'channel': 1, 'inRun': False}]}},
 }
 
 # Fields the official service may omit; the local server sends them anyway.
@@ -117,6 +122,18 @@ def main():
         missing = set(op.keys()) - set(lp.keys())
         if missing:
             problems.append(f'join.p: missing keys {sorted(missing)}')
+
+    # --- nested party member ------------------------------------------
+    if 'party' in off:
+        om = (off['party'].get('p') or {}).get('members') or []
+        lm = LOCAL['party'](1)['p']['members']
+        if om and lm:
+            missing = set(om[0].keys()) - set(lm[0].keys())
+            if missing:
+                problems.append(f'party member: missing keys {sorted(missing)}')
+            extra = set(lm[0].keys()) - set(om[0].keys())
+            if extra:
+                problems.append(f'party member: extra keys {sorted(extra)}')
 
     print(f'checked {checked} frame types against {path.name}')
     if problems:

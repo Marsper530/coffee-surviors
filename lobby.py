@@ -74,11 +74,12 @@ PROTOCOL_VERSION = 16
 
 class Player:
     __slots__ = ('id', 'name', 'look', 'x', 'y', 'f', 'channel', 'ws', 'guest',
-                 'gm', 'last_seen', 'job', 'gender', 'promotion', 'level', 'gs')
+                 'gm', 'last_seen', 'job', 'gender', 'promotion', 'level', 'gs',
+                 'job_level')
 
     def __init__(self, pid, name, look, x=0, y=0, f=0, channel=1, ws=None,
                  guest=False, gm=False, job=None, gender=None, promotion=None,
-                 level=1, gs=0):
+                 level=1, gs=0, job_level=0):
         self.id = pid
         self.name = name
         self.look = look
@@ -95,6 +96,7 @@ class Player:
         self.promotion = promotion
         self.level = level
         self.gs = gs
+        self.job_level = job_level
 
     def public(self):
         return {
@@ -186,6 +188,7 @@ class Lobby:
                 'gender': mp.get('gender'),
                 'promotion': mp.get('promotion'),
                 'level': mp.get('level', 1),
+                'jobLevel': mp.get('jobLevel', 0),
                 'gs': mp.get('gs', 0),
                 'online': player is not None,
                 'channel': player.channel if player else 0,
@@ -216,6 +219,7 @@ class Lobby:
             'gender': player.gender,
             'promotion': player.promotion,
             'level': player.level,
+            'jobLevel': player.job_level,
             'gs': player.gs,
             'inRun': False,
         }

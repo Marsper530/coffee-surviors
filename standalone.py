@@ -349,12 +349,25 @@ async def socket(request):
                         chars=json.loads(doc.get('characters.v1','[]'))
                         if chars:
                             ch=chars[0]
-                            return {'name':ch.get('name'),'look':ch.get('look') or {},'job':ch.get('job'),'equip':ch.get('equipped') or {}}
-                        return {'name':None,'look':{},'job':None,'equip':{}}
+                            stats=ch.get('stats') or {}
+                            look=ch.get('look') or {}
+                            return {'name':ch.get('name'),'look':look,
+                                    'job':ch.get('job'),'equip':ch.get('equipped') or {},
+                                    'promotion':ch.get('promotion'),
+                                    'gender':look.get('gender'),
+                                    'level':ch.get('level') or 1,
+                                    'jobLevel':ch.get('jobLevel') or 0,
+                                    'gs':ch.get('gs') or 0}
+                        return {'name':None,'look':{},'job':None,'equip':{},
+                                'promotion':None,'gender':None,'level':1,'jobLevel':0,'gs':0}
                     prof=await asyncio.to_thread(profile)
                     name=prof['name'] or f'guest-{uid}'
                     look={'job':prof['job'],'equip':prof['equip'],**(prof['look'] or {})}
-                    player=lobby_mod.Player(uid,name,look,0,0,0,1,ws)
+                    player=lobby_mod.Player(uid,name,look,0,0,0,1,ws,
+                                            job=prof['job'],gender=prof['gender'],
+                                            promotion=prof['promotion'],
+                                            level=prof['level'],gs=prof['gs'],
+                                            job_level=prof['jobLevel'])
                     lobby.add(player)
                     lobbies.track(lobby_id,player)
                     peers=[p.public() for p in lobby.members(1) if p.id!=uid]
