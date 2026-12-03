@@ -80,7 +80,11 @@ def make_account(tag):
 class Client:
     """A websocket client that buffers every frame it receives."""
 
-    def __init__(self, label, account, url=WS):
+    def __init__(self, label, account, url=None):
+        # The URL must be resolved at call time, not at definition time:
+        # a caller that rebinds the module level WS (to point the test at a
+        # disposable stack) would otherwise keep talking to the default host.
+        url = url or WS
         self.label = label
         self.account = account
         self.inbox = []
@@ -383,6 +387,56 @@ def main():
     status, err = http("op", {"op": "gloot", "key": solo_key, "secs": 1,
                               "kills": {"poring": 1}, "dr": {}}, a["token"])
     check("單人 run 的 gloot 被拒絕", status in (403, 400), "status=%s" % status)
+
+    print()
+    print("=== 16. 真實客戶端轉場：大廳斷線 → /ws-run ===", flush=True)
+    # The official client replaces the plaza session with the run session:
+    # it closes the plaza websocket *before* it opens the run websocket.
+    # A suite that keeps both sockets open never exercises that handover, so
+    # the party could be dissolved in the gap and every player would
+    # silently drop into a solo run.  This section replays the real order.
+    ta = make_account("t")
+    tb = make_account("u")
+    ca = Client("T", ta)
+    ca.send({"t": "hello", "token": ta["token"]})
+    check("轉場 A 收到 welcome", bool(ca.wait("welcome", 10)))
+    cb = Client("U", tb)
+    cb.send({"t": "hello", "token": tb["token"]})
+    check("轉場 B 收到 welcome", bool(cb.wait("welcome", 10)))
+    ca.drain(); cb.drain()
+    ca.send({"t": "partyInvite", "id": tb["id"]})
+    check("轉場 B 收到 partyAsk", bool(cb.wait("partyAsk", 8)))
+    cb.send({"t": "partyReply", "ok": True})
+    ca.wait("party", 8); cb.wait("party", 8)
+    ca.send({"t": "partyGo", "trip": trip})
+    check("轉場 A 收到 partyCheck", bool(ca.wait("partyCheck", 8)))
+    ca.send({"t": "partyReady", "ok": True})
+    cb.send({"t": "partyReady", "ok": True})
+    check("轉場 A 收到 partyStart", bool(ca.wait("partyStart", 12)))
+    cb.wait("partyStart", 8)
+
+    # The handover: the plaza sockets go down first.
+    ca.close(); cb.close()
+    time.sleep(2)
+
+    ra = Client("T-run", ta, RUN_WS)
+    ra.send({"t": "hello", "v": 1, "key": "testkey", "run": True, "hm": True,
+             "token": ta["token"], "x": 0, "y": 0, "f": 0})
+    welcome_t = ra.wait("runWelcome", 10)
+    check("大廳斷線後 A 仍收到 runWelcome", bool(welcome_t),
+          "party 可能在連線切換時被解散")
+    rb = Client("U-run", tb, RUN_WS)
+    rb.send({"t": "hello", "v": 1, "key": "testkey", "run": True, "hm": True,
+             "token": tb["token"], "x": 0, "y": 0, "f": 0})
+    welcome_u = rb.wait("runWelcome", 10)
+    check("大廳斷線後 B 仍收到 runWelcome", bool(welcome_u),
+          "party 可能在連線切換時被解散")
+    if welcome_t and welcome_u:
+        mates = welcome_u.get("mates") or []
+        check("轉場後 B 的 mates 看到 A",
+              any(m.get("mid") == welcome_t.get("me") for m in mates),
+              str(mates))
+    ra.close(); rb.close()
 
     print()
     print("=== 結果 ===", flush=True)

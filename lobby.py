@@ -65,6 +65,14 @@ CHANNEL_CAPACITY = 25
 CHANNEL_COUNT = 32
 PARTY_MAX = 10          # client constant Dk in the official build
 
+# The official client tears the plaza connection down *before* it opens the
+# cooperative run connection (the run session replaces the plaza session).
+# A party member must therefore not be removed from the party the moment
+# the plaza socket dies -- otherwise the party is dissolved before the run
+# connection can find it.  Members that do not come back within this grace
+# period are dropped for real.
+PARTY_OFFLINE_GRACE = 30.0
+
 LOBBY_NAMES = [
     'Asgard', 'Midgard', 'Alfheim', 'Vanaheim', 'Jotunheim',
     'Nidavellir', 'Svartalfheim', 'Niflheim', 'Muspelheim',
@@ -190,9 +198,9 @@ class Lobby:
                 'level': mp.get('level', 1),
                 'jobLevel': mp.get('jobLevel', 0),
                 'gs': mp.get('gs', 0),
-                'online': player is not None,
+                'online': player is not None or mp['pid'] in party.in_run,
                 'channel': player.channel if player else 0,
-                'inRun': bool(mp.get('inRun')),
+                'inRun': mp['pid'] in party.in_run,
             })
         return {
             'me': party.members[for_pid]['mid'] if for_pid in party.members else 0,
@@ -222,6 +230,10 @@ class Lobby:
             'jobLevel': player.job_level,
             'gs': player.gs,
             'inRun': False,
+            # The character appearance is kept here so the cooperative run
+            # can still draw the member after the plaza connection (which
+            # carried the live player object) is gone.
+            'look': dict(player.look) if isinstance(player.look, dict) else {},
         }
         party.members[player.id] = member
         self.member_party[player.id] = party
@@ -268,6 +280,24 @@ class Party:
         # only carries the account token, so the server finds the party
         # through the plaza roster.
         self.gk = None
+        # Members currently connected through the cooperative run websocket.
+        # The client closes the plaza socket before it opens the run socket
+        # (starting a run tears the plaza session down), so the party has to
+        # survive that gap: membership lives as long as *either* connection
+        # keeps the member present.
+        self.in_run = set()
+
+    def enter_run(self, pid):
+        """Record that the member is present through the run connection."""
+        self.in_run.add(pid)
+
+    def leave_run(self, pid):
+        """Record that the run connection of the member is gone."""
+        self.in_run.discard(pid)
+
+    def present(self, pid):
+        """True when the member still has a live connection of any kind."""
+        return pid in self.in_run
 
 
 
@@ -385,3 +415,27 @@ async def await_ready_check(lobby, party, trip, timeout=30):
         await broadcast_all(lobby, {'t': 'partyStart', 'trip': trip})
     else:
         await broadcast_all(lobby, {'t': 'partyCheckEnd', 'why': 'timeout'})
+
+
+async def drop_member_if_gone(lobby, party, pid, delay=PARTY_OFFLINE_GRACE):
+    """Remove a party member once neither connection is alive anymore.
+
+    Called when the plaza connection dies and when the run connection dies.
+    The member stays in the party for a grace period so the client can
+    reopen the run connection after the plaza one (the official client does
+    exactly that when a party trip starts).
+    """
+    await asyncio.sleep(delay)
+    if party is None or pid not in party.members:
+        return
+    if pid in party.in_run:
+        # The run connection is alive; the member is still present.
+        return
+    if lobby.find_player(pid) is not None:
+        # The member is back in the plaza; the party is fine.
+        return
+    lobby.remove_from_party(party, pid)
+    if party.members:
+        await broadcast_party(lobby, party)
+    else:
+        await broadcast_all(lobby, {'t': 'party', 'p': None})

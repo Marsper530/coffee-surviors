@@ -66,6 +66,8 @@ import json
 import secrets
 import time
 
+from lobby import drop_member_if_gone
+
 MAX_ROOM_MEMBERS = 10          # client constant Dk in the official build
 MAX_NEEDS = 2                  # the client shows at most two Need buttons
 GROUP_PICK_SECONDS = 30        # how long the pick phase stays open
@@ -215,6 +217,15 @@ def member_look(player, party_member):
     if player is not None and isinstance(player.look, dict):
         look.update(player.look)
     if party_member:
+        # The plaza connection is already gone when the run connection
+        # arrives (the official client replaces the plaza session with the
+        # run session), so the live player object is often gone too.  The
+        # party member record keeps the appearance for that case.
+        saved = party_member.get('look')
+        if isinstance(saved, dict):
+            for k, v in saved.items():
+                if look.get(k) is None:
+                    look[k] = v
         if look.get('job') is None:
             look['job'] = party_member.get('job')
         if look.get('promotion') is None:
@@ -275,6 +286,11 @@ async def websocket(request, lobbies, registry, bounded, authenticate, Reject):
                     player = lobby.find_player(uid)
                     member = CoopMember(party_member['mid'], uid, party_member['name'],
                                         member_look(player, party_member), ws)
+                    # The member is now present through the run connection.
+                    # The plaza socket may already be gone at this point (the
+                    # official client replaces the plaza session with the run
+                    # session), so this is what keeps the party alive.
+                    party.enter_run(uid)
                     await join(room, member)
                 else:
                     kind = data.get('t')
@@ -294,6 +310,11 @@ async def websocket(request, lobbies, registry, bounded, authenticate, Reject):
     finally:
         if member is not None and room is not None:
             await leave(room, member)
+            # The member lost its run connection.  If the plaza connection
+            # is gone too, the member is dropped after a grace period.
+            party = room.party
+            party.leave_run(member.pid)
+            asyncio.create_task(drop_member_if_gone(lobby, party, member.pid))
     return ws
 
 

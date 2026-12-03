@@ -669,8 +669,13 @@ async def socket(request):
         if player is not None:
             party=lobby.party_of(uid)
             if party is not None:
-                lobby.remove_from_party(party,uid)
-                await lobby_mod.broadcast_party(lobby,party) if party.members else await lobby_mod.broadcast_all(lobby,{'t':'party','p':None})
+                # The official client closes the plaza socket *before* it opens
+                # the cooperative run socket (the run session replaces the
+                # plaza session).  Removing the member here would dissolve the
+                # party before the run connection can find it, so the member
+                # keeps its seat for a grace period and is dropped only if
+                # neither connection comes back.
+                asyncio.create_task(lobby_mod.drop_member_if_gone(lobby,party,uid))
             lobby.invites.pop(uid,None)
             lobby.remove(uid)
             lobbies.untrack(uid)

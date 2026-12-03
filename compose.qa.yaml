@@ -22,6 +22,7 @@ services:
       DATABASE_URL: postgresql://coffee:qaLocalPass@db:5432/coffee
     ports:
       - "127.0.0.1:8799:8786"
+      - "127.0.0.1:8800:8786"
     volumes:
       - ./client:/app/client:ro
 volumes:
