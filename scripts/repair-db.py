@@ -49,7 +49,7 @@ def probe(compose):
     raise RecoveryError('Database probe failed for a reason other than password authentication; no password changed.')
 
 
-def repair(compose,apply=False):
+def target_config(compose):
     config=json.loads(execute(compose+['config','--format','json']).stdout)
     services=config.get('services',{})
     db=services.get('db',{});web=services.get('web',{})
@@ -62,6 +62,22 @@ def repair(compose,apply=False):
         raise RecoveryError('Unexpected database target/configuration; no password changed.')
     if not isinstance(password,str) or not 16<=len(password)<=1024 or any(c in password for c in '\r\n\0'):
         raise RecoveryError('Expected a strong, single-line project database password; no password changed.')
+    return config,password
+
+
+def startup(compose):
+    # Build before probing: a fresh installation has no web image yet. Bring up
+    # only the database until its persisted credentials have been verified.
+    target_config(compose)
+    print('STARTUP_BUILDING_CURRENT_WEB',flush=True)
+    execute(compose+['build','web'],timeout=600)
+    print('STARTUP_WAITING_FOR_DATABASE',flush=True)
+    execute(compose+['up','-d','--wait','--wait-timeout','90','db'],timeout=120)
+    return repair(compose,True,rebuild=False)
+
+
+def repair(compose,apply=False,*,rebuild=True):
+    config,password=target_config(compose)
     ids=execute(compose+['ps','-q','db']).stdout.split()
     if len(ids)!=1:raise RecoveryError('Start the existing db service first; no volume will be created or deleted by this tool.')
     container=json.loads(execute(['docker','inspect',ids[0]]).stdout)[0]
@@ -108,7 +124,7 @@ def repair(compose,apply=False):
             raise RecoveryError('Synchronization failed; original credential was restored. Database rows were not changed.') from None
         print('DATABASE_CREDENTIAL_SYNC=PASS',flush=True)
     try:
-        execute(compose+['up','-d','--no-deps','--build','--force-recreate','web'],timeout=300)
+        execute(compose+['up','-d','--no-deps',*(['--build'] if rebuild else []),'--force-recreate','--timeout','45','web'],timeout=300)
     except Exception:
         raise RecoveryError('Database authentication is valid, but the web rebuild/start failed. Keep .env and the private backup; inspect Start-Coffee output.') from None
     for _ in range(20):
@@ -125,14 +141,16 @@ def repair(compose,apply=False):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--repair',action='store_true',help='Back up, synchronize a proven password mismatch, and recreate web')
+    mode=parser.add_mutually_exclusive_group()
+    mode.add_argument('--repair',action='store_true',help='Back up, synchronize a proven password mismatch, and recreate web')
+    mode.add_argument('--startup',action='store_true',help='Build current web, start db, automatically repair proven credential mismatches, and verify web health')
     parser.add_argument('-f','--file',action='append',default=[])
     parser.add_argument('-p','--project-name')
     args=parser.parse_args()
     compose=['docker','compose']
     for filename in args.file:compose+=['-f',filename]
     if args.project_name:compose+=['-p',args.project_name]
-    try:return repair(compose,args.repair)
+    try:return startup(compose) if args.startup else repair(compose,args.repair)
     except (RecoveryError,subprocess.TimeoutExpired,FileNotFoundError,json.JSONDecodeError):
         error=sys.exc_info()[1]
         print('RECOVERY_FAILED: '+str(error) if isinstance(error,RecoveryError) else 'RECOVERY_FAILED: command unavailable, invalid configuration, or timeout; no secrets printed.',file=sys.stderr)

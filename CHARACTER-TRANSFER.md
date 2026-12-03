@@ -1,5 +1,5 @@
 # 官網角色搬家：不用寫程式
-**同一台電腦更新專案：**保留原本 `.env` 與資料庫 volume；換下載資料夾時將舊 `.env` 帶過去。若出現 `password authentication failed for user coffee`，那是後端的資料庫連線密碼不符，不是玩家密碼；在出錯電腦的專案根目錄執行 `py -3 -X utf8 scripts/repair-db.py --repair`（Mac 改用 `python3`）。工具先確認目標及真正的密碼錯誤、備份至私人 `var/recovery/`，再同步憑證並從目前來源重建 web；不用重匯或刪除 volume。
+**同一台電腦更新專案：**保留原本 `.env` 與資料庫 volume；換下載資料夾時將舊 `.env` 帶過去。更新完整專案後直接執行 Start-Coffee；新版會自動檢查資料庫連線，只有確認密碼不符時才先備份至私人 `var/recovery/`、同步憑證並重啟 web，通過 HTTP／資料庫檢查才顯示遊戲網址。不用另外下載或手動執行 repair-db.py，也不用重匯或刪除 volume。其他連線錯誤或備份失敗會停止啟動，保留原有資料與憑證。
 **第一次使用：**Windows 先確認硬體虛擬化，安裝／更新 WSL 2、Python 3（必須可執行 `py -3`）及 Docker Desktop，使用 Linux 容器；Mac 安裝 Python 3 與對應晶片的 Docker Desktop，不需要 WSL。Compose 隨 Docker Desktop 提供，Node.js、PostgreSQL 與後端套件由容器安裝。GitHub 最新版 ZIP 已包含 `reference/`、`client/`；請完整解壓縮，曾下載舊版者需重新下載。Windows 雙擊 `Start-Coffee.cmd` 啟動遊戲，再雙擊 `Move-Coffee.cmd` 開搬家頁；Mac 使用對應的 `.command`。依使用者指示不進行 Mac 實機測試。完整中文安裝、檢查命令與排錯請開啟根目錄 `咖啡_玩家搬家教學.html`。
 **從官網匯出：**先開啟官網，登入自己的帳號並停在角色列表。回到搬家頁顯示書籤列（Windows：Ctrl＋Shift＋B；Mac：⌘＋Shift＋B），把「匯出咖啡 RO 角色」藍色按鈕拖到書籤列。切回官網分頁，按剛加入的書籤。確認瀏覽器完成下載 `coffee-ro-帳號-日期.json`。帳密仍只在官網輸入，不用貼程式碼。
 **匯入本機：**回搬家頁按「選擇檔案」，選剛下載的 JSON。核對角色清單，設定本機帳號及密碼，勾選確認並按「確認匯入角色」。成功後按「開啟本機遊戲」，用剛設定的帳密登入。
