@@ -4,7 +4,7 @@ const {execFileSync}=require('node:child_process');
 const {chromium}=require('../var/qa/node_modules/playwright');
 (async()=>{
   const url=process.env.COFFEE_UI_URL,container=process.env.COFFEE_QA_CONTAINER;
-  assert.equal(process.env.COFFEE_ISOLATED_TEST,'1');assert.match(container||'',/^coffee-story-qa-[a-f0-9]{8}-web$/);
+  assert.equal(process.env.COFFEE_ISOLATED_TEST,'1');assert.match(container||'',/^coffee-story-qa-[a-f0-9]{8}-web(-\d+)?$/);
   const fixture=JSON.parse(fs.readFileSync('var/authority-fixtures.json','utf8'));
   const name='authui'+crypto.randomBytes(4).toString('hex'),password=crypto.randomBytes(16).toString('hex');
   const browser=await chromium.launch({channel:'chrome',headless:true});
@@ -13,7 +13,7 @@ const {chromium}=require('../var/qa/node_modules/playwright');
     const page=await browser.newPage({viewport:{width:1280,height:960},locale:'zh-TW'}),errors=[];
     page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')console.log('UI_CONSOLE',m.text())});page.on('response',r=>{if(r.status()>=400&&!r.url().includes('/api/'))console.log('UI_ASSET',r.status(),new URL(r.url()).pathname)});
     await page.addLocatorHandler(page.getByRole('button',{name:'現在不要',exact:true}),b=>b.click());
-    await page.route('**/build/main-BhDiOjbR.js',route=>route.fulfill({contentType:'text/javascript',body:fs.readFileSync('client/build/main-BhDiOjbR.js','utf8')+'\nexport const authorityUI={open:()=>LG(js()[0].id,{onBack(){}}),pet:()=>m9(()=>{}),save:Ys,token:()=>se.token,meta:()=>Wt(se.id),doc:Wc};\n'}));
+    await page.route('**/build/main-B5fPZH1M.js',route=>route.fulfill({contentType:'text/javascript',body:fs.readFileSync('client/build/main-B5fPZH1M.js','utf8')+'\nexport const authorityUI={open:()=>LG(js()[0].id,{onBack(){}}),pet:()=>f9(()=>{}),save:Ys,token:()=>se.token,meta:()=>Kt(se.id),doc:Jc};\n'}));
     const registered=await page.request.post(new URL('/api/register',url).href,{data:{name,password,doc:{}}});assert.equal(registered.status(),200);
     const account=await registered.json();
     execFileSync('docker',['exec','-i',container,'python','-c',
@@ -21,7 +21,7 @@ const {chromium}=require('../var/qa/node_modules/playwright');
     await page.goto(url);await page.getByRole('button',{name:'我已有帳號',exact:true}).click();
     await page.locator('#sp-login [name=username]').fill(name);await page.locator('#sp-login [name=password]').fill(password);
     const login=page.waitForResponse(r=>r.url().endsWith('/api/login'));await page.locator('#sp-login button[type=submit]').click();assert.equal((await login).status(),200);
-    await page.evaluate(async()=>window.authorityQA=(await import('/build/main-BhDiOjbR.js')).authorityUI);
+    await page.evaluate(async()=>window.authorityQA=(await import('/build/main-B5fPZH1M.js')).authorityUI);
     await page.waitForFunction(()=>authorityQA.meta().sent.length>0);
     await page.waitForFunction(()=>{const b=document.getElementById('sp-play');return b&&!b.disabled&&!b.textContent.includes('載入')},{},{timeout:45000}).catch(async e=>{console.log('UI_BOOT',JSON.stringify({errors,text:await page.locator('body').innerText()}));await page.screenshot({path:'var/authority-ui-boot.png'});throw e});
     console.log('AUTHORITY_UI opening inventory');await page.locator('#sp-play').click();

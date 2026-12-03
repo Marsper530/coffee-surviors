@@ -22,14 +22,14 @@ const root=path.resolve(__dirname,'..');
     const page=await browser.newPage({viewport:{width:1280,height:960},locale:'zh-TW'});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     page.on('request',r=>{if(r.url().endsWith('/api/save')&&r.method()==='PUT')fs.writeFileSync(path.join(root,'var/story-'+stage+'-save.json'),r.postData())});
-    await page.route('**/build/main-BhDiOjbR.js',route=>route.fulfill({contentType:'text/javascript',body:fs.readFileSync(path.join(root,'client/build/main-BhDiOjbR.js'),'utf8')+
-      '\nexport const storyQA={char:()=>js()[0],run:X4,rewards:q3,settle:qw,promote:Ew,chosen:$w,save:Ys,wait:Zw,pending:sh,meta:()=>Wt(se.id),doc:Wc,write:Fu,token:()=>se.token,start:Zi,game:()=>X,finish:Ac,closeStory:c8,end:rB,pauseAuto:()=>{$y=Number.MAX_SAFE_INTEGER}};\n'}));
+    await page.route('**/build/main-B5fPZH1M.js',route=>route.fulfill({contentType:'text/javascript',body:fs.readFileSync(path.join(root,'client/build/main-B5fPZH1M.js'),'utf8')+
+      '\nexport const storyQA={char:()=>js()[0],run:Z4,rewards:R3,settle:Rw,promote:Aw,chosen:Tw,save:Ys,wait:a1,pending:ih,meta:()=>Kt(se.id),doc:Jc,write:Uu,token:()=>se.token,start:Zi,game:()=>W,finish:Pc,closeStory:p8,end:hB,pauseAuto:()=>{Ty=Number.MAX_SAFE_INTEGER}};\n'}));
     const registered=await page.request.post(new URL('/api/register',url).href,{data:{name,password,doc:fixture}});assert.equal(registered.status(),200);
     await page.goto(url);await page.getByRole('button',{name:'我已有帳號',exact:true}).click();
     await page.locator('#sp-login [name=username]').fill(name);await page.locator('#sp-login [name=password]').fill(password);
     const logged=page.waitForResponse(r=>r.url().endsWith('/api/login'));
     await page.locator('#sp-login button[type=submit]').click();assert.equal((await logged).status(),200);
-    await page.evaluate(async()=>window.storyQA=(await import('/build/main-BhDiOjbR.js')).storyQA);
+    await page.evaluate(async()=>window.storyQA=(await import('/build/main-B5fPZH1M.js')).storyQA);
     await page.waitForFunction(()=>storyQA.meta().sent.length>0);
     if(mode==='retry'||mode==='legacy')await page.evaluate(()=>storyQA.pauseAuto());
     let rewardCount;
@@ -82,7 +82,7 @@ const root=path.resolve(__dirname,'..');
       const snapshot=async()=>{const r=await page.request.get(new URL('/api/save',url).href,{headers});assert.equal(r.status(),200);return r.json()};
       const before=await snapshot(),oldUids=new Set(JSON.parse(before.doc['account.v1']).inventory.map(item=>item.uid));
       if(mode==='legacy'){
-        const container=process.env.COFFEE_QA_CONTAINER;assert.match(container||'',/^coffee-story-qa-[a-f0-9]{8}-web$/);
+        const container=process.env.COFFEE_QA_CONTAINER;assert.match(container||'',/^coffee-story-qa-[a-f0-9]{8}-web(-\d+)?$/);
         const run=await page.evaluate(()=>storyQA.meta().claim);
         execFileSync('docker',['exec',container,'python','-c',"import os,sys;from standalone import connect;assert os.environ.get('COFFEE_ISOLATED_TEST')=='1';con=connect();a=con.execute('SELECT name FROM localro.accounts WHERE id=%s',(int(sys.argv[1]),)).fetchone();assert a['name'].startswith('storyqa');con.execute('DELETE FROM localro.services WHERE account=%s AND key=%s',(int(sys.argv[1]),'story-offer:'+sys.argv[2]));con.commit()",String(identity.id),run]);
         await page.evaluate(old=>{const d=storyQA.doc(),a=JSON.parse(d['account.v1']);a.inventory.find(i=>!old.includes(i.uid)).affixes=[{legacy:'previous-client'}];d['account.v1']=JSON.stringify(a);storyQA.write(d)},[...oldUids]);
@@ -126,7 +126,39 @@ const root=path.resolve(__dirname,'..');
       await page.screenshot({path:path.join(root,'var/story-'+stage+'-completed.png')});
       console.log('STORY_BUTTONS',JSON.stringify(await page.locator('button:visible').allTextContents()));
       await page.getByRole('button',{name:/^(回到廣場|返回角色)$/}).click();
+      // 12-01 shows a lobby picker and a channel prompt on the way back to the
+      // character screen; both open asynchronously and cover the lobby prompt
+      // button until they are dismissed, so wait for them to settle.
+      const dismissDialogs=async()=>{
+        let idle=0;
+        for(let i=0;i<80;i++){
+          const state=await page.evaluate(()=>{
+            const d=document.getElementById('npc-dialog');
+            if(!d||d.classList.contains('hidden'))return null;
+            const btns=[...d.querySelectorAll('button')];
+            const solo=btns.find(b=>/單人/.test(b.textContent||''));
+            const later=btns.find(b=>(b.textContent||'').trim()==='現在不要');
+            const pick=solo||later;
+            const title=(document.getElementById('npc-name')||{}).textContent||'';
+            if(pick){pick.click();return 'clicked:'+(pick.textContent||'').trim()}
+            return 'unknown:'+title;
+          });
+          if(!state){idle++;if(idle>=8)return;await page.waitForTimeout(300);continue}
+          idle=0;
+          if(state.startsWith('unknown'))throw new Error('Unexpected blocking dialog '+state);
+          await page.waitForTimeout(600);
+        }
+        throw new Error('Blocking dialog did not close');
+      };
+      await dismissDialogs();
+      // 12-01: the plaza prompt always names the NEAREST npc, and Ms008 (the new
+      // event npc) stands at the square's centre, so the expedition captain is
+      // never offered. Stand next to the captain before talking to him.
+      await page.waitForFunction(()=>{const l=window.__lobby;return !!(l&&l.npcs&&l.npcs.some(n=>n.id==='captain'))},{timeout:60000});
+      await page.evaluate(()=>{const l=window.__lobby;const c=l.npcs.find(n=>n.id==='captain');l.player.x=c.x;l.player.y=c.y+60});
+      await page.getByRole('button',{name:'與隊長交談 空格',exact:true}).waitFor({timeout:20000});
       await page.getByRole('button',{name:'與隊長交談 空格',exact:true}).click();
+
       await page.getByRole('button',{name:/普隆德拉原野/}).click();
       await page.getByRole('button',{name:'出發',exact:true}).click();await page.getByRole('button',{name:'前往野外',exact:true}).click();
       await page.locator('#hud').waitFor({state:'visible'});
