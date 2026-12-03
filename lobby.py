@@ -83,7 +83,7 @@ PROTOCOL_VERSION = 16
 class Player:
     __slots__ = ('id', 'name', 'look', 'x', 'y', 'f', 'channel', 'ws', 'guest',
                  'gm', 'last_seen', 'job', 'gender', 'promotion', 'level', 'gs',
-                 'job_level')
+                 'job_level', 'profile')
 
     def __init__(self, pid, name, look, x=0, y=0, f=0, channel=1, ws=None,
                  guest=False, gm=False, job=None, gender=None, promotion=None,
@@ -105,6 +105,13 @@ class Player:
         self.level = level
         self.gs = gs
         self.job_level = job_level
+        # The character sheet the client sends with {t:"profile"}.  It is
+        # kept apart from `look`: `look` is the *appearance* the sprite
+        # loader needs (job, equip, gender, hair, cloth), while the profile
+        # is the character record (level, stats, talents, gear).  Mixing
+        # them up makes the sprite loader throw and the player is never
+        # drawn -- in the plaza and in a cooperative run alike.
+        self.profile = None
 
     def public(self):
         return {

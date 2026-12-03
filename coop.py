@@ -211,16 +211,29 @@ async def leave(room, member):
         await relay(room, member.mid, {'t': 'runHost', 'mid': room.host})
 
 
-def member_look(player, party_member):
-    """The appearance the client needs to draw a party member."""
+def member_look(player, party_member, client_look=None):
+    """The appearance the client needs to draw a party member.
+
+    The client sends its own canonical look in the run hello frame -- the
+    same shape it uses for its own sprite (job, equip, gender, hair,
+    hairColor, cloth, promotion).  That look is preferred, because the
+    sprite loader needs exactly those fields; a look built from the
+    account record is not enough (it has no `equip`, and the loader then
+    throws and no avatar is drawn at all).
+
+    The plaza connection is usually already gone when the run connection
+    arrives (the official client replaces the plaza session with the run
+    session), so the live player object is often gone too.  The party
+    member record and the plaza player are only fallbacks.
+    """
     look = {}
+    if isinstance(client_look, dict):
+        look.update(client_look)
     if player is not None and isinstance(player.look, dict):
-        look.update(player.look)
+        for k, v in player.look.items():
+            if look.get(k) is None:
+                look[k] = v
     if party_member:
-        # The plaza connection is already gone when the run connection
-        # arrives (the official client replaces the plaza session with the
-        # run session), so the live player object is often gone too.  The
-        # party member record keeps the appearance for that case.
         saved = party_member.get('look')
         if isinstance(saved, dict):
             for k, v in saved.items():
@@ -234,6 +247,10 @@ def member_look(player, party_member):
             look['gender'] = party_member.get('gender')
     if look.get('job') is None:
         look['job'] = 'swordsman'
+    # The sprite loader is called as Ta(job, look, look.equip): a missing
+    # or non-object `equip` makes it throw and the mate stays invisible.
+    if not isinstance(look.get('equip'), dict):
+        look['equip'] = {}
     return look
 
 
@@ -284,8 +301,12 @@ async def websocket(request, lobbies, registry, bounded, authenticate, Reject):
                         await ws.close(code=1000)
                         break
                     player = lobby.find_player(uid)
+                    # The client sends its own appearance in the hello frame.
+                    # It is the only look guaranteed to have the fields the
+                    # sprite loader needs, so it wins over the stored one.
+                    client_look = data.get('look')
                     member = CoopMember(party_member['mid'], uid, party_member['name'],
-                                        member_look(player, party_member), ws)
+                                        member_look(player, party_member, client_look), ws)
                     # The member is now present through the run connection.
                     # The plaza socket may already be gone at this point (the
                     # official client replaces the plaza session with the run

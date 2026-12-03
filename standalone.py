@@ -549,7 +549,12 @@ async def socket(request):
                     elif kind=='profile':
                         prof=data.get('p')
                         if isinstance(prof,dict):
-                            player.look=prof
+                            # The profile is the character sheet, not the
+                            # appearance.  It used to overwrite player.look,
+                            # which then made the sprite loader throw and
+                            # left the player invisible (no avatar, no name
+                            # label) both in the plaza and in a run.
+                            player.profile=prof
                             await lobby_mod.broadcast(lobby,player.channel,{'t':'profile','id':uid,'p':prof,'name':player.name},exclude=uid)
                     elif kind=='partyInvite':
                         target=lobby.find_player(int(data.get('id') or 0))

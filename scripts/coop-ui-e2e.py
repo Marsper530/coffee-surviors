@@ -83,8 +83,18 @@ RUN_STATE = """(() => {
   const g = window.__lobby;
   const mates = document.querySelectorAll('#run-labels .run-mate');
   const rows = document.querySelectorAll('#run-party .rp-row');
+  // The client hides a mate's name label when its sprite failed to load
+  // ("label.hidden = !avatar.player"), so the label element exists either
+  // way.  Counting labels proves nothing: the avatar has to be *visible*.
+  const visibleMates = [...mates].filter(n => {
+    if (n.hidden) return false;
+    const s = getComputedStyle(n);
+    return s.display !== 'none' && s.visibility !== 'hidden' && s.opacity !== '0';
+  }).length;
   return JSON.stringify({
     mates: mates.length,
+    visibleMates: visibleMates,
+    hiddenMates: mates.length - visibleMates,
     rows: rows.length,
     waiting: (() => { const w = document.getElementById('party-wait');
       return !!(w && !w.classList.contains('hidden')); })(),
@@ -265,10 +275,21 @@ def main():
             time.sleep(4)
         print('  A state:', json.dumps({k: v for k, v in (sa or {}).items() if k != 'toasts'}), flush=True)
         print('  B state:', json.dumps({k: v for k, v in (sb or {}).items() if k != 'toasts'}), flush=True)
-        check('A 在副本裡看到 B（run-mate）', bool(sa and sa['mates'] >= 1),
-              json.dumps(sa or {})[:160])
-        check('B 在副本裡看到 A（run-mate）', bool(sb and sb['mates'] >= 1),
-              json.dumps(sb or {})[:160])
+        # The mate has to be *drawn*, not merely listed: the label element
+        # exists even when the sprite failed to load, and the client hides
+        # the label in that case.
+        check('A 在副本裡看到 B（run-mate 標籤可見）',
+              bool(sa and sa.get('visibleMates', 0) >= 1),
+              json.dumps(sa or {})[:200])
+        check('B 在副本裡看到 A（run-mate 標籤可見）',
+              bool(sb and sb.get('visibleMates', 0) >= 1),
+              json.dumps(sb or {})[:200])
+        check('A 沒有隊友 sprite 載入失敗（hidden 標籤 = 0）',
+              bool(sa and sa.get('hiddenMates', 1) == 0),
+              json.dumps(sa or {})[:200])
+        check('B 沒有隊友 sprite 載入失敗（hidden 標籤 = 0）',
+              bool(sb and sb.get('hiddenMates', 1) == 0),
+              json.dumps(sb or {})[:200])
         check('A 有隊伍狀態列（run-party）', bool(sa and sa['rows'] >= 1))
         check('B 有隊伍狀態列（run-party）', bool(sb and sb['rows'] >= 1))
 
