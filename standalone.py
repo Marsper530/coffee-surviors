@@ -16,6 +16,7 @@ from aiohttp import web, WSMsgType
 import psycopg
 import tower
 import lobby as lobby_mod
+import coop as coop_mod
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
@@ -26,6 +27,7 @@ LOCAL_VERSION='second-jobs-1'
 limits=defaultdict(deque)
 RULES=json.loads((ROOT/'client/rules.json').read_text('utf8'))
 lobbies=lobby_mod.LobbyRegistry()
+coops=coop_mod.CoopRegistry()
 
 def native(doc,body,run=None):
     result=subprocess.run(['node',str(ROOT/'scripts/native-ledger.mjs')],input=json.dumps({'doc':doc,'body':body,'run':run},default=str),capture_output=True,text=True,encoding='utf8',timeout=20)
@@ -181,6 +183,54 @@ def run_reply(con,account,run):
         result|={'storyOffersVersion':offered['version'],'storyOffers':offered['offers']}
     return result
 
+def group_run(con,aid,key):
+    """The run record behind a group loot request."""
+    r=con.execute('SELECT * FROM localro.runs WHERE account=%s AND key=%s FOR UPDATE',(aid,key)).fetchone()
+    if not r:raise Reject('run',403)
+    gk=r['request'].get('party')
+    if not isinstance(gk,str) or not gk:raise Reject('group',403)
+    return r,gk
+
+def group_loot(con,account,op,body,aid):
+    """The cooperative loot settlement (gloot / gview / gpick / gclaim).
+
+    gloot contributes this member's share of the drop pool and returns the
+    shared view.  gview reads the view, gpick records the Need/Greed/Pass
+    choices and gclaim grants the member the items they won.
+
+    The authoritative items are only written to the account by gclaim, so
+    the group session never touches a save on its own.
+    """
+    gk=body.get('gk')
+    if op=='gloot':
+        r,gk=group_run(con,aid,body.get('key'))
+        session=coops.group(gk)
+        if session is None:raise Reject('group',403)
+        validate_run(r,body)
+        result=native(account['doc'],dict(body,op='groupLoot'),r|{'cap':run_cap(r['stage'],r['request'])})
+        drops=result.get('drops') or []
+        session.contribute(aid,account['name'],drops)
+        return {'view':session.view(aid)}
+    if not isinstance(gk,str) or not gk:raise Reject('group',403)
+    session=coops.group(gk)
+    if session is None:raise Reject('group',403)
+    if op=='gview':
+        return {'view':session.view(aid)}
+    if op=='gpick':
+        picks=body.get('picks')
+        if not isinstance(picks,dict):raise Reject('bad')
+        if session.pick(aid,picks) is None:raise Reject('group',403)
+        return {'view':session.view(aid)}
+    # gclaim
+    if aid in session.claimed:raise Reject('intent',409)
+    awarded=session.award(aid)
+    # A member that won nothing still gets a successful, empty grant: the
+    # client renders "you got nothing this time" and must not see an error.
+    result=native(account['doc'],{'op':'groupClaim','drops':awarded})
+    account=con.execute('UPDATE localro.accounts SET doc=%s,rev=rev+1 WHERE id=%s RETURNING *',(Jsonb(result['doc']),aid)).fetchone()
+    session.claimed.add(aid)
+    return save_reply(account)|{'granted':result['granted'],'view':session.view(aid)}
+
 def dispatch(method,action,b,token):
     with connect() as con:
         if action=='health': return {'ok':True,'build':BUILD,'localVersion':LOCAL_VERSION,'database':'PostgreSQL','version':con.execute('SHOW server_version').fetchone()['server_version']}
@@ -295,6 +345,8 @@ def dispatch(method,action,b,token):
                 # Reading the summon status is not a transaction. Viewing the
                 # NPC must not advance the authoritative save revision.
                 return {'gacha':native(a['doc'],b)['gacha']}
+            if op in ('gloot','gview','gpick','gclaim'):
+                return group_loot(con,a,op,b,aid)
             if op=='runstate':
                 r=con.execute('SELECT result FROM localro.runs WHERE account=%s AND key=%s',(aid,b.get('key'))).fetchone()
                 return {'s':'done' if r and r['result'] else 'open'}
@@ -589,8 +641,19 @@ async def socket(request):
                             #   in {"t":"partyCheckEnd","why":"timeout"}
                             # when the check expires.
                             trip=data.get('trip') or {}
+                            # The cooperative run needs a group key: the client
+                            # hands it back with the run request and with the
+                            # end-of-run loot settlement, so it must be minted
+                            # here and published in the partyStart frame.
+                            gk=coop_mod.new_group_key()
+                            trip['gk']=gk
+                            party.gk=gk
                             party.trip=trip
                             party.ready=[]
+                            # The roster is fixed with the trip, so a member that
+                            # never reports its kills cannot block the payout.
+                            roster=[(pid,member['name']) for pid,member in party.members.items()]
+                            coops.open_group(gk,roster)
                             await lobby_mod.broadcast_all(lobby,{'t':'partyCheck','trip':trip,'ready':[]})
                             # The ready check must NOT be awaited here: this handler
                             # runs inside the `async for msg in ws` read loop, so
@@ -638,7 +701,16 @@ def main():
     app=web.Application(client_max_size=8*1024*1024,middlewares=[no_store_for_client_assets])
     app.router.add_route('*','/api/{action:.*}',api)
     app.router.add_get('/ws',socket)
-    app.router.add_get('/ws-run',socket)
+    # The cooperative run connection has its own protocol and its own room
+    # state.  It used to share the plaza handler, which ignored every
+    # runWelcome/runJoin frame and, worse, registered the same account in
+    # the plaza roster a second time: closing the run connection then
+    # removed the player from the plaza and silenced its broadcasts.
+    def run_auth(token):
+        # The cooperative run connection only carries the account token;
+        # the party is looked up in the plaza by that account id.
+        with connect() as con:return authenticate(con,token)['id']
+    app.router.add_get('/ws-run',lambda request: coop_mod.websocket(request,lobbies,coops,bounded,run_auth,Reject))
     app.router.add_get('/',index)
     app.router.add_static('/',ROOT/'client',show_index=False)
     web.run_app(app,host='0.0.0.0',port=8786,access_log=None)

@@ -1,0 +1,28 @@
+name: coffee-survivors-qa
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: coffee
+      POSTGRES_PASSWORD: qaLocalPass
+      POSTGRES_DB: coffee
+    volumes:
+      - qa-coffee-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -h 127.0.0.1 -U coffee -d coffee"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  web:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://coffee:qaLocalPass@db:5432/coffee
+    ports:
+      - "127.0.0.1:8799:8786"
+    volumes:
+      - ./client:/app/client:ro
+volumes:
+  qa-coffee-data:

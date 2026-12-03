@@ -11,3 +11,6 @@ compose.yaml.bak-*
 # The live official capture is rewritten every 30s by the archiver.
 reference/official-ws/frames-latest.json
 reference/official-ws/history/
+
+# local QA venv for the isolated acceptance stack
+.qa-venv/

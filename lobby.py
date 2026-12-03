@@ -261,6 +261,13 @@ class Party:
         self.members = {}
         self.ready = None          # list of member ids that are ready
         self.trip = None
+        # The group key identifies the cooperative run of this party.  It
+        # is minted with the trip and handed to the client in partyStart,
+        # so the client can ask for the shared loot settlement at the end
+        # of the run.  It is not the room identity: the run connection
+        # only carries the account token, so the server finds the party
+        # through the plaza roster.
+        self.gk = None
 
 
 

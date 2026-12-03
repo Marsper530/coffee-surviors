@@ -311,6 +311,83 @@ export function nativeTransaction(doc, b, run=null) {
       }
       result={granted};break;
     }
+
+    // Cooperative party runs settle their loot through the group ops
+    // instead of the solo `loot` op: groupLoot only *computes* the drops
+    // (nothing is written to the account), the shared pool is arbitrated by
+    // the server, and groupClaim grants the won items.
+    case 'groupLoot': {
+      if(!run)fail();const stage=St[run.stage],c=character(run.character_id);
+      const kills=b.kills??{},counts=b.dr??{},drops=[],balls=[];
+      const pool=nativeRunMonsterPool(run.stage);
+      for(const [mob,count] of Object.entries(kills))if(!pool.has(mob)||!Number.isSafeInteger(count)||count<0)fail();
+      let normal=0,cards=0;
+      const cap=run.cap;
+      for(const [mob,values] of Object.entries(counts)){
+        if(!Xe[mob]||!Array.isArray(values)||values.length!==2)fail();
+        const n=integer(values[0],0,100),ncard=integer(values[1],0,100),k=integer(kills[mob]??0,0,100000);
+        if(n>k*Math.max(1,Xe[mob].lootRolls??1)||ncard>k)fail();
+        const boss=!!Xe[mob].boss;
+        if(boss){if(n>(cap.boss[Xe[mob].group??mob]??0))fail();}
+        else normal+=n;
+        cards+=ncard;
+        const pool=(qi[mob]??[]).filter(x=>!Iu(x.id));
+        for(let i=0;i<n;i++){
+          if(!pool.length)fail();
+          const weights=pool.map(x=>sy(x.id,x.rate,boss));let roll=Math.random()*weights.reduce((p,v)=>p+v,0),index=0;
+          while(index<weights.length-1&&(roll-=weights[index])>=0)index++;
+          const id=pool[index].id,quality=PE(Xe[mob].boss==='mvp'?Or:Xe[mob].boss==='mini'?ay:0,!!run.request.easy,run.request.t3??0,false);
+          const tier=xn(run.stage),gear={...Eh(id,tg(id,quality)),quality,affixes:wh(quality,tier,id,c.job),ilvl:Mh(run.stage),tier,isNew:true};
+          drops.push({kind:'loot',ref:id,quality,item:gear});
+        }
+        const card=og[mob];if(ncard&&!card)fail();
+        if(ncard){for(let i=0;i<ncard;i++)drops.push({kind:'card',ref:card,quality:0});}
+      }
+      if(normal>cap.mob||cards>cap.card)fail();
+      if(stage.season){
+        // A party run never reaches the solo `loot` op, so the festival
+        // balls are computed here and land on the member's account when
+        // they claim their share.
+        const groups=new Set;
+        for(const [mob,n] of Object.entries(kills))if(n>0&&ZI[mob]!==undefined){
+          const group=Xe[mob]?.group;if(group&&groups.has(group))continue;if(group)groups.add(group);
+          const ball=ZI[mob],count=group?1:n;
+          for(let i=0;i<count;i++)balls.push(ball);
+        }
+      }
+      result={drops,balls};break;
+    }
+
+    case 'groupClaim': {
+      if(!Array.isArray(b.drops))fail();
+      const balls=b.balls??[];
+      if(!Array.isArray(balls))fail();
+      const granted={gear:[],cards:[],eggs:[],balls:[]};
+      for(const drop of b.drops){
+        if(!drop||typeof drop!=='object')fail();
+        if(drop.kind==='loot'){
+          const item=drop.item;
+          if(!item||typeof item!=='object'||typeof item.uid!=='string'||!item.uid)fail();
+          // itemId is the numeric gear id in the save (e.g. 1202); only the
+          // uid has to be a string, and it is what makes the grant idempotent.
+          const itemId=item.itemId;
+          if(typeof itemId!=='number'&&(typeof itemId!=='string'||!itemId))fail();
+          if(a.inventory.some(x=>x&&x.uid===item.uid))continue;
+          a.inventory.push(item);granted.gear.push(item);
+        } else if(drop.kind==='card'){
+          const card=drop.ref;
+          if(!Number.isInteger(card)||card<=0)fail();
+          a.cards[card]=(a.cards[card]??0)+1;granted.cards.push(card);
+        }
+      }
+      for(const ball of balls){
+        if(!Number.isInteger(ball)||ball<0||ball>=Dc.length)fail();
+        const material=Dc[ball];
+        a.materials[material]=(a.materials[material]??0)+1;
+        granted.balls.push(ball);
+      }
+      result={granted};break;
+    }
     default:fail('unsupported');
   }
   Yo(a);

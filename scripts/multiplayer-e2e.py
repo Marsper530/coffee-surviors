@@ -251,7 +251,13 @@ def main():
           flush=True)
     results.append(check("隊長發起後收到 partyCheck", bool(check_a)))
     if check_a:
-        results.append(check("partyCheck 帶 trip", check_a.get("trip") == trip))
+        # The server mints the group key with the trip and publishes it in
+        # partyCheck / partyStart, so the trip gains one extra field.
+        got = check_a.get("trip") or {}
+        results.append(check("partyCheck 帶 trip", {k: v for k, v in got.items() if k != "gk"} == trip))
+        results.append(check("partyCheck 的 trip 帶 gk",
+                              isinstance(got.get("gk"), str) and len(got.get("gk")) > 8,
+                              str(got.get("gk"))))
 
     # both members ready up
     ca.send({"t": "partyReady", "ok": True})
@@ -268,6 +274,11 @@ def main():
     print("  partyStart:", json.dumps(start, ensure_ascii=False)[:200] if start else None,
           flush=True)
     results.append(check("全員 ready 後收到 partyStart", bool(start)))
+    if start:
+        start_gk = (start.get("trip") or {}).get("gk")
+        results.append(check("partyStart 帶與 partyCheck 相同的 gk",
+                              start_gk == (check_a or {}).get("trip", {}).get("gk"),
+                              str(start_gk)))
 
     print()
     print("=== 8. party：隊長轉移 ===", flush=True)
