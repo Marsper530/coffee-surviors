@@ -46,12 +46,14 @@ const shadowed=src=>{
 };
 const renameBuildSymbols=(src)=>{
   const local=shadowed(src);
-  let out=src;
-  for(const [oldName,newName] of Object.entries(renames).sort()){
-    if(oldName===newName||local.has(oldName))continue;
-    out=out.replace(new RegExp('(?<![A-Za-z0-9_$.])'+oldName.replace(/[$]/g,'\\$&')+'(?![A-Za-z0-9_$])','g'),newName);
-  }
-  return out;
+  // One simultaneous pass.  Applying the rules in sequence would let a
+  // rename cascade through a chain such as Uc -> Wc -> Jc, where each step
+  // rewrites the name the previous step produced.
+  const pairs=Object.entries(renames).filter(([oldName,newName])=>oldName!==newName&&!local.has(oldName));
+  if(!pairs.length)return src;
+  const lookup=new Map(pairs);
+  const pattern=new RegExp('(?:(?<![A-Za-z0-9_$.])|(?<=\\.\\.))('+pairs.map(([oldName])=>oldName.replace(/[$]/g,'\\$&')).join('|')+')(?![A-Za-z0-9_$])','g');
+  return src.replace(pattern,(m,name)=>lookup.get(name));
 };
 const currentApi=renameBuildSymbols(readFileSync(resolve(root,'scripts/native-api.js'),'utf8').replaceAll('\r\n','\n'));
 const oldApi=renameBuildSymbols(execFileSync('git',['show','4d2a1ec^:scripts/native-api.js'],{cwd:root,encoding:'utf8'}).replaceAll('\r\n','\n'));

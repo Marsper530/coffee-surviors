@@ -4,14 +4,14 @@ import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {resolve,dirname} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
-import * as rules from '../client/build/soul_linker-B1Cg7XXW.js';
+import * as rules from '../client/build/soul_linker-JI7_ZzFw.js';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 mkdirSync(resolve(root,'var'),{recursive:true});
 const modulePath=resolve(root,'var/equipment-rules-engine.mjs');
 const source=readFileSync(resolve(root,'native-engine.mjs'),'utf8')
   .replaceAll('"./client/build/','"'+pathToFileURL(resolve(root,'client/build')).href+'/');
-writeFileSync(modulePath,source+'\nexport const equipmentQA={RI,js,io,G5,lI,Ao,Lo,H5,rI,Eh,tg,ng,Fu,Wc,jw};\n');
+writeFileSync(modulePath,source+'\nexport const equipmentQA={RI:OI,js:js,io:io,G5:X5,lI:hI,Ao:Ao,Lo:Lo,H5:W5,rI:uI,Eh:Lh,tg:ig,ng:cg,Fu:Uu,Wc:Jc,jw:_w};\n');
 const {equipmentQA:p,preservedRules,nativeTransaction}=await import(pathToFileURL(modulePath));
 const jobs=[...rules.J,...rules.c],definitions=Object.values(preservedRules.items);
 const failures=[],fixtures=[];let combinations=0,equipped=0,rejected=0,persistence=0,extraSlots=0,ownershipRejections=0;

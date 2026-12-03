@@ -2,7 +2,7 @@ import './native-host.mjs';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import {nativeTransaction,nativeSecondJobLoadout,nativeSecondJobCastleSettlement} from '../native-engine.mjs';
-import * as rules from '../client/build/soul_linker-B1Cg7XXW.js';
+import * as rules from '../client/build/soul_linker-JI7_ZzFw.js';
 let jobs=0,nodes=0,skills=0;
 for(const job of rules.c.filter(c=>c.rank===2)) {
   const talents=Object.values(rules.d).filter(t=>t.job===job.id);

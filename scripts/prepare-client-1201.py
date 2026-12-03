@@ -47,6 +47,16 @@ patch(
     'function BI(a){a={...a};localActivateSecond(a);const e=',
     'second job load')
 
+# 2b. Second job: the same activation on the character-persist path.
+#     Upstream 6c3e015 patched two bundle sites: the character loader
+#     (11-30 qI / 12-01 BI) and the character writer (io in both builds).
+#     Without the writer patch, clearing Prontera Castle leaves the rank-2
+#     promotion unapplied, so the character keeps its first job.
+patch(
+    'function io(a){const e=',
+    'function io(a){if((a.stagesCleared??[]).includes("prt_castle"))localActivateSecond(a);const e=',
+    'second job persist')
+
 # 3. Prontera Castle unlocks for rank-2 jobs.
 #    11-30 used Ie(); 12-01 uses _e().
 patch(
@@ -144,24 +154,71 @@ def shadowed_names(src):
 
 
 def rename_build_symbols(src, aliases):
-    """Rewrite free build symbols to their 12-01 names."""
+    """Rewrite free build symbols to their 12-01 names.
+
+    Every 11-30 name maps to exactly one 12-01 name, so the rewrite is a
+    single simultaneous pass.  Applying the rules one after another would
+    let a rename cascade: the map contains chains such as Uc -> Wc -> Jc,
+    where the 11-30 tower-limit helper `Uc` and the 11-30 save reader `Wc`
+    are different symbols that happen to share a name in the 12-01 build.
+    Renaming `Uc` to `Wc` first and then applying `Wc` -> `Jc` would rewrite
+    the freshly produced `Wc` into the unrelated save reader.
+    """
     local = shadowed_names(src)
-    out = src
-    for old, new in sorted(aliases.items()):
-        if old == new or old in local:
-            continue
-        # free identifier only: not a property access, not an object key.
-        # A spread (`...Eh(...)`) is a free binding, not a member access, so
-        # the leading dot of `...` must not disqualify the name.
-        out = re.sub(r'(?:(?<![A-Za-z0-9_$.])|(?<=\.\.))' + re.escape(old) +
-                     r'(?![A-Za-z0-9_$])', new, out)
-    return out
+    pairs = [(old, new) for old, new in sorted(aliases.items())
+             if old != new and old not in local]
+    if not pairs:
+        return src
+    # free identifier only: not a property access, not an object key.
+    # A spread (`...Eh(...)`) is a free binding, not a member access, so
+    # the leading dot of `...` must not disqualify the name.
+    lookup = dict(pairs)
+    pattern = re.compile(
+        r'(?:(?<![A-Za-z0-9_$.])|(?<=\.\.))(' +
+        '|'.join(re.escape(old) for old, _ in pairs) +
+        r')(?![A-Za-z0-9_$])')
+    return pattern.sub(lambda m: lookup[m.group(1)], src)
 
 
-# Only second-jobs.js belongs in the browser bundle; the native adapter
-# scripts are appended to native-engine.mjs further down.
+# Only second-jobs.js and story-save.js belong in the browser bundle; the
+# native adapter scripts are appended to native-engine.mjs further down.
 source += '\n' + rename_build_symbols(
     (ROOT / 'scripts/second-jobs.js').read_text('utf8'), ALIASES)
+source += '\n' + rename_build_symbols(
+    (ROOT / 'scripts/story-save.js').read_text('utf8'), ALIASES)
+
+# 12b. Story rewards: the server offers the reward, the client keeps it as a
+#     preview until the normal save commits.
+#     Upstream 6c3e015 (11-30 build) patched three bundle sites:
+#       q3()  -> return the server offer when one is pending;
+#       the save writer -> record what was actually sent;
+#       the sent-guard -> a claimed reward must not be replayed as sent.
+#     The 12-01 build renamed q3 to R3, the stage table St to pt, the
+#     account-meta getter Wt to Kt, the guest flag Tt to Mt and the HTTP
+#     error class Ot to Rt, so the anchors differ.
+patch(
+    'function R3(a,e){const t=pt[e],s=[];',
+    'function R3(a,e){const offered=localStoryRewards(a,e);'
+    'if(offered!==null)return offered;const t=pt[e],s=[];',
+    'story offer preview')
+patch(
+    'rev:y.rev,sent:n,claim:',
+    'rev:y.rev,sent:localStorySent(s,y),claim:',
+    'story sent projection')
+patch(
+    'if(n===o.sent)return o.claim&&Ua(t.id,{...o,claim:void 0}),Promise.resolve();',
+    'if(n===o.sent&&!o.claim)return Promise.resolve();',
+    'story claim replay')
+
+# 12c. Buying a pet accessory is a server operation, not a local purchase.
+#     11-30 used N_() for the pet-accessory check and Lw() to spend kafra;
+#     12-01 renamed them H_() and qw().
+patch(
+    'g.onclick=()=>{const y=g.dataset.acc;if(Ho()<Wn||!H_(y))return;qw(-Wn),H.ui("ef_coin",.5);',
+    'g.onclick=async()=>{const y=g.dataset.acc;if(en()){g.disabled=true;'
+    'try{await an({op:"petAccessory",pet:y})}catch(error){t=Fn(error.message);r();return}}'
+    'else{if(Ho()<Wn||!H_(y))return;qw(-Wn)}H.ui("ef_coin",.5);',
+    'pet accessory purchase')
 
 # 13. Local operation id, so retries of an op are idempotent.
 prefix = 'async function et(a,e,t,s=!1){if(!Zc())throw new Error("host");'
@@ -179,6 +236,23 @@ assert source.count(reply) == 1, 'reply anchor'
 source = source.replace(
     reply,
     'if(localOperationKey&&(o.ok||o.status<500))sessionStorage.removeItem(localOperationKey);' + reply)
+
+# 13b. Story protocol: a run request declares that it speaks the story
+#      protocol, and the reply is captured so the client can show the
+#      server-offered reward as a preview.
+#      Upstream 6c3e015 (11-30 build) patched the api wrapper and the
+#      reply path; the 12-01 build renamed the stage table St to pt and
+#      the HTTP error class Ot to Rt.
+patch(
+    prefix,
+    prefix + 'const localRequestAccount=se;'
+    'if(e==="run"&&pt[t?.stage]?.story)t={...t,storyProtocol:1};',
+    'story protocol request')
+patch(
+    reply,
+    'if(!o.ok)throw new Rt(o.status,i);'
+    'if(e==="run")localCaptureStoryOffer(localRequestAccount,t,i);return i}',
+    'story protocol reply')
 
 # 14. Exports used by the server-side rules adapter.
 #     Every name below was verified by reading the call site in the 12-01

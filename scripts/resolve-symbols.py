@@ -1,241 +1,134 @@
 #!/usr/bin/env python3
-"""Resolve the injected scripts' build symbols to their 12-01 names by content.
+"""Resolve arbitrary 11-30 build symbols to their 12-01 names.
 
-The injected scripts (native-api.js, native-simulation-api.js, second-jobs.js)
-reference symbols that live in the official build.  The 12-01 upgrade renamed
-many of them, and the alias mapper works by *name*, so a rename that collides
-with a surviving name silently rebinds the reference to a different thing.
+`alias-map.py` derives the map for the symbols used by the injected
+scripts.  The rule harnesses added by upstream 6c3e015 (the equipment,
+story and authority checks) re-export *bundle* symbols from the generated
+native engine, and they were written against the 11-30 build.  The 12-01
+build renamed nearly every one of those symbols, so the harnesses have to
+name the 12-01 symbols instead.
 
-This resolver ignores names.  For every symbol the injected scripts use it:
+The three matching rules of alias-map.py are reused verbatim: linker
+symbols are matched by definition, local bindings by declaration chain,
+and module-scope functions by body.  Nothing here is guessed by hand.
 
-  1. locates the 11-30 binding, keeping the whole *declaration run* it sits in
-     (minified code packs `a=[..],b=[[..]],c=7555` into one statement, and the
-     siblings matter: a table and its price constant travel together),
-  2. blanks identifiers but keeps every literal verbatim,
-  3. finds the 12-01 run with identical content,
-  4. reports the member-wise rename.
-
-Keeping literals verbatim is what makes this exact: two tables with the same
-shape but different numbers do not match.
+Usage:
+    python3 scripts/resolve-symbols.py RI G5 lI ...
 """
-import json
-import re
+import importlib.util
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-OLD_MAIN = (ROOT / 'reference/main.js').read_text('utf8', errors='replace')
-NEW_MAIN = (ROOT / 'reference/official-2026.12.01/build/main-B5fPZH1M.js').read_text('utf8', errors='replace')
-OLD_LINK = (ROOT / 'reference/shared.js').read_text('utf8', errors='replace')
-NEW_LINK = (ROOT / 'reference/official-2026.12.01/build/soul_linker-JI7_ZzFw.js').read_text('utf8', errors='replace')
-MAP = json.loads((ROOT / 'scripts/symbol-map-1201.json').read_text('utf8'))['renames']
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from module_map_lib import module_chains, module_imports, normalise_text  # noqa: E402
 
-KEYWORDS = set('''await break case catch class const continue debugger default delete do else
-export extends false finally for function if implements import in instanceof let new null
-package private protected public return static super switch this throw true try typeof var void while
-yield of get set async undefined NaN Infinity'''.split())
-IDENT = re.compile(r'[A-Za-z_$][\w$]*')
-ASSIGN = re.compile(r'(?<![A-Za-z0-9_$.])([A-Za-z_$][\w$]*)\s*=(?!=)')
+# alias-map.py has a hyphen in its name, so it cannot be imported normally.
+_spec = importlib.util.spec_from_file_location('alias_map', HERE / 'alias-map.py')
+alias_map = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(alias_map)
+
+OLD = alias_map.OLD
+NEW = alias_map.NEW
 
 
-def strict(body):
-    text = IDENT.sub(lambda m: m.group(0) if m.group(0) in KEYWORDS else 'X', body)
-    return re.sub(r'\s+', ' ', text).strip()
+def build_indexes():
+    old_imports = module_imports(OLD)
+    new_imports = module_imports(NEW)
+    old_exports = alias_map.export_map(alias_map.OLD_LINK)
+    new_exports = alias_map.export_map(alias_map.NEW_LINK)
 
+    new_by_export = {}
+    for alias, export in new_imports.items():
+        new_by_export.setdefault(export, alias)
 
-def skip_value(src, i):
-    """End index of the value expression starting at i."""
-    n = len(src)
-    while i < n:
-        c = src[i]
-        if c in '"\'':
-            q = c
-            i += 1
-            while i < n and src[i] != q:
-                i += 2 if src[i] == '\\' else 1
-            i += 1
+    new_link_index = {}
+    for export, local in new_exports.items():
+        text = alias_map.definition(alias_map.NEW_LINK, local)
+        if text is None:
             continue
-        if c == '`':
-            i += 1
-            while i < n and src[i] != '`':
-                i += 2 if src[i] == '\\' else 1
-            i += 1
+        new_link_index.setdefault(normalise_text(text), []).append(export)
+
+    old_chain_of = {}
+    for names, body, _start in module_chains(OLD):
+        for n in names:
+            old_chain_of.setdefault(n, (names, body))
+
+    old_fn_text = {}
+    import re
+    for m in re.finditer(r'function\s+([A-Za-z_$][\w$]*)\s*\(', OLD):
+        name = m.group(1)
+        brace = OLD.find('{', m.end())
+        if brace < 0:
             continue
-        if c in '{[(':
-            depth = 0
-            while i < n:
-                d = src[i]
-                if d in '"\'':
-                    q = d
-                    i += 1
-                    while i < n and src[i] != q:
-                        i += 2 if src[i] == '\\' else 1
-                elif d == '`':
-                    i += 1
-                    while i < n and src[i] != '`':
-                        i += 2 if src[i] == '\\' else 1
-                elif d in '{[(':
-                    depth += 1
-                elif d in '}])':
-                    depth -= 1
-                    if depth == 0:
-                        return i + 1
-                i += 1
-            return n
-        if c in ';,\n':
-            return i
-        i += 1
-    return n
+        old_fn_text.setdefault(name, OLD[brace:alias_map._match_brace(OLD, brace)])
+
+    return (old_imports, old_exports, new_by_export, new_link_index,
+            old_chain_of, old_fn_text)
 
 
-def decl_runs(src):
-    """-> list of (members, body).  A run is a comma-separated `name=value` chain."""
-    out = []
-    i = 0
-    n = len(src)
-    while i < n:
-        m = ASSIGN.search(src, i)
-        if not m:
-            break
-        members = [(m.group(1), src[m.start():skip_value(src, m.end())])]
-        j = skip_value(src, m.end())
-        while j < n and src[j] == ',':
-            k = j + 1
-            while k < n and src[k] in ' \t':
-                k += 1
-            m2 = ASSIGN.match(src, k)
-            if not m2:
-                break
-            vend = skip_value(src, m2.end())
-            members.append((m2.group(1), src[m2.start():vend]))
-            j = vend
-        out.append(([x[0] for x in members], ','.join(x[1] for x in members)))
-        i = max(j, m.end()) + 1
-    return out
+def resolve(sym, ctx):
+    (old_imports, old_exports, new_by_export, new_link_index,
+     old_chain_of, old_fn_text) = ctx
 
+    # rule 1: soul-linker symbol, matched by definition
+    if sym in old_imports:
+        export = old_imports[sym]
+        local = old_exports.get(export)
+        text = alias_map.definition(alias_map.OLD_LINK, local) if local else None
+        if text is None:
+            return None, f'linker export "{export}" not found'
+        cands = new_link_index.get(normalise_text(text), [])
+        if export in cands:
+            cands = [export]
+        aliases = {new_by_export.get(e, e) for e in cands}
+        if len(aliases) == 1:
+            return next(iter(aliases)), 'linker'
+        if not cands:
+            return None, f'linker export "{export}": no content match'
+        return None, f'linker export "{export}": ambiguous'
 
-def import_map(main):
-    """local alias -> export name, for `import{exp as loc}`."""
-    out = {}
-    for m in re.finditer(r'import\{([^}]*)\}from"\./(soul_linker[^"]*)"', main):
-        for part in m.group(1).split(','):
-            part = part.strip()
-            if ' as ' in part:
-                exp, loc = part.split(' as ')
-                out[loc.strip()] = exp.strip()
-            elif part:
-                out[part] = part
-    return out
+    # rule 2: local binding, matched by declaration chain
+    hit = old_chain_of.get(sym)
+    if hit is not None:
+        names, body = hit
+        cands = alias_map.chain_index(NEW).get(normalise_text(body), [])
+        if len(cands) == 1:
+            new_names = cands[0]
+            if len(new_names) == len(names):
+                return dict(zip(names, new_names))[sym], 'chain'
+            return None, 'chain length changed'
+        if not cands:
+            return None, 'chain not found in 12-01'
+        return None, f'chain ambiguous: {len(cands)} candidates'
 
+    # rule 3: module-scope function, matched by body
+    body = old_fn_text.get(sym)
+    if body is not None:
+        cands = alias_map.function_index(NEW).get(normalise_text(body), [])
+        if len(cands) == 1:
+            return cands[0], 'function'
+        if not cands:
+            return None, 'function body not found in 12-01'
+        return None, f'function body ambiguous: {len(cands)} candidates'
 
-def export_map(link):
-    """export name -> local name, for `export{local as exp}`."""
-    out = {}
-    m = re.search(r'export\{([^}]*)\}', link)
-    if not m:
-        return out
-    for part in m.group(1).split(','):
-        part = part.strip()
-        if ' as ' in part:
-            loc, exp = part.split(' as ')
-            out[exp.strip()] = loc.strip()
-        elif part:
-            out[part] = part
-    return out
-
-
-def link_alias_fn(main_imp, link_exp):
-    """soul_linker local name -> the alias main.js imports it under."""
-    exp_to_local = {}
-    for alias, exp in main_imp.items():
-        exp_to_local[exp] = alias
-
-    def f(local):
-        for exp, loc in link_exp.items():
-            if loc == local:
-                return exp_to_local.get(exp, exp)
-        return local
-    return f
-
-
-def build_index(main_src, link_src, alias_of_link):
-    """strict content -> list of (members, rename dict, kind)."""
-    index = {}
-
-    def add(src, kind, alias_of):
-        for members, body in decl_runs(src):
-            rename = {m: alias_of(m) for m in members}
-            index.setdefault(strict(body), []).append((members, rename, kind))
-
-    add(main_src, 'main', lambda m: m)
-    add(link_src, 'link', alias_of_link)
-    return index
-
-
-def snippet(src, name, limit=150):
-    m = re.search(r'(?<![A-Za-z0-9_$.])' + re.escape(name) + r'\s*=(?!=)', src)
-    if m:
-        return src[m.start():m.start() + limit].replace('\n', ' ')
-    m = re.search(r'function\s+' + re.escape(name) + r'\s*\(', src)
-    if m:
-        return src[m.start():m.start() + limit].replace('\n', ' ')
-    return '(not found)'
-
-
-def find_run(src, sym):
-    """The declaration run containing sym (first match wins)."""
-    for members, body in decl_runs(src):
-        if sym in members:
-            return members, body
-    return None
+    return None, 'no module-scope declaration found'
 
 
 def main():
-    old_imp = import_map(OLD_MAIN)
-    new_imp = import_map(NEW_MAIN)
-    old_exp = export_map(OLD_LINK)
-    new_exp = export_map(NEW_LINK)
-
-    old_index = build_index(OLD_MAIN, OLD_LINK, link_alias_fn(old_imp, old_exp))
-    new_index = build_index(NEW_MAIN, NEW_LINK, link_alias_fn(new_imp, new_exp))
-
-    for sym in sys.argv[1:]:
-        cur = MAP.get(sym)
-        # prefer main scope: the engine is main-bundle + injected script
-        hit = find_run(OLD_MAIN, sym)
-        kind = 'main'
-        if hit is None:
-            hit = find_run(OLD_LINK, sym)
-            kind = 'link'
-        if hit is None:
-            print(f'--- {sym} ---  (no 11-30 declaration run found)')
-            print(f'  current map: {cur!r}')
-            print()
-            continue
-        members, body = hit
-        print(f'--- {sym} ---')
-        src = OLD_MAIN if kind == 'main' else OLD_LINK
-        print(f'  11-30 ({kind}): {snippet(src, sym)}')
-        cands = old_index.get(strict(body), [])
-        cands = [c for c in cands if len(c[0]) == len(members)]
-        if not cands:
-            print('  12-01 candidates: NONE')
-            print(f'  current map: {cur!r}')
-            print()
-            continue
-        # prefer a 'main' candidate, then any
-        cands.sort(key=lambda c: 0 if c[2] == kind else 1)
-        new_members, rename, new_kind = cands[0]
-        print(f'  12-01 ({new_kind}): ' +
-              ', '.join(f'{o}->{n}' for o, n in zip(members, new_members)))
-        for old_m, new_m in zip(members, new_members):
-            if old_m != sym:
-                continue
-            ok = MAP.get(old_m) == new_m
-            print(f'  => {old_m} -> {new_m}   current map: {MAP.get(old_m)!r}   '
-                  f'{"ok" if ok else "*** MISMATCH ***"}')
-        print()
+    symbols = sys.argv[1:]
+    if not symbols:
+        print('usage: resolve-symbols.py SYM...', file=sys.stderr)
+        return 2
+    ctx = build_indexes()
+    for sym in symbols:
+        target, how = resolve(sym, ctx)
+        if target:
+            print(f'{sym:8} -> {target:8}  ({how})')
+        else:
+            print(f'{sym:8} !! {how}')
+    return 0
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

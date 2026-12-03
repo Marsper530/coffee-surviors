@@ -2,11 +2,9 @@
 export function nativeRunMonsterPool(stageId) {
   const stage=St[stageId];if(!stage)throw new Error('bad');
   const pool=new Set([...stage.waves.flatMap(w=>w.pool),...stage.bosses.map(b=>b.id)]);
-  // Summon targets are registered by the original skill constructors.  The
-  // registry is the original authority, so a skill that summons another
-  // monster is covered by iterating the pool while it grows.
-  const tables=[Sc,WF,w1];
-  for(const mob of pool)for(const action of tables.flatMap(table=>table[mob]??[])) {
+  // Summon targets are registered by the original skill constructors (Kt/Lg).
+  // Iterate the closure so summons that summon other monsters are also covered.
+  for(const mob of pool)for(const action of [...Sc[mob]??[],...WF[mob]??[],...w1[mob]??[]]) {
     const targets=_h.get(action.run);
     for(const target of Array.isArray(targets)?targets:targets?[targets]:[]) {
       if(!Xe[target])throw new Error('bad');
@@ -28,6 +26,56 @@ export function nativeSecondJobCastleSettlement(doc,id,job) {
   return {doc:Wc(),result};
 }
 export function nativeTransaction(doc, b, run=null) {
+  if(b.op==='projectionNormalize') {
+    ng(1);Fu(doc);js();const normalized=Wc(),next={...doc};
+    const canonical=v=>Array.isArray(v)?v.map(canonical):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
+    for(const key of ['account.v1','characters.v1'])if(normalized[key]!==undefined&&JSON.stringify(canonical(JSON.parse(doc[key]??(key==='account.v1'?'{}':'[]'))))!==JSON.stringify(canonical(JSON.parse(normalized[key]))))next[key]=normalized[key];
+    return {doc:next,projectionVersion:1};
+  }
+  if(b.op==='storyOffers') {
+    ng(1);Fu(doc);const character=it(b.char),stage=St[b.stage];
+    if(!character||!stage?.story)throw new Error('bad');
+    if(stage.storyOnly&&Ie(character.job).rank<2&&character.jobLevel<50)throw new Error('bad');
+    if(b.skip&&!A3(b.char,b.stage))throw new Error('bad');
+    // Match q3's signed-in player projection: story gear starts unidentified.
+    return {version:1,offers:q3(character,b.stage).map(item=>({...item,affixes:[],unid:true}))};
+  }
+  if(b.op==='storyValidate') {
+    const fail=()=>{throw new Error('bad')};
+    const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonical(value[key])])):value;
+    const same=(a,c)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(c));
+    const oldChars=JSON.parse(doc['characters.v1']??'[]'),nextChars=JSON.parse(b.next['characters.v1']??'[]');
+    const old=oldChars.find(c=>c.id===b.char),next=nextChars.find(c=>c.id===b.char),stage=St[b.stage];
+    if(!old||!next||!stage?.story||b.offer?.version!==1||!Array.isArray(b.offer.offers))fail();
+    const account=JSON.parse(b.next['account.v1']??'{}'),oldUids=new Set(JSON.parse(doc['account.v1']??'{}').inventory?.map(i=>i.uid)??[]);
+    const oldIds=new Set(oldChars.map(c=>c.id));
+    const added=(account.inventory??[]).filter(i=>!oldUids.has(i.uid)&&!(Ae[i.itemId]?.starter&&i.owner&&!oldIds.has(i.owner)));
+    const won=!(old.stagesCleared??[]).includes(b.stage)&&(next.stagesCleared??[]).includes(b.stage);
+    const expected=won&&b.offer.offers.length?1:0;
+    if(added.length!==expected||added.length&&b.consumed)fail();
+    const beforeRecord=old.record??{},afterRecord=next.record??{};
+    const duration=(afterRecord.totalTime??0)-(beforeRecord.totalTime??0),kills=(afterRecord.totalKills??0)-(beforeRecord.totalKills??0);
+    if(!Number.isFinite(b.elapsed)||b.elapsed<0||!Number.isSafeInteger(duration)||duration<0||duration>b.elapsed+8||!Number.isSafeInteger(kills)||kills<0||kills>Math.max(60,b.elapsed*90))fail();
+    if(won&&((afterRecord.runs??0)-(beforeRecord.runs??0)!==(b.skip?0:1)||(afterRecord.wins??0)-(beforeRecord.wins??0)!==(b.skip?0:1)))fail();
+    if(won&&!b.skip&&(duration<1||kills<1))fail();
+    if(b.skip&&duration!==0)fail();
+    const items=[];
+    for(const item of added) {
+      const offered=b.offer.offers.find(candidate=>candidate.id===item.itemId);if(!offered)fail();
+      if(typeof item.uid!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(item.uid))fail();
+      const fields=new Set(['uid','itemId','cards','quality','affixes','ilvl','tier','isNew','safe','unid']);
+      if(Object.keys(item).some(key=>!fields.has(key)))fail();
+      for(const field of ['isNew','safe'])if(Object.hasOwn(item,field)&&typeof item[field]!=='boolean')fail();
+      const authoritative={...Eh(offered.id,tg(offered.id,offered.quality)),uid:item.uid,quality:offered.quality,affixes:offered.affixes,ilvl:offered.ilvl,tier:offered.tier,...offered.unid?{unid:true}:{},...Object.hasOwn(item,'isNew')?{isNew:item.isNew}:{},...Object.hasOwn(item,'safe')?{safe:item.safe}:{}};
+      // Old clients generated their own random affixes before this protocol.
+      // Preserve the selected item/uid, replace its attributes from the server.
+      if(!b.offer.legacy&&!same(item,authoritative))fail();
+      items.push(authoritative);
+    }
+    const result=structuredClone(b.next);
+    if(items.length){const byUid=new Map(items.map(item=>[item.uid,item]));account.inventory=account.inventory.map(item=>byUid.get(item.uid)??item);result['account.v1']=JSON.stringify(account);}
+    return {doc:result,items,storyGrantsVersion:1};
+  }
   if(b.op==='secondJobsMigrate') {
     const next=structuredClone(doc),chars=JSON.parse(next['characters.v1']??'[]'),changed=[];
     for(const c of chars)if(localActivateSecond(c))changed.push(c.id);
@@ -44,6 +92,7 @@ export function nativeTransaction(doc, b, run=null) {
     const oldInventory=JSON.parse(doc['account.v1']??'{}').inventory??[];
     const nextInventory=JSON.parse(b.next['account.v1']??'{}').inventory??[];
     const oldUids=new Set(oldInventory.map(item=>item.uid));
+    const storyGrants=new Map((b.storyItems??[]).map(item=>[item.uid,item]));
     const grants=new Map();
     for(const c of JSON.parse(b.next['characters.v1']??'[]'))if(!before.has(c.id)){
       const remaining=new Map();
@@ -52,6 +101,7 @@ export function nativeTransaction(doc, b, run=null) {
       grants.set(c.id,remaining);
     }
     for(const item of nextInventory)if(!oldUids.has(item.uid)){
+      if(storyGrants.has(item.uid)){if(!same(item,storyGrants.get(item.uid)))fail();continue;}
       const definition=Ae[item.itemId];
       const candidates=item.owner===undefined?[...grants.values()]:[grants.get(item.owner)].filter(Boolean);
       const allowance=candidates.find(remaining=>(remaining.get(item.itemId)??0)>0);
@@ -66,6 +116,8 @@ export function nativeTransaction(doc, b, run=null) {
       const old=before.get(c.id),definition=Ie(c.job);
       if(definition.id!==c.job)fail();
       if(!old){if(definition.rank>=2||c.promotion||c.localSecondJob)fail();continue;}
+      if((old.stagesCleared??[]).some(stage=>St[stage]?.story&&!(c.stagesCleared??[]).includes(stage)))fail();
+      if(old.storyWeapon===true&&c.storyWeapon!==true||old.storyWeaponIds?.length&&!same(old.storyWeaponIds,c.storyWeaponIds))fail();
       if(c.job!==old.job) {
         const expected=structuredClone(old);
         if(!expected.promotion){
@@ -106,6 +158,10 @@ export function nativeTransaction(doc, b, run=null) {
   const pay=amount=>{if(!Number.isSafeInteger(amount)||amount<0||a.kafra<amount)fail('missing');a.kafra-=amount;};
   let result={};
   switch(b.op){
+    case 'petAccessory': {
+      if(typeof b.pet!=='string'||mb(b.pet))fail('missing');
+      pay(Wn);if(!N_(b.pet))fail('missing');break;
+    }
     case 'secondSpecReset': {
       const c=character(b.char);
       if(Ie(c.job).rank!==2||c.spec===undefined)fail('missing');
@@ -220,8 +276,6 @@ export function nativeTransaction(doc, b, run=null) {
     case 'loot': {
       if(!run)fail();const stage=St[run.stage],c=character(run.character_id);
       const kills=b.kills??{},counts=b.dr??{},granted={gear:[],cards:[],eggs:[]};
-      // Membership (including skill summons) is checked by the original rule
-      // registry before any loot or account write commits.
       const pool=nativeRunMonsterPool(run.stage);
       for(const [mob,count] of Object.entries(kills))if(!pool.has(mob)||!Number.isSafeInteger(count)||count<0)fail();
       let normal=0,cards=0;

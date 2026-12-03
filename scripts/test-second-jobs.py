@@ -1,5 +1,5 @@
 """Second-job integration contracts against disposable PostgreSQL accounts."""
-import copy,json,secrets,sys,unittest
+import copy,json,secrets,subprocess,sys,unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from standalone import connect,native,password_hash
@@ -79,6 +79,9 @@ class SecondJobs(unittest.TestCase):
         self.assertEqual(call('register',{'name':'sjqa'+secrets.token_hex(4),'password':'SecondQA1202!','doc':self.snapshot()['doc']})[0],400)
 
     def test_06_castle_transition_and_stale_projection(self):
+        # Prontera Castle is a story stage, so the run has to speak the story
+        # protocol and the settlement has to carry the server-offered reward.
+        # The projection is the original game's own settlement path.
         doc=copy.deepcopy(self.original);c=copy.deepcopy(next(c for c in self.chars if c['promotion']=='wizard'))
         c.pop('promotion');c['stagesCleared']=[];doc['characters.v1']=json.dumps([c])
         name='sjcastle'+secrets.token_hex(3)
@@ -90,10 +93,26 @@ class SecondJobs(unittest.TestCase):
         body={'rev':s['rev'],'doc':migrated,'wid':'second-castle-gate'}
         self.assertEqual(call('save',body,token,'PUT')[0],400)
         self.assertEqual(call('save',body|{'run':self.login['id']},token,'PUT')[0],400)
-        status,run=call('run',{'stage':'prt_castle','char':c['id'],'key':'second-castle-run'},token);self.assertEqual(status,200,run)
-        status,saved=call('save',body|{'run':run['run']},token,'PUT');self.assertEqual(status,200,saved)
-        status,current=call('save',token=token);self.assertEqual(status,200);self.assertEqual(json.loads(current['doc']['characters.v1'])[0]['job'],'wizard')
-        self.assertEqual(call('save',{'rev':current['rev'],'doc':doc,'wid':'second-stale-job'},token,'PUT')[0],400)
-        with connect() as con:self.assertEqual(con.execute('SELECT before_doc FROM localro.migrations WHERE account=%s',(aid,)).fetchone()['before_doc'],doc)
+        status,run=call('run',{'stage':'prt_castle','char':c['id'],'key':'second-castle-run','storyProtocol':1},token);self.assertEqual(status,200,run)
+        projected=subprocess.run(['node',str(Path(__file__).with_name('test-story-rules.mjs')),'--project'],
+            input=json.dumps(dict(doc=doc,char=c['id'],stage='prt_castle',offers=run['storyOffers'],promotion='wizard')),
+            text=True,encoding='utf8',capture_output=True,timeout=30)
+        self.assertEqual(projected.returncode,0,projected.stderr)
+        settled=json.loads(projected.stdout)
+        status,saved=call('save',body|{'doc':settled,'run':run['run']},token,'PUT');self.assertEqual(status,200,saved)
+        self.assertEqual(len(saved['storyItems']),1)
+        status,current=call('save',token=token);self.assertEqual(status,200)
+        character=json.loads(current['doc']['characters.v1'])[0]
+        self.assertEqual(character['job'],'wizard');self.assertEqual(character['jobLevel'],1);self.assertEqual(character['jobExp'],0)
+        # A stale projection that keeps the settled reward is rejected by the
+        # second-job validator, and dropping the granted reward is an
+        # authority violation.  Both must leave the stored save untouched.
+        stale=copy.deepcopy(current['doc']);chars=json.loads(stale['characters.v1']);chars[0]['job']='mage';stale['characters.v1']=json.dumps(chars)
+        self.assertEqual(call('save',{'rev':current['rev'],'doc':stale,'wid':'second-stale-job'},token,'PUT')[0],400)
+        dropped=copy.deepcopy(current['doc']);account=json.loads(dropped['account.v1']);account['inventory']=[i for i in account['inventory'] if i['uid']!=saved['storyItems'][0]['uid']];dropped['account.v1']=json.dumps(account)
+        self.assertEqual(call('save',{'rev':current['rev'],'doc':dropped,'wid':'second-drop-reward'},token,'PUT')[0],403)
+        with connect() as con:
+            rows=con.execute('SELECT version,before_doc FROM localro.migrations WHERE account=%s',(aid,)).fetchall()
+        self.assertTrue(any(r['before_doc']==doc for r in rows),rows)
 
 if __name__=='__main__':unittest.main(verbosity=2)

@@ -63,7 +63,7 @@ NEW = (ROOT / 'reference/official-2026.12.01/build/main-B5fPZH1M.js').read_text(
 OLD_LINK = (ROOT / 'reference/shared.js').read_text('utf8', errors='replace')
 NEW_LINK = (ROOT / 'reference/official-2026.12.01/build/soul_linker-JI7_ZzFw.js').read_text('utf8', errors='replace')
 INJECTED = ['scripts/second-jobs.js', 'scripts/native-api.js',
-            'scripts/native-simulation-api.js']
+            'scripts/native-simulation-api.js', 'scripts/story-save.js']
 
 IDENT = re.compile(r'[A-Za-z_$][\w$]*')
 KEYWORDS = set('''await break case catch class const continue debugger default delete do else
@@ -84,6 +84,7 @@ MANUAL = {
     'Km': 'Ym',    # Km(a,e,t) stage unlock     -> Ym(a,e,t)
     'qw': 'Rw',    # qw(a,e) run record         -> Rw(a,e)
     'Cl': 'Al',    # const Cl=500               -> const Al=500
+    'wb': 'Sb',    # const wb=200               -> const Sb=200   spec reset price
     'We': 'We',    # stages table, name kept
     'Is': 'Is',    # game class alias, name kept
     # Skill tables and the summon registry.  Their bodies are large object
@@ -100,6 +101,11 @@ MANUAL = {
     'sy': 'ry',    # drop rate      OX -> QX   (12-01 main alias of export g4)
     'Or': 'Fr',    # quality tier 2 SU -> TU   (12-01 main alias of export cA)
     'ay': 'iy',    # quality tier 1 MJ -> qJ   (12-01 main alias of export g2)
+    # The story-reward protocol module (scripts/story-save.js) reads the
+    # account-local meta store and the guest flag.  Both moved in 12-01.
+    'Wt': 'Kt',    # account meta getter  const Wt=a=>Ji -> const Kt=a=>Ji
+    'Tt': 'Mt',    # guest/offline flag   export cS (yX) -> export cT (EX)
+    'Ot': 'Rt',    # HTTP error class     class Ot extends Error -> class Rt
 }
 
 
@@ -109,12 +115,95 @@ def strip_comments(src):
     return src
 
 
+def strip_regex_literals(src):
+    """Blank out regex literals so their contents are not read as identifiers.
+
+    A character class such as ``[a-zA-Z0-9_-]`` is not code, but the
+    scanner would read ``zA`` and ``Z0`` inside it as two ordinary
+    identifiers and match them against unrelated build symbols.  Renaming
+    those then corrupts the pattern into an invalid range, so the literal
+    has to be removed before the symbol scan.
+
+    A slash only starts a regex where a value may begin: after an
+    operator, an opening bracket, a comma or the start of the input.  A
+    slash after an identifier, a literal or a closing bracket is
+    division.
+    """
+    out = []
+    i = 0
+    n = len(src)
+    while i < n:
+        c = src[i]
+        if c == '/' and _regex_can_start(src, i):
+            j = _skip_regex(src, i)
+            if j > i:
+                # Replace the literal with spaces of the same length so that
+                # every following offset stays valid and no token is joined
+                # to its neighbour.
+                out.append(' ' * (j - i))
+                i = j
+                continue
+        out.append(c)
+        i += 1
+    return ''.join(out)
+
+
+def _regex_can_start(src, i):
+    """True when the slash at ``i`` begins a regex literal, not division."""
+    k = i - 1
+    while k >= 0 and src[k] in ' \t\n\r':
+        k -= 1
+    if k < 0:
+        return True
+    c = src[k]
+    if c in '([{,;=:!&|?+-*%^~<>':
+        return True
+    if c == '/':
+        # A comment was already stripped, so this is division or a regex
+        # after a keyword; treat the keyword case below separately.
+        return False
+    # After a word character it is division, unless that word is a keyword
+    # that can precede an expression (`return`, `typeof`, `case`, ...).
+    j = k
+    while j >= 0 and (src[j].isalnum() or src[j] in '_$'):
+        j -= 1
+    word = src[j + 1:k + 1]
+    return word in KEYWORDS
+
+
+def _skip_regex(src, i):
+    """Return the index just past the regex literal starting at ``i``."""
+    n = len(src)
+    j = i + 1
+    in_class = False
+    while j < n:
+        c = src[j]
+        if c == '\\':
+            j += 2
+            continue
+        if c == '[':
+            in_class = True
+        elif c == ']':
+            in_class = False
+        elif c == '/' and not in_class:
+            j += 1
+            while j < n and src[j] in 'gimsuyd':
+                j += 1
+            return j
+        elif c in '\n':
+            return i
+        j += 1
+    return i
+
+
 def free_identifiers(src):
     """Identifiers used as values (not property names, not object keys)."""
     out = set()
     src = re.sub(r'"(?:[^"\\]|\\.)*"', '""', src)
     src = re.sub(r"'(?:[^'\\]|\\.)*'", "''", src)
     src = re.sub(r'`(?:[^`\\]|\\.)*`', '``', src)
+    # A regex literal is not code: its contents must not be read as symbols.
+    src = strip_regex_literals(src)
     for m in IDENT.finditer(src):
         w = m.group(0)
         if w in KEYWORDS or w in HOST_GLOBALS:
@@ -358,6 +447,11 @@ def main():
         if name in new_imports_set:
             return True
         if definition(NEW, name) is not None:
+            return True
+        # A class declaration is a module-scope binding too.  The HTTP error
+        # class moved from Ot to Rt, and Rt is declared with `class`, which
+        # `definition()` does not recognise.
+        if re.search(r'(?<![A-Za-z0-9_$])class\s+' + re.escape(name) + r'(?![A-Za-z0-9_$])', NEW):
             return True
         # a soul_linker export alias, e.g. a function that only exists there
         return name in set(new_by_export.values())
