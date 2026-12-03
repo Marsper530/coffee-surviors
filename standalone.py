@@ -32,7 +32,10 @@ def native(doc,body,run=None):
     if result.returncode:
         code=result.stderr if result.stderr in ('bad','missing','unsupported') else 'native'
         raise Reject(code,501 if code=='unsupported' else 400)
-    return json.loads(result.stdout)
+    reply=json.loads(result.stdout)
+    if body.get('op')=='secondJobsValidate' and (not isinstance(reply,dict) or type(reply.get('starterGrantsVersion')) is not int or reply['starterGrantsVersion']!=1):
+        raise Reject('nativeVersion',503)
+    return reply
 
 def connect(): return psycopg.connect(DSN,row_factory=dict_row)
 def password_hash(password,salt=None):
@@ -88,15 +91,14 @@ def validate_projection(old_doc,new_doc):
     chars={c['id']:c for c in json.loads(new_doc.get('characters.v1','[]'))}
     for uid,item in after.items():
         if uid in before:
-            for field in ('itemId','quality','affixes','ilvl','tier','refine'):
+            for field in ('itemId','quality','affixes','ilvl','tier','refine','owner'):
                 if item.get(field)!=before[uid].get(field):raise Reject('authority',403)
         else:
             definition=RULES['items'].get(str(item.get('itemId')),{})
             owner=item.get('owner')
             # The shipped character creator may supply a starter without an owner field.
-            jobs=definition.get('jobs')
-            candidates=[c for cid,c in chars.items() if cid not in existing and (jobs is None or c['job'] in jobs)]
-            if not definition.get('starter') or not candidates or owner is not None and owner not in chars:raise Reject('authority',403)
+            candidates=[c for cid,c in chars.items() if cid not in existing and (not definition.get('jobs') or c['job'] in definition['jobs'])]
+            if not definition.get('starter') or not candidates or owner is not None and not any(c['id']==owner for c in candidates):raise Reject('authority',403)
             if item.get('quality',0)!=0 or item.get('affixes',[]):raise Reject('authority',403)
     def total_cards(account):
         counts={}

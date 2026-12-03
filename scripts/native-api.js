@@ -23,6 +23,29 @@ export function nativeTransaction(doc, b, run=null) {
     const canonical=v=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):Array.isArray(v)?v.map(canonical):v;
     const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
     const fail=()=>{throw new Error('bad')};
+    // Generic starter armor has no jobs restriction. The authority for grants is
+    // the shipped per-class starter list, not a client-supplied item or owner.
+    const oldInventory=JSON.parse(doc['account.v1']??'{}').inventory??[];
+    const nextInventory=JSON.parse(b.next['account.v1']??'{}').inventory??[];
+    const oldUids=new Set(oldInventory.map(item=>item.uid));
+    const grants=new Map();
+    for(const c of JSON.parse(b.next['characters.v1']??'[]'))if(!before.has(c.id)){
+      const remaining=new Map();
+      for(const id of Du[c.job]??[])remaining.set(id,(remaining.get(id)??0)+1);
+      for(const item of oldInventory)if(item.owner===c.id&&remaining.has(item.itemId))remaining.set(item.itemId,Math.max(0,remaining.get(item.itemId)-1));
+      grants.set(c.id,remaining);
+    }
+    for(const item of nextInventory)if(!oldUids.has(item.uid)){
+      const definition=Ae[item.itemId];
+      const candidates=item.owner===undefined?[...grants.values()]:[grants.get(item.owner)].filter(Boolean);
+      const allowance=candidates.find(remaining=>(remaining.get(item.itemId)??0)>0);
+      if(!definition?.starter||!allowance)fail();
+      if(!Array.isArray(item.cards)||item.cards.length!==(definition.cardSlots??0)||item.cards.some(card=>card!==null))fail();
+      if((item.quality??0)!==0||(item.refine??0)!==0||![0,1].includes(item.tier??1)||(item.ilvl??1)!==1||!Array.isArray(item.affixes??[])||(item.affixes??[]).length)fail();
+      const fields=new Set(['uid','itemId','cards','owner','quality','refine','tier','ilvl','affixes','isNew','safe']);
+      if(Object.keys(item).some(key=>!fields.has(key)))fail();
+      allowance.set(item.itemId,allowance.get(item.itemId)-1);
+    }
     for(const c of JSON.parse(b.next['characters.v1']??'[]')) {
       const old=before.get(c.id),definition=Ie(c.job);
       if(definition.id!==c.job)fail();
@@ -56,7 +79,7 @@ export function nativeTransaction(doc, b, run=null) {
         if(PL(c.job,c.jobLevel,c.talents)||!dependencies)fail();
       }
     }
-    return {ok:true};
+    return {ok:true,starterGrantsVersion:1};
   }
   ng(1);Fu(doc);
   const a=Pt(), chars=js();
