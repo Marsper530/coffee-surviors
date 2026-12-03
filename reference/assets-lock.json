@@ -1,5 +1,5 @@
 {
-  "build": "9742f92f6",
+  "build": "7e733d390",
   "files": {
     "app-icons/app-ro-192.png": {
       "size": 30994,
@@ -17409,9 +17409,9 @@
       "size": 76478,
       "sha256": "40da003ee216186a0553a4cfd473010e16a285391897ea947804f382162e8a44"
     },
-    "build/BitmapFont-Ct1dg2sh.js": {
+    "build/BitmapFont-B2MIq56N.js": {
       "size": 13364,
-      "sha256": "9b9c2fcdc12725ffe0ec27cf8ccf879c5aaf994c98403d83c0b4f3c3f8962fdd"
+      "sha256": "3b41170704cbea695d122febd06c5673110f12728978b6285774017ff65caa6a"
     },
     "assets/str/str_meteor1/str.json": {
       "size": 120540,
@@ -17421,17 +17421,17 @@
       "size": 81718,
       "sha256": "c5f81c5ec695571868ef47dd3974e204e5cf1f9613562a5754559484eee2b7d7"
     },
-    "build/Filter-6wDbO-I1.js": {
+    "build/Filter-CdgHYU0z.js": {
       "size": 1131,
-      "sha256": "9155fb45a50d95dcf2dd5259a1ab5feca617c1a4f496eadca7358795ec3142a6"
+      "sha256": "1de05633ec60233ca13fdad0941b486f06b02c3661440bc866eba78d4a37540f"
     },
     "assets/str/str_windhit3/str.json": {
       "size": 40416,
       "sha256": "c40a590a5dc2413a9eb2efce9902bb6d85ad14b9de80d3de357f59f38a39f76c"
     },
-    "build/WebGLRenderer-nEWkqdk7.js": {
+    "build/WebGLRenderer-DjaZVPjM.js": {
       "size": 74189,
-      "sha256": "04e0468b9526c526079ede0afdbe0a9367e44b8155bf4b8685d373762387f00b"
+      "sha256": "235fb27c368d7e6a30afa0675c007db0d229bdbe2db533cce1207c13fca7f32f"
     },
     "assets/str/str_stonecurse/str.json": {
       "size": 84571,
@@ -17441,61 +17441,61 @@
       "size": 40416,
       "sha256": "c40a590a5dc2413a9eb2efce9902bb6d85ad14b9de80d3de357f59f38a39f76c"
     },
-    "build/CanvasPool-BG8ZAoC2.js": {
+    "build/CanvasPool-bLqDWbUq.js": {
       "size": 7862,
-      "sha256": "782fab14c2f13b6c10cc6b7285407cd6877d15db970015988665032823b07f1e"
+      "sha256": "1e826f9aa8dcc0fac59c0ff5c56228aea7106ccad076456f60aded986dfa35c1"
     },
-    "build/CanvasRenderer-nGJEDGG-.js": {
+    "build/CanvasRenderer-CVtHmi6Y.js": {
       "size": 18827,
-      "sha256": "2682f1d8f72caa534237cd0fe569c545c42dc9a03659158cfc4b90b27aaed593"
+      "sha256": "e5ca75e38f1b3a28fe151446849420ff2455ddf0c26c4cf165e0d240b6fb852e"
     },
-    "build/TextStyle-CO5S69kN.js": {
+    "build/TextStyle-CK9MK7vO.js": {
       "size": 22152,
-      "sha256": "e29348c4b5ed5e462f14cb2789ff579ab7209a2371cbb5a4514b3ff5fd809528"
+      "sha256": "eb8372909a9059935897db1241cb36e9f38d0882b480474252d32753fb461c80"
     },
-    "build/getTexelRangeRects-BUzpbLvc.js": {
+    "build/getTexelRangeRects-D64FfTeT.js": {
       "size": 10562,
-      "sha256": "6f23fe3a84a193ca692b54bfb3c6aa36d4e754f3389ee6b4060d32d59f003d1d"
+      "sha256": "e7f78a43e723edf31e187b4e47f79755df821689754e927eb52b8a5962f01cba"
     },
-    "build/WebGPURenderer-gNd1DAjG.js": {
+    "build/WebGPURenderer-DkwwkV_S.js": {
       "size": 56776,
-      "sha256": "99014d5f17ccb47a17b58ba58711421c853d751e2d754361787b47b799ddffc0"
+      "sha256": "24caa31f580cabf4e3c4b017fe46ab1d2a4fde7cc094b7d6351d09a0266fb651"
     },
-    "build/browserAll-CSwLg25P.js": {
+    "build/browserAll-1QQsiAzG.js": {
       "size": 44455,
-      "sha256": "472b27cdfc79d14f1cb8a01d6892e52d422d3908c757c37643b271e938f233f0"
+      "sha256": "06cbdb47ac324239025cc4e46e6df562120159e78f9cb9ca93baf32756fe11c0"
     },
-    "build/RenderTargetSystem-BgZSBKZP.js": {
+    "build/RenderTargetSystem-DFvhp5dt.js": {
       "size": 54224,
-      "sha256": "274285afc2ed64061ed8356155f695f081fbeb3a2353570744ba5ee6ef9e8017"
+      "sha256": "54ef1dee1f0ddfeb422fd2b3269158b5f75c40470bd4db8cb8e23eb2c93f6071"
     },
-    "build/getPo2TextureFromSource-DR2ACgfo.js": {
+    "build/getPo2TextureFromSource-BiHw05bk.js": {
       "size": 700,
-      "sha256": "aedd9faf7182435c2eac73b4e8182ba75edaac73bc825e85574ea9b0dfe127ea"
+      "sha256": "c8450bf29f17f06760bc18bb033a5062a7c407e81865d3dcfc322928511ad331"
     },
-    "build/webworkerAll-Bm70Bj_F.js": {
+    "build/webworkerAll-CKOPNNnV.js": {
       "size": 15502,
-      "sha256": "7e8489183f1335e2a66f0d882907d0eb148bea55d9058fe0ed1001d9557457ba"
+      "sha256": "dd08e5dff12ba5758a8a45e1c3714c3300bdd7b5d216a304e36d37cb3cc29aff"
     },
-    "build/main-DDcrpeu9.css": {
-      "size": 252795,
-      "sha256": "ee0272cb332720ac3a2533d2431561f91b03c20a9dd05e435e6480d6da7c27d2"
+    "build/main-hOcO6pzu.css": {
+      "size": 253145,
+      "sha256": "3761a645538afbdd69c35fe32578bfcd2d2c30799ebe8800728ce2eb55bbdbb7"
     },
     "credits.html": {
       "size": 11928,
       "sha256": "757718cb29d2bb1478fcb763a8d6884d9e0237d2d114f3da2ecf83e581a5c8fc"
     },
-    "build/talents-DiDeCrXP.js": {
+    "build/talents-C3qgea03.js": {
       "size": 9476,
-      "sha256": "7dd44f75c1570221bd6f8c11d56562802f2a59c66724761274738ae57f9bed99"
+      "sha256": "0c2459c57e79f7fda6d36fd7598d4c21528269554ee676d0afd78e28be441bd6"
     },
     "splash/geffen-mask.svg": {
       "size": 741,
       "sha256": "b4ac45910bfeb39387dd7411aac3d3c697f63b9dc80ad4874b5d2a1c586952eb"
     },
     "index.html": {
-      "size": 49438,
-      "sha256": "cb19e0f82a1788a83d524ec9b439cd5cc5ebb016f53bc21f98801e569da56bdc"
+      "size": 48847,
+      "sha256": "9d61e6e55a3d971ac97c8eb93819ec41cd976038531e97e71e9889d5bf2fa07c"
     },
     "favicon.ico": {
       "size": 36041,
@@ -17513,13 +17513,13 @@
       "size": 262730,
       "sha256": "ea6dbd8b3de04c366477492914bcddc78e051670ce9785dfca67c5ed816f0901"
     },
-    "build/main-BhDiOjbR.js": {
-      "size": 1807042,
-      "sha256": "6f9a651f6008f61b19c89b689554ba49436c9192acbfa8749216e13545ff9ab7"
+    "build/main-B5fPZH1M.js": {
+      "size": 1806935,
+      "sha256": "d4a23b009dbd99d2785e0a114692c5e483e5a1a1563a853f16513196306bb115"
     },
-    "build/soul_linker-B1Cg7XXW.js": {
-      "size": 3265655,
-      "sha256": "83087b4ecd2c472c9e02047932cc336ea26aea770d78f9e86ef6396091a561ee"
+    "build/soul_linker-JI7_ZzFw.js": {
+      "size": 3272086,
+      "sha256": "6f26dc8d69023aa8b0d1ea8b3dd9e745203259497670d35238822a71b4650289"
     },
     "assets/maps/byalan_field/ambient.json": {
       "size": 2070,
@@ -37671,5 +37671,44 @@
     }
 
   },
-  "failed": []
+  "failed": [],
+  "runtimeDependencies": {
+    "paths": [
+      "assets/runitems/b_area.png",
+      "assets/runitems/b_cast.png",
+      "assets/runitems/b_cd.png",
+      "assets/runitems/b_dmg.png",
+      "assets/runitems/b_double.png",
+      "assets/runitems/b_lifesteal.png",
+      "assets/runitems/b_plenty.png",
+      "assets/runitems/b_reach.png",
+      "assets/runitems/b_regen.png",
+      "assets/runitems/b_wisdom.png",
+      "assets/runitems/e_area.png",
+      "assets/runitems/e_armor.png",
+      "assets/runitems/e_cast.png",
+      "assets/runitems/e_crit.png",
+      "assets/runitems/e_critdmg.png",
+      "assets/runitems/e_dmg.png",
+      "assets/runitems/e_dodge.png",
+      "assets/runitems/e_dot.png",
+      "assets/runitems/e_hp.png",
+      "assets/runitems/e_surprise.png",
+      "assets/runitems/p_area.png",
+      "assets/runitems/p_armor.png",
+      "assets/runitems/p_cast.png",
+      "assets/runitems/p_cd.png",
+      "assets/runitems/p_discovery.png",
+      "assets/runitems/p_dmg.png",
+      "assets/runitems/p_greed.png",
+      "assets/runitems/p_hp.png",
+      "assets/runitems/p_pickup.png",
+      "assets/runitems/p_reach.png",
+      "assets/runitems/p_regen.png",
+      "assets/runitems/p_speed.png"
+    ],
+    "sources": {
+      "client/build/soul_linker-JI7_ZzFw.js": "6f26dc8d69023aa8b0d1ea8b3dd9e745203259497670d35238822a71b4650289"
+    }
+  }
 }
