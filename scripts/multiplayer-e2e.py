@@ -26,7 +26,9 @@ import urllib.request
 import websocket
 
 WS = sys.argv[1] if len(sys.argv) > 1 else "ws://127.0.0.1:8787/ws?l=1"
-API = "http://127.0.0.1:8787/api/"
+# Keep the HTTP API on the same deployment as the websocket: the port may
+# differ from the default when running against a disposable QA stack.
+API = "http://" + WS.split("://", 1)[1].split("/", 1)[0] + "/api/"
 
 
 def http(action, body=None, token=None, method=None):

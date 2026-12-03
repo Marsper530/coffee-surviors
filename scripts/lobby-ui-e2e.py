@@ -17,8 +17,11 @@ Usage: python3 scripts/lobby-ui-e2e.py
 """
 import importlib.util
 import json
+import os
 import sys
 import time
+import urllib.parse
+import websocket
 import urllib.request
 
 HERE = __file__.rsplit('/', 1)[0]
@@ -35,19 +38,40 @@ e2e = _load('e2e', HERE + '/multiplayer-e2e.py')
 arena = _load('arena', HERE + '/arena-e2e.py')
 
 CDP = 'http://127.0.0.1:18800/json/list'
-BASE = 'http://127.0.0.1:8787/'
+BASE = os.environ.get('COFFEE_UI_URL', 'http://127.0.0.1:8787/')
+
+# The second player uses a second origin so the two tabs keep independent
+# localStorage sessions: the client stores the session under
+# 'ro-survivors-session', and a storage event makes the other tab switch
+# accounts, so both would end up connected as the same player.
+# 'localhost' and '127.0.0.1' are different origins for the same server.
+BASE_B = os.environ.get('COFFEE_UI_URL_B') or BASE.replace('127.0.0.1', 'localhost')
+
+# The multiplayer helper talks over HTTP/WS; keep it on the same deployment
+# as the browser page so a disposable QA stack is used end to end.
+_e2e_host = BASE.split('://', 1)[1].split('/', 1)[0]
+e2e.API = 'http://' + _e2e_host + '/api/'
+e2e.WS = 'ws://' + _e2e_host + '/ws?l=1'
 
 
-def new_tab():
-    """Open a page target and return an arena-e2e Tab bound to it."""
+def new_tab(base=None):
+    """Open a page target and return an arena-e2e Tab bound to it.
+
+    Each player needs its own localStorage: the client keeps the session in
+    'ro-survivors-session', and two tabs on the same origin overwrite each
+    other's session, so both end up connected as the same account. Two
+    ports on the same server are two origins, so they keep separate
+    sessions without needing a separate browser profile.
+    """
+    target_base = base or BASE
     req = urllib.request.Request(
-        'http://127.0.0.1:18800/json/new?' + urllib.parse.quote(BASE),
+        'http://127.0.0.1:18800/json/new?' + urllib.parse.quote(target_base),
         method='PUT')
     try:
         tid = json.load(urllib.request.urlopen(req, timeout=15))['id']
     except Exception:
         req = urllib.request.Request(
-            'http://127.0.0.1:18800/json/new?' + urllib.parse.quote(BASE))
+            'http://127.0.0.1:18800/json/new?' + urllib.parse.quote(target_base))
         tid = json.load(urllib.request.urlopen(req, timeout=15))['id']
     tab = arena.Tab(tid)
     tab.setup()
@@ -126,8 +150,8 @@ def main():
     a = e2e.make_account('UI')
     b = e2e.make_account('UJ')
 
-    ta, ida = new_tab()
-    tb, idb = new_tab()
+    ta, ida = new_tab(BASE)
+    tb, idb = new_tab(BASE_B)
     failures = []
 
     def check(label, cond, detail=''):

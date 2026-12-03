@@ -86,6 +86,20 @@ MANUAL = {
     'Cl': 'Al',    # const Cl=500               -> const Al=500
     'We': 'We',    # stages table, name kept
     'Is': 'Is',    # game class alias, name kept
+    # Skill tables and the summon registry.  Their bodies are large object
+    # literals, so declaration-chain matching does not apply; each entry was
+    # confirmed by comparing the table's own top-level keys and the call
+    # sites that read them.
+    'Sc': 'Ec',    # const Sc={eclipse:...}  -> const Ec={eclipse:...}   skill table
+    'WF': 'QF',    # const WF={kobold_leader:[...]} -> const QF={...}      skill table
+    'w1': 'S1',    # const w1={gef_argiope:[...]} -> const S1={...}       skill table
+    '_h': 'Dh',    # const _h=new Map          -> const Dh=new Map        summon registry
+    # Linker symbols whose 12-01 body drifted, so content matching failed
+    # and they silently bound to an unrelated same-named export.
+    'PE': 'BE',    # quality roll   Xb -> Jb   (12-01 main alias of export dl)
+    'sy': 'ry',    # drop rate      OX -> QX   (12-01 main alias of export g4)
+    'Or': 'Fr',    # quality tier 2 SU -> TU   (12-01 main alias of export cA)
+    'ay': 'iy',    # quality tier 1 MJ -> qJ   (12-01 main alias of export g2)
 }
 
 
@@ -107,8 +121,18 @@ def free_identifiers(src):
             continue
         before = src[m.start() - 1] if m.start() else ''
         after = src[m.end()] if m.end() < len(src) else ''
-        if before == '.' or after == ':':
-            continue
+        if before == '.':
+            # `a.b` is a property access, but `...b` is a spread of a real
+            # binding.  Treating the spread as a property access hid build
+            # symbols (Eh, the gear constructor) from the map.
+            if src[m.start() - 2:m.start()] != '..':
+                continue
+        # `key:` is an object key, but `?key:` is the true branch of a ternary.
+        # Skipping the latter hid real build symbols (Or, ay) from the map.
+        if after == ':':
+            prev = src[:m.start()].rstrip()
+            if not prev.endswith('?'):
+                continue
         out.add(w)
     return out
 

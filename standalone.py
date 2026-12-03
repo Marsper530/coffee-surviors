@@ -306,8 +306,9 @@ def validate_run(run,body):
     elapsed=time.time()-run['started'].timestamp()
     speed=run['request'].get('speed',1)
     if type(speed) is not int or speed not in (1,2,3) or seconds>elapsed*speed+10:raise Reject('clock')
-    pool={m for w in stage.get('waves',[]) for m in w['pool']}|{b['id'] for b in stage.get('bosses',[])}
-    if any(m not in pool or type(n) is not int or n<0 for m,n in kills.items()):raise Reject('kills')
+    # Membership (including skill summons) is checked by the original rule
+    # registry in nativeTransaction before any loot or account write commits.
+    if any(type(n) is not int or n<0 for n in kills.values()):raise Reject('kills')
     if sum(kills.values())>max(100,seconds*100):raise Reject('kills')
 
 async def api(request):

@@ -1,4 +1,20 @@
 // Runs only in the server-side Node process, using the preserved build's rules.
+export function nativeRunMonsterPool(stageId) {
+  const stage=St[stageId];if(!stage)throw new Error('bad');
+  const pool=new Set([...stage.waves.flatMap(w=>w.pool),...stage.bosses.map(b=>b.id)]);
+  // Summon targets are registered by the original skill constructors.  The
+  // registry is the original authority, so a skill that summons another
+  // monster is covered by iterating the pool while it grows.
+  const tables=[Sc,WF,w1];
+  for(const mob of pool)for(const action of tables.flatMap(table=>table[mob]??[])) {
+    const targets=_h.get(action.run);
+    for(const target of Array.isArray(targets)?targets:targets?[targets]:[]) {
+      if(!Xe[target])throw new Error('bad');
+      pool.add(target);
+    }
+  }
+  return pool;
+}
 export function nativeSecondJobLoadout(doc,id) {
   ng(1);Fu(doc);
   const c=js().find(c=>c.id===id);if(!c)throw new Error('missing');
@@ -204,6 +220,10 @@ export function nativeTransaction(doc, b, run=null) {
     case 'loot': {
       if(!run)fail();const stage=St[run.stage],c=character(run.character_id);
       const kills=b.kills??{},counts=b.dr??{},granted={gear:[],cards:[],eggs:[]};
+      // Membership (including skill summons) is checked by the original rule
+      // registry before any loot or account write commits.
+      const pool=nativeRunMonsterPool(run.stage);
+      for(const [mob,count] of Object.entries(kills))if(!pool.has(mob)||!Number.isSafeInteger(count)||count<0)fail();
       let normal=0,cards=0;
       const cap=run.cap;
       for(const [mob,values] of Object.entries(counts)){

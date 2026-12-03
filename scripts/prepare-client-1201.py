@@ -150,8 +150,10 @@ def rename_build_symbols(src, aliases):
     for old, new in sorted(aliases.items()):
         if old == new or old in local:
             continue
-        # free identifier only: not a property access, not an object key
-        out = re.sub(r'(?<![A-Za-z0-9_$.])' + re.escape(old) +
+        # free identifier only: not a property access, not an object key.
+        # A spread (`...Eh(...)`) is a free binding, not a member access, so
+        # the leading dot of `...` must not disqualify the name.
+        out = re.sub(r'(?:(?<![A-Za-z0-9_$.])|(?<=\.\.))' + re.escape(old) +
                      r'(?![A-Za-z0-9_$])', new, out)
     return out
 
@@ -261,6 +263,25 @@ patch(
     'async function fl(){if(!se)return;if(localSaveRetry){await Ys(!0);if(localSaveRetry)return;}'
     'const a=se,e=await et("GET","save");',
     'save retry before load')
+
+# 14d. Show why a loot settlement was rejected instead of a silent empty
+#      result.  Upstream 6a13ae5 (11-30 build) returned the rejection code in
+#      the loot reply and rendered it in the settlement panel.  The 12-01
+#      build renamed the HTTP error type (Ot -> Rt), the pending-run clear
+#      (nh -> rh), the empty granted receipt (mB -> vB) and the settlement
+#      renderer (u4 -> f4).
+patch(
+    'if(s instanceof Rt&&s.status<500&&s.status!==429)return rh(a.key),vB',
+    'if(s instanceof Rt&&s.status<500&&s.status!==429){'
+    'const code=["clock","kills","bad","run","session","intent","authority"].includes(s.code)?s.code:"rejected";'
+    'console.warn("coffee-loot-rejected",{version:"loot-summons-1",code});'
+    'return rh(a.key),{...vB,localError:code}}',
+    'loot rejection code')
+patch(
+    'function f4(a){var n;const e=document.getElementById("go-server-loot");if(!e)return;',
+    'function f4(a){var n;const e=document.getElementById("go-server-loot");if(!e)return;'
+    'if(a?.localError){e.textContent="戰利品結算未完成（"+a.localError+"）。請保留此錯誤代碼並更新遊戲。";return}',
+    'loot rejection message')
 
 # 14b. Local test hook: expose the lobby instance.
 #      The Ms008 NPC is a canvas-space actor whose talk handler is only

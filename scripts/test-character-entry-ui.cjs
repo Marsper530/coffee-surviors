@@ -31,6 +31,11 @@ const {chromium}=require('../var/qa/node_modules/playwright');
     if(process.env.COFFEE_CREATE_GENDER==='f')await page.getByRole('button',{name:'♀ 女性',exact:true}).click();
     await page.locator('#cc-name').fill(characterName);await page.locator('#cc-ok').click();await page.waitForTimeout(800);
     const start=page.getByRole('button',{name:'開始遊戲',exact:true});if(await start.isVisible())await start.click();
+    // 12-01: the plaza prompt always names the NEAREST npc, and Ms008 (the new
+    // event npc) stands at the square's centre, so the expedition captain is
+    // never offered. Stand next to the captain before talking to him.
+    await page.waitForFunction(()=>{const l=window.__lobby;return !!(l&&l.npcs&&l.npcs.some(n=>n.id==='captain'))},{timeout:60000});
+    await page.evaluate(()=>{const l=window.__lobby;const c=l.npcs.find(n=>n.id==='captain');l.player.x=c.x;l.player.y=c.y+60});
     await page.getByRole('button',{name:'與隊長交談 空格',exact:true}).waitFor({timeout:20000});
     await page.getByRole('button',{name:'與隊長交談 空格',exact:true}).click();
     await page.getByRole('button',{name:/普隆德拉原野/}).click();
