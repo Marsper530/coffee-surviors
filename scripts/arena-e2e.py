@@ -209,7 +209,30 @@ def main():
     print("  play:", tab.evaluate("""(()=>{const b=document.querySelector('#btn-play');
       if(!b)return 'no-btn'; if(b.disabled)return 'disabled'; b.click(); return 'play';})()"""), flush=True)
     time.sleep(14)
+    # 12-01: a fresh browser profile shows the '中文頻道' prompt on the first
+    # visit.  It blocks the plaza, so dismiss it before touching the lobby.
+    print("  dismiss channel prompt:", tab.evaluate("""(()=>{const d=document.getElementById('npc-dialog');
+      if(!d||d.classList.contains('hidden'))return 'closed';
+      const b=[...d.querySelectorAll('#npc-options button')]
+        .find(x=>x.textContent.trim()==='現在不要');
+      if(!b)return 'no-later-button'; b.click(); return 'dismissed';})()"""), flush=True)
+    time.sleep(2)
+    # The lobby picker is opened by clicking the status indicator while the
+    # client is still offline; it is not shown automatically.
+    for _ in range(20):
+        tab.evaluate("""(()=>{const e=document.getElementById('lobby-online');
+          if(e)e.click(); return 'clicked';})()""")
+        time.sleep(1)
+        picked = tab.evaluate("""(()=>{const b=document.querySelector(
+          '#npc-dialog button[data-lb="1"]'); if(!b) return 'no-lobby-btn';
+          b.click(); return 'lb1';})()""")
+        if tab.evaluate("""(()=>{const g=window.__lobby;
+          return !!(g&&typeof g.myId==='number'&&g.myId>=0);})()"""):
+            break
+        time.sleep(1)
+    time.sleep(6)
     print("  lobby:", tab.evaluate("""(()=>JSON.stringify({lobby:typeof window.__lobby,
+      myId:(window.__lobby&&window.__lobby.myId)||null,
       hp:(document.querySelector('#hp-text')||{}).innerText,
       npcs:(window.__lobby&&window.__lobby.npcs||[]).length}))()"""), flush=True)
 

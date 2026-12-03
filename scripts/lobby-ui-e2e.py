@@ -117,11 +117,44 @@ def login(tab, acct):
       if(!b) return 'no-btn'; if(b.disabled) return 'disabled'; b.click(); return 'play';})()"""))
     time.sleep(16)
 
-    # The plaza opens with a '選擇大廳' (choose a lobby) dialog on top.
-    # Pick the first lobby so the socket connects.
-    tab.evaluate("""(()=>{const b=document.querySelector(
-      '#npc-dialog button[data-lb="1"]'); if(!b) return 'no-lobby-btn'; b.click(); return 'lb1';})()""")
+    # 12-01: the plaza shows a '中文頻道' (Chinese channel) prompt on the
+    # first visit of a browser profile.  It sits on top of everything, and
+    # while it is up the client never connects, so dismiss it first.
+    for _ in range(10):
+        state = tab.evaluate("""(()=>{const d=document.getElementById('npc-dialog');
+          if(!d||d.classList.contains('hidden'))return 'closed';
+          const b=[...d.querySelectorAll('#npc-options button')]
+            .find(x=>x.textContent.trim()==='現在不要');
+          if(!b)return 'no-later-button';
+          b.click();return 'dismissed';})()""")
+        if state == 'closed':
+            break
+        if state == 'no-later-button':
+            time.sleep(1)
+            continue
+        time.sleep(1)
+
+    # The lobby picker is not shown automatically in 12-01: clicking the
+    # status indicator ('#lobby-online') opens it while the client is
+    # still offline.  Then pick a lobby and wait for the welcome frame.
+    joined = ''
+    for _ in range(40):
+        tab.evaluate("""(()=>{const e=document.getElementById('lobby-online');
+          if(e)e.click(); return 'clicked';})()""")
+        time.sleep(1)
+        picked = tab.evaluate("""(()=>{const b=document.querySelector(
+          '#npc-dialog button[data-lb="1"]'); if(!b) return 'no-lobby-btn';
+          b.click(); return 'lb1';})()""")
+        state = tab.evaluate("""(()=>{const g=window.__lobby;
+          return g&&typeof g.myId==='number'&&g.myId>=0?String(g.myId):''})()""")
+        if state:
+            joined = state
+            break
+        time.sleep(1)
     time.sleep(6)
+    if not joined:
+        # Report it as a normal failure so the tabs still get closed.
+        raise RuntimeError('the client never joined a lobby (myId stayed -1)')
 
 
 def snapshot(tab):
@@ -243,6 +276,9 @@ def main():
             time.sleep(1)
         check('peer is removed when it leaves', dropped,
               'peer still listed')
+    except RuntimeError as error:
+        failures.append(str(error))
+        print('  FAIL  ' + str(error))
     finally:
         close_tab(ida)
         close_tab(idb)
