@@ -192,6 +192,26 @@ source += (
     'export const preservationFunctions={refine:D_.toString(),refineOre:pb.toString(),'
     'dropRate:ry.toString(),quality:BE.toString(),affixes:Sh.toString()};\n')
 
+# 14c. Reject stale save projections and log save conflicts.
+#      Upstream 4da9241 (11-30 build) patched:
+#        Qo(...): reject a revision that is not a safe integer, is negative,
+#        or is older than the revision this device already has;
+#        the 409 handler: log the conflict with operation id, phase and
+#        revisions only.
+#      The 12-01 build renamed the state reader from Wt to Kt, and the
+#      pending-save list from wd to Sd, so the anchors differ. The
+#      behaviour is the same: a reply that is older than what we already
+#      confirmed must not roll the local state back.
+patch(
+    'function Qo(a,e,t){return(se==null?void 0:se.id)!==a?!1:',
+    'function Qo(a,e,t){return(se==null?void 0:se.id)!==a||!Number.isSafeInteger(e)||e<0||e<Kt(a).rev?!1:',
+    'stale save projection')
+patch(
+    'if(y.status===409&&(Sd=[]),y.status===409){',
+    'if(y.status===409&&(Sd=[]),y.status===409){console.warn("coffee-save-conflict",'
+    '{version:"save-order-2",code:y.code,wid:f.wid,baseRev:f.rev,localRev:Kt(t.id).rev,serverRev:y.body.rev});',
+    'save conflict log')
+
 # 14b. Local test hook: expose the lobby instance.
 #      The Ms008 NPC is a canvas-space actor whose talk handler is only
 #      reachable by walking to it, which no automated check can do.  The

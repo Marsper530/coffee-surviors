@@ -157,7 +157,10 @@ def dispatch(method,action,b,token):
             if old:
                 if old['digest']!=digest: raise Reject('intent',409)
                 return client_reply(old['reply'])
-            if b.get('rev')!=a['rev']: raise Reject('conflict',409,rev=a['rev'],doc=a['doc'])
+            if b.get('rev')!=a['rev']:
+                base=b.get('rev')
+                print(f'save_conflict code=revision wid={wid} base={base if type(base) is int else "invalid"} current={a["rev"]}',flush=True)
+                raise Reject('conflict',409,rev=a['rev'],doc=a['doc'])
             if 'doc' in b: doc=valid_doc(b['doc'])
             else:
                 patch=b.get('patch')
@@ -213,6 +216,10 @@ def dispatch(method,action,b,token):
         if action=='op':
             op=b.get('op')
             if op=='tick':return {'ok':True}
+            if op=='gacha' and 'ball' not in b:
+                # Reading the summon status is not a transaction. Viewing the
+                # NPC must not advance the authoritative save revision.
+                return {'gacha':native(a['doc'],b)['gacha']}
             if op=='runstate':
                 r=con.execute('SELECT result FROM localro.runs WHERE account=%s AND key=%s',(aid,b.get('key'))).fetchone()
                 return {'s':'done' if r and r['result'] else 'open'}
