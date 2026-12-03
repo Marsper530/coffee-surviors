@@ -2,6 +2,7 @@ name: coffee-survivors
 services:
   db:
     image: postgres:18
+    restart: unless-stopped
     environment:
       POSTGRES_USER: coffee
       POSTGRES_PASSWORD: ${COFFEE_DB_PASSWORD:?Set COFFEE_DB_PASSWORD}
@@ -15,6 +16,7 @@ services:
       retries: 30
   web:
     build: .
+    restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
