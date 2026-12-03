@@ -212,6 +212,56 @@ patch(
     '{version:"save-order-2",code:y.code,wid:f.wid,baseRev:f.rev,localRev:Kt(t.id).rev,serverRev:y.body.rev});',
     'save conflict log')
 
+# 14c. Replay an unconfirmed save instead of reporting a device conflict.
+#      Upstream 5872b2a (11-30 build) kept the whole original save intent when
+#      the delivery result is unknown: replaying an existing receipt is safe,
+#      but a new wid with its old revision is not. The 12-01 build renamed the
+#      pending-save variable (vd -> xd), the pending-save list (wd -> Sd), the
+#      document getter (Wc -> Jc) and the state reader (Wt -> Kt), so the
+#      anchors differ and the patch is applied here rather than by string
+#      substitution on the old bundle.
+patch(
+    'let xd=null,Qw=!1,Sd=[];',
+    'let xd=null,Qw=!1,Sd=[],localSaveRetry=null;',
+    'save retry state')
+patch(
+    'if(ka!=null&&ka.ended&&!a||e&&Date.now()<Ty)return Promise.resolve();const t=se,s=Jc(),',
+    'if(ka!=null&&ka.ended&&!a||e&&Date.now()<Ty)return Promise.resolve();'
+    'if(localSaveRetry){const account=se;return localSaveRetry().then(reply=>{'
+    'if(reply&&se===account&&!localSaveRetry)return Ys(a,e)})}const t=se,s=Jc(),',
+    'save retry replay')
+patch(
+    'return xd=et("PUT","save",f,a&&g).then(y=>{var v;if(se!==t)return;',
+    'const localSend=()=>xd=et("PUT","save",f,a&&g).then(y=>{var v;if(se!==t)return;'
+    'localSaveRetry=null;if(y.rev<Kt(t.id).rev)return y;',
+    'save retry send')
+patch(
+    'y.doc&&Qo(t.id,y.rev,y.doc)}).catch(y=>',
+    'y.doc&&Qo(t.id,y.rev,y.doc);return y}).catch(y=>',
+    'save retry reply')
+patch(
+    '}).catch(y=>{if(se===t&&(!(y instanceof Rt)||y.status>=500)',
+    '}).catch(y=>{if(se===t&&y instanceof Rt&&y.status<500)localSaveRetry=null;'
+    'if(se===t&&(!(y instanceof Rt)||y.status>=500)',
+    'save retry known error')
+patch(
+    '}).finally(()=>xd=null),xd}',
+    '}).finally(()=>xd=null);localSaveRetry=localSend;return localSend()}',
+    'save retry keep intent')
+patch(
+    'function Zo(){',
+    'function Zo(){localSaveRetry=null;',
+    'save retry cleared on logout')
+patch(
+    'function yf(a){',
+    'function yf(a){localSaveRetry=null;',
+    'save retry cleared on account switch')
+patch(
+    'async function fl(){if(!se)return;const a=se,e=await et("GET","save");',
+    'async function fl(){if(!se)return;if(localSaveRetry){await Ys(!0);if(localSaveRetry)return;}'
+    'const a=se,e=await et("GET","save");',
+    'save retry before load')
+
 # 14b. Local test hook: expose the lobby instance.
 #      The Ms008 NPC is a canvas-space actor whose talk handler is only
 #      reachable by walking to it, which no automated check can do.  The
