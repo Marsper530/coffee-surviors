@@ -8,7 +8,10 @@ Usage:  python3 scripts/test-party.py [base-url]
 """
 import json,urllib.request,time,threading,sys
 import websocket
-BASE=sys.argv[1] if len(sys.argv)>1 else "http://127.0.0.1:8787"
+BASE=sys.argv[1] if len(sys.argv)>1 else "http://127.0.0.1:8799"
+# Default to the QA stack (8799), never to production (8787): this script
+# registers accounts, and test accounts must stay in the isolated QA
+# database.  Passing a base URL explicitly still works.
 def reg(name):
     r=urllib.request.Request(BASE+"/api/register",method="POST",
       data=json.dumps({"name":name,"password":"pw123456","doc":{}}).encode(),
@@ -57,7 +60,7 @@ def clear(*cs):
 print("=== 1. 邀請 / 接受 ===")
 A.send({'t':'partyInvite','id':B.id})
 ask=B.take('partyAsk')
-ok(ask and ask['id']==str(A.id), f"B 收到 partyAsk (inviter={ask and ask['id']})")
+ok(ask and str(ask['id'])==str(A.id), f"B 收到 partyAsk (inviter={ask and ask['id']})")
 B.send({'t':'partyReply','ok':True})
 pa=A.take('party'); pb=B.take('party')
 ok(pa and pa['p']['me']==pa['p']['leader'], f"A 是隊長 (me={pa and pa['p']['me']}, leader={pa and pa['p']['leader']})")
@@ -122,7 +125,11 @@ print("=== 8. 斷線自動離隊 ===")
 clear(A,B)
 A.take('party'); B.take('party')
 A.ws.close()
-pb=B.take('party',timeout=8)
+# The server keeps a disconnected member in the party for
+# PARTY_OFFLINE_GRACE (30s) so the client can reopen the run connection
+# after the plaza one.  The cleanup frame therefore only arrives after
+# that grace period -- waiting less than that can never succeed.
+pb=B.take('party',timeout=40)
 ok(pb and pb['p'] and len(pb['p']['members'])==1, f"A 斷線 -> B 剩 {[m['id'] for m in pb['p']['members']] if pb and pb['p'] else None}")
 try: B.ws.close()
 except: pass

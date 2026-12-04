@@ -249,6 +249,13 @@ class Lobby:
     def remove_from_party(self, party, pid):
         member = party.members.pop(pid, None)
         self.member_party.pop(pid, None)
+        if not party.members:
+            # The party is empty: drop every trace of it.  Leaving a
+            # half-dead party in `member_party` makes the server answer
+            # `partyErr why=inparty` to an invitation for a member that
+            # the client already considers out of the group, and a new
+            # member who accepts an invitation lands in the old roster.
+            self.disband_party(party)
         if party.leader_pid == pid:
             # hand leadership to the next member
             old_leader = party.leader_pid
@@ -265,9 +272,18 @@ class Lobby:
         return member
 
     def disband_party(self, party):
+        """Forget a party completely.
+
+        Called when the last member leaves.  The trip state goes with it:
+        a finished trip must not keep its group key around, otherwise the
+        next trip would publish a stale key.
+        """
         for pid in list(party.members):
             self.member_party.pop(pid, None)
         self.parties.pop(party.leader_pid, None)
+        party.trip = None
+        party.gk = None
+        party.ready = []
 
 
 class Party:

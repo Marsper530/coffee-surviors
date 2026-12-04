@@ -510,6 +510,22 @@ async def socket(request):
                     peers=[p.public() for p in lobby.members(1) if p.id!=uid]
                     await ws.send_json({'t':'welcome','id':uid,'players':peers,'channel':1,'gm':False})
                     await ws.send_json({'t':'friends','list':[],'asks':[]})
+                    # Send the party state right after the welcome.
+                    #
+                    # The official client keeps its party view in memory and
+                    # never asks for it again, and it does not send
+                    # `partyLeave` when a cooperative run ends: the plaza
+                    # socket is simply closed and reopened.  Without this
+                    # frame the client comes back believing it is on its
+                    # own while the server still counts it as a member, so
+                    # invitations are refused with `inparty` and a member
+                    # that accepts one is silently added to the old roster.
+                    # The frame is what makes both sides agree again.
+                    party=lobby.party_of(uid)
+                    if party is None:
+                        await ws.send_json({'t':'party','p':None})
+                    else:
+                        await ws.send_json({'t':'party','p':lobby.party_view(party,for_pid=uid)})
                     await lobby_mod.broadcast(lobby,1,{'t':'join','p':player.public()},exclude=uid)
                 else:
                     kind=data.get('t')

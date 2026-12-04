@@ -33,7 +33,7 @@ import websocket
 WS = (sys.argv[1] if len(sys.argv) > 1
       else os.environ.get("COFFEE_UI_URL", "http://127.0.0.1:8799/")
              .replace("http://", "ws://").replace("https://", "wss://")
-             + "/ws?l=1")
+             .rstrip("/") + "/ws?l=1")
 if "127.0.0.1:8787" in WS:
     raise SystemExit(
         "refusing to run against the production stack (127.0.0.1:8787): "

@@ -187,6 +187,15 @@ def open_group(a, b):
     cb = Client("B", b)
     cb.send({"t": "hello", "token": b["token"]})
     assert cb.wait("welcome", 10), "B never reached the plaza"
+    # The server now pushes the current party state right after `welcome`
+    # (see the welcome branch in standalone.py).  For a client that is not
+    # in a party that frame is `{"t":"party","p":null}`, and it would sit in
+    # the inbox until the next drain.  `wait("party")` returns the first
+    # matching frame, so without this drain the group flow would read that
+    # stale empty frame, treat the party as formed, and send `partyGo`
+    # before the server had processed `partyReply` -- which made the run
+    # fail with "no partyCheck" as a race.
+    ca.drain(); cb.drain()
     ca.send({"t": "partyInvite", "id": b["id"]})
     assert cb.wait("partyAsk", 8), "B never got the party invite"
     cb.send({"t": "partyReply", "ok": True})
