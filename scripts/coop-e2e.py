@@ -17,6 +17,7 @@ Default host:port: 127.0.0.1:8787
 """
 
 import json
+import os
 import sys
 import threading
 import time
@@ -25,7 +26,17 @@ import urllib.request
 
 import websocket
 
-HOST = sys.argv[1] if len(sys.argv) > 1 else "127.0.0.1:8787"
+# The host may be given on the command line or in COFFEE_UI_URL.  It
+# defaults to the QA stack, never to the production one: this test
+# registers accounts and writes saves, so it must not touch the real
+# database by accident.
+HOST = (sys.argv[1] if len(sys.argv) > 1
+        else os.environ.get("COFFEE_UI_URL", "http://127.0.0.1:8799/"))
+HOST = HOST.split("://", 1)[-1].split("/", 1)[0]
+if HOST == "127.0.0.1:8787":
+    raise SystemExit(
+        "refusing to run against the production stack (127.0.0.1:8787): "
+        "pass a host:port for the QA stack, e.g. 127.0.0.1:8799")
 WS = "ws://%s/ws?l=1" % HOST
 RUN_WS = "ws://%s/ws-run?l=1" % HOST
 API = "http://%s/api/" % HOST
@@ -350,7 +361,9 @@ def main():
     gained_b = after_b["inv"] - before_b["inv"]
     cards_a = after_a["cards"] - before_a["cards"]
     cards_b = after_b["cards"] - before_b["cards"]
-    gear_drops = sum(1 for d in drops if d.get("kind") == "loot")
+    # The official client only renders gear when the drop says kind:"gear",
+    # so that is what the server must tag a gear drop with.
+    gear_drops = sum(1 for d in drops if d.get("kind") == "gear")
     card_drops = sum(1 for d in drops if d.get("kind") == "card")
     print("  A 取得 %d 件裝備 / %d 張卡（帳戶 +%d / +%d）" %
           (len(granted_a.get("gear") or []), len(granted_a.get("cards") or []),

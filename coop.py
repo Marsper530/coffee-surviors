@@ -70,6 +70,7 @@ from lobby import drop_member_if_gone
 
 MAX_ROOM_MEMBERS = 10          # client constant Dk in the official build
 MAX_NEEDS = 2                  # the client shows at most two Need buttons
+GROUP_REPORT_SECONDS = 90      # how long we wait for every member to report
 GROUP_PICK_SECONDS = 30        # how long the pick phase stays open
 GROUP_HARD_TIMEOUT = 600       # absolute lifetime of a group session
 GROUP_DROP_LIMIT = 200
@@ -335,6 +336,14 @@ async def websocket(request, lobbies, registry, bounded, authenticate, Reject):
             # is gone too, the member is dropped after a grace period.
             party = room.party
             party.leave_run(member.pid)
+            # The official client only reports its drops when it dies (or
+            # wins); a player that leaves the run early never calls gloot.
+            # Mark it as gone so the settlement does not wait for a report
+            # that is never coming.
+            gk = getattr(party, 'gk', None)
+            session = registry.group(gk) if gk else None
+            if session is not None:
+                session.abandon(member.pid)
             asyncio.create_task(drop_member_if_gone(lobby, party, member.pid))
     return ws
 
@@ -353,13 +362,15 @@ class GroupLoot:
             account, name = entry[0], entry[1]
             self.members[account] = {
                 'idx': index, 'account': account, 'name': name,
-                'done': False, 'picks': {}, 'awarded': [],
+                'done': False, 'gone': False, 'picks': {}, 'awarded': [],
             }
         self.drops = []           # [{kind, ref, quality, item?}]
         self.results = {}         # drop index -> {win, r}
         self.created = time.time()
-        self.deadline = None
+        self.report_deadline = None   # when the last report is expected
+        self.pick_deadline = None     # when the pick phase closes
         self.claimed = set()      # accounts that already took their share
+        self.finalized = False    # the awards are frozen
 
     # -- contributions ------------------------------------------------
 
@@ -370,30 +381,103 @@ class GroupLoot:
             # A member that was not in the roster when the trip started
             # still gets a slot, so their loot is not silently lost.
             member = {'idx': len(self.members), 'account': account, 'name': name,
-                      'done': False, 'picks': {}, 'awarded': []}
+                      'done': False, 'gone': False, 'picks': {}, 'awarded': []}
             self.members[account] = member
         elif name and not member['name']:
             member['name'] = name
         if member['done']:
             return member
+        late = member['gone']
         member['done'] = True
+        member['gone'] = False
         for drop in drops:
             if len(self.drops) >= GROUP_DROP_LIMIT:
                 break
             self.drops.append(drop)
-        if self.deadline is None:
-            self.deadline = time.time() + GROUP_PICK_SECONDS
+        if late:
+            # A member that was given up on finally reported.  Its drops
+            # joined the pool after the settlement may have started, so the
+            # arbitration is reopened as long as nobody claimed yet.
+            self.reopen()
+        # The report window starts with the first report: every member has
+        # to hand in its own drops before the pool can be arbitrated.
+        if self.report_deadline is None:
+            self.report_deadline = time.time() + GROUP_REPORT_SECONDS
+        self.resolve()
+        return member
+
+    def reopen(self):
+        """Undo a premature settlement so a late report is not lost."""
+        if self.claimed:
+            # Somebody already took their share: the awards are frozen.
+            return False
+        if not self.finalized:
+            # The settlement never happened, so the picks are still valid.
+            return False
+        self.finalized = False
+        self.results = {}
+        self.pick_deadline = None
+        for member in self.members.values():
+            member['picks'] = {}
+            member['awarded'] = []
+        return True
+
+    def abandon(self, account):
+        """A member left the run without reporting its drops.
+
+        The official client only reports its drops when it *dies* (or
+        wins): a player that quits the run never calls gloot, so without
+        this the settlement would wait for a report that never comes.
+
+        The member is only *counted* as gone for the pick phase; the
+        report phase still waits for it, because a member that reconnects
+        can still report its drops and its loot must not be lost.
+        """
+        member = self.members.get(account)
+        if member is None or member['done']:
+            return None
+        member['gone'] = True
         self.resolve()
         return member
 
     def all_done(self):
-        return bool(self.members) and all(m['done'] for m in self.members.values())
-
-    def expired(self):
-        if self.deadline is None:
+        if not self.members:
             return False
-        if time.time() >= self.deadline:
-            return True
+        # A member that abandoned the run is only counted as gone once the
+        # report window closed: until then it may still report its drops.
+        return all(m['done'] or (m['gone'] and self.report_expired())
+                   for m in self.members.values())
+
+    def report_expired(self):
+        """The report window closed: the stragglers will never report."""
+        if self.report_deadline is None:
+            return False
+        return time.time() >= self.report_deadline
+
+    def expire_stragglers(self):
+        """Give up on the members that did not report in time.
+
+        The official client only reports its drops when it *dies* (or
+        wins), so a player that quits the run, loses its connection or
+        simply stalls would otherwise block the settlement forever.
+        """
+        if not self.report_expired():
+            return False
+        changed = False
+        for member in self.members.values():
+            if not member['done'] and not member['gone']:
+                member['gone'] = True
+                changed = True
+        return changed
+
+    def pick_expired(self):
+        """The pick phase closed: award whatever was picked."""
+        if self.pick_deadline is None:
+            return False
+        return time.time() >= self.pick_deadline
+
+    def timed_out(self):
+        """The whole session died: nobody will ever report again."""
         return time.time() - self.created > GROUP_HARD_TIMEOUT
 
     # -- picks --------------------------------------------------------
@@ -419,25 +503,46 @@ class GroupLoot:
         self.resolve()
         return member
 
-    def all_picked(self):
+    def pickers_done(self):
+        """Every member that is still in the run has picked every drop."""
         if not self.drops:
             return True
         for member in self.members.values():
-            if not member['done']:
-                return False
+            if member['gone'] or not member['done']:
+                continue
             for index in range(len(self.drops)):
                 if index not in member['picks']:
                     return False
         return True
 
     def resolve(self):
-        """Award every drop following the need-before-greed rule."""
-        if not self.drops:
+        """Award every drop following the need-before-greed rule.
+
+        The award must not happen before every member had the chance to
+        pick: the official client claims the moment it sees a `result`
+        in the view, so a premature award would close the pick phase for
+        the players that did not pick yet.
+
+        The settlement runs in two phases:
+
+          1. the *report* phase: every member hands in its own drops.  The
+             pool is only complete when everybody reported, so the pick
+             phase must not open before that.
+          2. the *pick* phase: every member picks Need / Greed / Pass on
+             each drop.  When everybody picked, or the pick window closed,
+             the drops are awarded.
+        """
+        if self.finalized:
             return
-        if not self.all_done() and not self.expired():
+        self.expire_stragglers()
+        if not self.all_done():
+            # Still waiting for the other members to report their drops.
             return
-        if self.results and not self.all_picked():
-            # Every drop is already awarded; only late picks remain.
+        if self.pick_deadline is None:
+            # The pick phase opens now: every member can see the whole pool.
+            self.pick_deadline = time.time() + GROUP_PICK_SECONDS
+        if not self.pickers_done() and not self.pick_expired():
+            # The window is open but somebody did not pick yet.
             return
         for index in range(len(self.drops)):
             if index in self.results:
@@ -448,6 +553,11 @@ class GroupLoot:
                 if choice in ('need', 'greed'):
                     entries.append((member['idx'], choice))
             if not entries:
+                # Everybody passed on this drop.  The client looks the drop
+                # up in `result` and renders the winner; without an entry it
+                # would show the Need/Greed/Pass buttons again, even though
+                # the settlement is already over.
+                self.results[index] = {'win': -1, 'r': []}
                 continue
             needs = [e for e in entries if e[1] == 'need']
             pool = needs if needs else [e for e in entries if e[1] == 'greed']
@@ -458,6 +568,7 @@ class GroupLoot:
             }
         for member in self.members.values():
             member['awarded'] = [i for i, r in self.results.items() if r['win'] == member['idx']]
+        self.finalized = True
 
     # -- view ---------------------------------------------------------
 
@@ -476,18 +587,38 @@ class GroupLoot:
             if member['picks']:
                 picks[str(member['idx'])] = {str(k): v for k, v in member['picks'].items()}
         left = 0
-        if self.deadline is not None:
-            left = max(0, int((self.deadline - time.time()) * 1000))
+        if self.pick_deadline is not None:
+            left = max(0, int((self.pick_deadline - time.time()) * 1000))
         mine = self.members.get(account)
         needs_left = MAX_NEEDS
         if mine is not None:
             needs_left = MAX_NEEDS - sum(1 for c in mine['picks'].values() if c == 'need')
+        # The client reads `result` as "the settlement is over": as soon as
+        # it is truthy it claims its share immediately.  An empty dict is
+        # falsy in JavaScript, so a pool where everybody passed would never
+        # be claimed at all.  The sentinel key "-1" is never read by the
+        # client (it only looks up drop indices), it just makes the value
+        # truthy.
+        if self.finalized:
+            result = {str(k): v for k, v in self.results.items()}
+            if not result:
+                result = {'-1': {'win': -1, 'r': []}}
+        else:
+            result = None
         return {
+            # `ready` gates the whole pick UI: the client shows "waiting for
+            # the others" while it is false.  It only turns true once the
+            # whole pool is known, because the client renders the drop list
+            # from this very view: opening the pick phase early would show
+            # an incomplete pool and the late drops would never be picked.
             'ready': self.all_done(),
             'picks': picks,
-            'result': {str(k): v for k, v in self.results.items()} if self.results else None,
+            'result': result,
             'members': members,
-            'drops': [{'kind': d['kind'], 'ref': d['ref'], 'quality': d['quality']}
+            # The client enables the Need button per drop with `drop.need`,
+            # and it only colours a drop when `drop.kind === "gear"`.
+            'drops': [{'kind': d['kind'], 'ref': d['ref'], 'quality': d['quality'],
+                       'need': d['kind'] == 'gear'}
                       for d in self.drops],
             'left': left,
             'needsLeft': max(0, needs_left),

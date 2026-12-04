@@ -338,7 +338,7 @@ export function nativeTransaction(doc, b, run=null) {
           while(index<weights.length-1&&(roll-=weights[index])>=0)index++;
           const id=pool[index].id,quality=PE(Xe[mob].boss==='mvp'?Or:Xe[mob].boss==='mini'?ay:0,!!run.request.easy,run.request.t3??0,false);
           const tier=xn(run.stage),gear={...Eh(id,tg(id,quality)),quality,affixes:wh(quality,tier,id,c.job),ilvl:Mh(run.stage),tier,isNew:true};
-          drops.push({kind:'loot',ref:id,quality,item:gear});
+          drops.push({kind:'gear',ref:id,quality,item:gear});
         }
         const card=og[mob];if(ncard&&!card)fail();
         if(ncard){for(let i=0;i<ncard;i++)drops.push({kind:'card',ref:card,quality:0});}
@@ -365,7 +365,7 @@ export function nativeTransaction(doc, b, run=null) {
       const granted={gear:[],cards:[],eggs:[],balls:[]};
       for(const drop of b.drops){
         if(!drop||typeof drop!=='object')fail();
-        if(drop.kind==='loot'){
+        if(drop.kind==='gear'||drop.kind==='loot'){
           const item=drop.item;
           if(!item||typeof item!=='object'||typeof item.uid!=='string'||!item.uid)fail();
           // itemId is the numeric gear id in the save (e.g. 1202); only the

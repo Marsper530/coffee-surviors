@@ -17,6 +17,7 @@ Default ws-url: ws://127.0.0.1:8787/ws?l=1
 """
 
 import json
+import os
 import sys
 import threading
 import time
@@ -25,7 +26,18 @@ import urllib.request
 
 import websocket
 
-WS = sys.argv[1] if len(sys.argv) > 1 else "ws://127.0.0.1:8787/ws?l=1"
+# The websocket URL may be given on the command line or in COFFEE_UI_URL.
+# It defaults to the QA stack, never to the production one: this test
+# registers accounts and writes saves, so it must not touch the real
+# database by accident.
+WS = (sys.argv[1] if len(sys.argv) > 1
+      else os.environ.get("COFFEE_UI_URL", "http://127.0.0.1:8799/")
+             .replace("http://", "ws://").replace("https://", "wss://")
+             + "/ws?l=1")
+if "127.0.0.1:8787" in WS:
+    raise SystemExit(
+        "refusing to run against the production stack (127.0.0.1:8787): "
+        "pass a ws-url for the QA stack, e.g. ws://127.0.0.1:8799/ws?l=1")
 # Keep the HTTP API on the same deployment as the websocket: the port may
 # differ from the default when running against a disposable QA stack.
 API = "http://" + WS.split("://", 1)[1].split("/", 1)[0] + "/api/"
