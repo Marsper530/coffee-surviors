@@ -202,8 +202,12 @@ def public_offer(offer, inventory_by_uid):
 
 def account_state(doc):
     """The account projection the engine works on."""
+    if not isinstance(doc,dict):
+        raise ValueError('the document is not an object')
     account = json.loads(doc.get('account.v1') or '{}')
     characters = json.loads(doc.get('characters.v1') or '[]')
+    if not isinstance(account,dict) or not isinstance(characters,list):
+        raise ValueError('the document does not hold a usable projection')
     return account, characters
 
 

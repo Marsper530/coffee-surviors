@@ -103,6 +103,16 @@ class Tab:
                     resp = params.get("response", {})
                     if "/api/save" in resp.get("url", ""):
                         self.logs.append(("save:" + str(resp.get("status")), ""))
+                elif method == "Network.requestWillBeSent":
+                    req = params.get("request", {})
+                    url = req.get("url", "")
+                    if "/api/op" in url:
+                        # The body is what a player actually sent, so it
+                        # is kept: an operation that arrives without its
+                        # write id is the difference between a server
+                        # that accepts the call and one that refuses it.
+                        self.logs.append(("op:" + req.get("method", ""),
+                                          req.get("postData", "") or ""))
                 elif method == "Page.javascriptDialogOpening":
                     self.dialogs.append(params.get("message", ""))
                     with self.lock:
