@@ -142,7 +142,8 @@ def client_reply(value):
     # it: the idempotent replay of a write returns the stored reply, and
     # an empty projection there would wipe the tradable list the client
     # already has.
-    if 'trade' in value:
+    existing=value.get('trade')
+    if isinstance(existing,dict) and existing:
         return value|{'px':1}
     return value|{'px':1,'trade':{'uids':[],'bound':[],'cards':{},'ores':{},'kafra':0}}
 
@@ -449,17 +450,20 @@ def dispatch(method,action,b,token):
                 con.execute('UPDATE localro.runs SET result=%s WHERE id=%s',(Jsonb(receipt),r['id']))
                 return save_reply(con,a)|{'granted':result['granted']}
             wid=b.get('wid')
-            if not isinstance(wid,str) or not re.fullmatch('[a-zA-Z0-9_-]{8,80}',wid):raise Reject('bad')
-            digest=hashlib.sha256(json.dumps(b,sort_keys=True,separators=(',',':')).encode()).hexdigest()
-            old=con.execute('SELECT digest,reply FROM localro.writes WHERE account=%s AND wid=%s',(aid,wid)).fetchone()
-            if old:
-                if old['digest']!=digest:raise Reject('intent',409)
-                return client_reply(old['reply'])
+            if wid is not None and (not isinstance(wid,str) or not re.fullmatch('[a-zA-Z0-9_-]{8,80}',wid)):raise Reject('bad')
+            digest=None;old=None
+            if wid:
+                digest=hashlib.sha256(json.dumps(b,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+                old=con.execute('SELECT digest,reply FROM localro.writes WHERE account=%s AND wid=%s',(aid,wid)).fetchone()
+                if old:
+                    if old['digest']!=digest:raise Reject('intent',409)
+                    return client_reply(old['reply'])
             result=native(a['doc'],b)
             doc=write_account(con,aid,a['doc'],result.pop('doc'))
             a=con.execute('SELECT * FROM localro.accounts WHERE id=%s',(aid,)).fetchone()
             reply=save_reply(con,a)|result
-            con.execute('INSERT INTO localro.writes VALUES(%s,%s,%s,%s)',(aid,wid,digest,Jsonb(reply)))
+            if wid:
+                con.execute('INSERT INTO localro.writes VALUES(%s,%s,%s,%s)',(aid,wid,digest,Jsonb(reply)))
             return reply
         if action=='mail':return {'mail':[],'unread':0,'pending':0}
         if action.startswith('mail/'):return {'ok':True}
@@ -490,17 +494,20 @@ def dispatch(method,action,b,token):
             operation={'endless/upgrade':'towerUpgrade','endless/skills':'towerSkills','endless/floors/reset':'towerReset'}.get(action)
             if not operation:raise Reject('bad')
             wid=b.get('wid')
-            if not isinstance(wid,str) or not re.fullmatch('[a-zA-Z0-9_-]{8,80}',wid):raise Reject('bad')
-            digest=hashlib.sha256(json.dumps({'action':action,**b},sort_keys=True,separators=(',',':')).encode()).hexdigest()
-            old=con.execute('SELECT digest,reply FROM localro.writes WHERE account=%s AND wid=%s',(aid,wid)).fetchone()
-            if old:
-                if old['digest']!=digest:raise Reject('intent',409)
-                return old['reply']
+            if wid is not None and (not isinstance(wid,str) or not re.fullmatch('[a-zA-Z0-9_-]{8,80}',wid)):raise Reject('bad')
+            digest=None;old=None
+            if wid:
+                digest=hashlib.sha256(json.dumps({'action':action,**b},sort_keys=True,separators=(',',':')).encode()).hexdigest()
+                old=con.execute('SELECT digest,reply FROM localro.writes WHERE account=%s AND wid=%s',(aid,wid)).fetchone()
+                if old:
+                    if old['digest']!=digest:raise Reject('intent',409)
+                    return old['reply']
             result=native(a['doc'],b|{'op':operation})
             doc=write_account(con,aid,a['doc'],result.pop('doc'))
             row=con.execute('SELECT * FROM localro.accounts WHERE id=%s',(aid,)).fetchone()
             reply=save_reply(con,row)|result
-            con.execute('INSERT INTO localro.writes VALUES(%s,%s,%s,%s)',(aid,wid,digest,Jsonb(reply)))
+            if wid:
+                con.execute('INSERT INTO localro.writes VALUES(%s,%s,%s,%s)',(aid,wid,digest,Jsonb(reply)))
             return reply
         if action=='ladder':return {'rows':[],'me':[],'season':'local'}
         raise Reject('unsupported',501)

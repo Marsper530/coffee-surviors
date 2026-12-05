@@ -110,6 +110,25 @@ class Contracts(unittest.TestCase):
         status,result=call('op',{'op':'junset','uid':'contract-gemgear','hole':0,'wid':'contract-junset-0001'},self.token);self.assertEqual(status,200,result)
         status,result=call('op',{'op':'jbreak','jewels':[['g.int.0',1]],'wid':'contract-jbreak-0001'},self.token);self.assertEqual(status,200,result);self.assertEqual(result['dust'],20)
 
+    def test_09_operation_without_a_wid(self):
+        # The shipped client only sends a write id when it runs on the
+        # loopback interface, so an operation that arrives from anywhere
+        # else has none.  The server must accept it: a missing id is not
+        # a malformed request, it is only the absence of a replay key.
+        before=json.loads(self.snapshot()['doc']['account.v1'])
+        body={'op':'buy','ore':1010,'count':1}
+        status,value=call('op',body,self.token)
+        self.assertEqual(status,200,value)
+        a=json.loads(self.snapshot()['doc']['account.v1'])
+        self.assertEqual(a['kafra'],before['kafra']-15)
+        self.assertEqual(a['materials']['1010'],before['materials'].get('1010',0)+1)
+        # A request that does carry an id is still replayable.
+        body={'op':'buy','ore':1010,'count':1,'wid':'contract-nowid-0001'}
+        status,value=call('op',body,self.token);self.assertEqual(status,200,value)
+        self.assertEqual(call('op',body,self.token),(status,value))
+        # A malformed id is still refused.
+        self.assertEqual(call('op',{'op':'buy','ore':1010,'count':1,'wid':'no'},self.token)[0],400)
+
     def test_08_festival(self):
         status,result=call('op',{'op':'gacha','wid':'contract-gacha-info'},self.token);self.assertEqual(status,200,result);self.assertEqual(result['gacha']['balls'][0],3)
         body={'op':'gacha','ball':0,'char':self.cid,'count':1,'wid':'contract-gacha-roll'}
