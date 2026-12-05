@@ -2,6 +2,7 @@
 import concurrent.futures
 import copy
 import json
+import os
 from pathlib import Path
 import secrets
 import sys
@@ -9,10 +10,20 @@ import unittest
 from urllib.error import HTTPError
 from urllib.request import Request,urlopen
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+os.environ.setdefault('DATABASE_URL',os.environ.get('COFFEE_DATABASE_URL',''))
 from standalone import connect
 from psycopg.types.json import Jsonb
 
-BASE='http://127.0.0.1:8786/api/'
+# The suite is meant to run *inside* the container it tests: the API port
+# (8786) and the database are only reachable there.  Both are
+# overridable so the same file can also be run against a stack that
+# publishes them on the host.
+BASE=os.environ.get('COFFEE_API_BASE','http://127.0.0.1:8786/api/')
+
+# The fixture account the contracts copy their state from.  It is a
+# read-only source: only its `doc` is read, and the contracts write into
+# the freshly registered account they own.
+FIXTURE_ACCOUNT=os.environ.get('COFFEE_FIXTURE_ACCOUNT','coffeeqa1202')
 
 def call(action,body=None,token=None,method=None):
     headers={'Content-Type':'application/json'}
@@ -29,7 +40,11 @@ class Contracts(unittest.TestCase):
         assert status==200
         cls.token=account['token'];cls.aid=account['id']
         with connect() as con:
-            fixture=con.execute("SELECT doc FROM localro.accounts WHERE name='coffeeqa1202'").fetchone()['doc']
+            row=con.execute("SELECT doc FROM localro.accounts WHERE name=%s",(FIXTURE_ACCOUNT,)).fetchone()
+            if row is None:
+                raise unittest.SkipTest(
+                    'the fixture account %r is not in this database' % FIXTURE_ACCOUNT)
+            fixture=row['doc']
             cls.doc=copy.deepcopy(fixture)
             cls.doc={k:v for k,v in cls.doc.items() if not k.startswith('run.')}
             cls.cid=json.loads(cls.doc['characters.v1'])[0]['id']
