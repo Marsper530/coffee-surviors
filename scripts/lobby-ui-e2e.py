@@ -87,6 +87,47 @@ def close_tab(tid):
         pass
 
 
+# The 12-01 client opens a '中文頻道' (Chinese channel) prompt on the first
+# visit of a browser profile.  It is shown *after* the plaza connects, so a
+# dismissal pass that runs once right after the play button misses it, and
+# while it is up the client never joins a lobby.
+#
+# The 'hidden' class is not a reliable signal: the overlay is sometimes
+# left without it while still being displayed.  The state is therefore read
+# from the computed style, and the buttons are looked up by their label
+# (they are translated, so the label differs per language).
+DIALOG_STATE = """(()=>{
+  const d=document.getElementById('npc-dialog');
+  if(!d) return 'no-dialog';
+  const st=getComputedStyle(d);
+  if(st.display==='none'||st.visibility==='hidden'||!d.getClientRects().length)
+    return 'closed';
+  const bs=[...d.querySelectorAll('#npc-options button')];
+  const later=bs.find(x=>x.textContent.trim()==='現在不要');
+  if(later){later.click();return 'dismissed';}
+  return 'other:'+bs.map(b=>b.textContent.trim()).join('|');})()"""
+
+
+def dismiss_prompt(tab, rounds=12):
+    """Close the first-visit prompt so it cannot block the lobby.
+
+    The prompt shows up late, so this is called again while joining.
+    """
+    state = ''
+    for _ in range(rounds):
+        state = tab.evaluate(DIALOG_STATE, 8)
+        if state == 'closed':
+            return state
+        if state.startswith('dismissed'):
+            time.sleep(0.5)
+            continue
+        if state == 'no-dialog':
+            return state
+        # Some other dialog is up: let it be, the caller decides.
+        return state
+    return state
+
+
 def login(tab, acct):
     """Sign the page in and walk it into the plaza.
 
@@ -105,40 +146,50 @@ def login(tab, acct):
     time.sleep(14)
 
     # The splash screen has its own '開始遊戲！' button; behind it is the
-    # character select screen.
-    tab.click('開始遊戲')
-    time.sleep(5)
+    # character select screen.  The splash only appears once the assets
+    # are loaded, and a second tab loads them slower than the first, so
+    # the click is retried until the character select shows up.
+    for _ in range(20):
+        if tab.evaluate("""(()=>{const s=document.querySelector('#slots');
+          return !!(s&&s.querySelector('.slot'));})()""", 8):
+            break
+        tab.click('開始遊戲')
+        time.sleep(2)
 
-    tab.evaluate("""(()=>{const s=document.querySelector('#slots');
-      const sl=s&&s.querySelector('.slot[data-i="0"]'); if(sl)sl.click(); return 'sel';})()""")
+    for _ in range(20):
+        if tab.evaluate("""(()=>{const s=document.querySelector('#slots');
+          const sl=s&&s.querySelector('.slot[data-i="0"]');
+          if(!sl) return 'no-slot'; sl.click(); return 'sel';})()""", 8) == 'sel':
+            break
+        time.sleep(1)
     time.sleep(2)
 
-    print('    play:', tab.evaluate("""(()=>{const b=document.querySelector('#btn-play');
-      if(!b) return 'no-btn'; if(b.disabled) return 'disabled'; b.click(); return 'play';})()"""))
+    # The play button starts the run into the plaza.  It can be disabled
+    # for a moment while the character is still being prepared, so the
+    # click is retried too.
+    played = ''
+    for _ in range(20):
+        played = tab.evaluate("""(()=>{const b=document.querySelector('#btn-play');
+          if(!b) return 'no-btn'; if(b.disabled) return 'disabled'; b.click(); return 'play';})()""")
+        if played == 'play':
+            break
+        time.sleep(2)
+    print('    play:', played)
     time.sleep(16)
 
-    # 12-01: the plaza shows a '中文頻道' (Chinese channel) prompt on the
-    # first visit of a browser profile.  It sits on top of everything, and
-    # while it is up the client never connects, so dismiss it first.
-    for _ in range(10):
-        state = tab.evaluate("""(()=>{const d=document.getElementById('npc-dialog');
-          if(!d||d.classList.contains('hidden'))return 'closed';
-          const b=[...d.querySelectorAll('#npc-options button')]
-            .find(x=>x.textContent.trim()==='現在不要');
-          if(!b)return 'no-later-button';
-          b.click();return 'dismissed';})()""")
-        if state == 'closed':
-            break
-        if state == 'no-later-button':
-            time.sleep(1)
-            continue
-        time.sleep(1)
+    # The prompt is shown late, so it is dismissed once here and then again
+    # inside the join loop below.
+    dismiss_prompt(tab)
+    time.sleep(2)
 
     # The lobby picker is not shown automatically in 12-01: clicking the
     # status indicator ('#lobby-online') opens it while the client is
     # still offline.  Then pick a lobby and wait for the welcome frame.
     joined = ''
     for _ in range(40):
+        # The first-visit prompt can pop up at any time before the client
+        # connects, and it covers the lobby picker, so it is cleared first.
+        prompt = dismiss_prompt(tab, rounds=3)
         tab.evaluate("""(()=>{const e=document.getElementById('lobby-online');
           if(e)e.click(); return 'clicked';})()""")
         time.sleep(1)
@@ -150,11 +201,20 @@ def login(tab, acct):
         if state:
             joined = state
             break
+        if prompt not in ('closed', 'no-dialog'):
+            # A dialog is covering the picker; give the client a moment.
+            time.sleep(1)
         time.sleep(1)
     time.sleep(6)
     if not joined:
         # Report it as a normal failure so the tabs still get closed.
-        raise RuntimeError('the client never joined a lobby (myId stayed -1)')
+        detail = tab.evaluate("""(()=>{const d=document.getElementById('npc-dialog');
+          const vis=d&&getComputedStyle(d).display!=='none'&&d.getClientRects().length;
+          return JSON.stringify({dialog: vis?(d.innerText||'').replace(/\\s+/g,' ').slice(0,120):null,
+            body: document.body.className,
+            lobby: !!window.__lobby,
+            myId: window.__lobby ? window.__lobby.myId : null});})()""", 8)
+        raise RuntimeError('the client never joined a lobby (myId stayed -1): %s' % detail)
 
 
 def snapshot(tab):
