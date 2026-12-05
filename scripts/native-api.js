@@ -273,6 +273,66 @@ export function nativeTransaction(doc, b, run=null) {
       if((a.materials[id]??0)<cost)fail('missing');a.materials[id]-=cost;if(!a.materials[id])delete a.materials[id];
       a.materials[bu]=(a.materials[bu]??0)+count;result={incense:a.materials[bu],frags:vi.map(id=>a.materials[id]??0)};break;
     }
+    // --- player trading ---------------------------------------------
+    //
+    // The trade window of the shipped client balances the two offers with
+    // the merchant's own prices: a thing is worth 1.7x what the ore
+    // merchant pays for it, a piece also counts its socketed cards, and a
+    // Kafra point is worth 1.  Both numbers come from this engine so the
+    // value the client shows is the value the server balances with.
+    case 'tradeValue': {
+      const uids=b.uids??[],cards=b.cards??[];
+      if(!Array.isArray(uids)||!Array.isArray(cards))fail();
+      const kafra=integer(b.kafra??0,0,100000000);
+      let worth=0;const seen=new Set;
+      for(const uid of uids){
+        if(typeof uid!=='string'||!uid||seen.has(uid))fail();seen.add(uid);
+        worth+=Hd(item(uid));
+      }
+      for(const pair of cards){
+        if(!Array.isArray(pair)||pair.length!==2)fail();
+        const id=integer(Number(pair[0]),1,1000000),count=integer(pair[1],1,1000000);
+        worth+=Gd(id)*count;
+      }
+      result={value:Math.round(worth*1.7)+kafra};break;
+    }
+    // The exchange itself.  The server has already checked the offer
+    // against the accounts it locked, but the engine checks it again: it
+    // is the only place that knows what an account really holds.
+    case 'tradeApply': {
+      const give=b.give??{},get=b.get??{};
+      if(!give||typeof give!=='object'||!get||typeof get!=='object')fail();
+      const giveGear=give.gear??[],giveCards=give.cards??[],giveKafra=integer(give.kafra??0,0,100000000);
+      const getGear=get.gear??[],getCards=get.cards??[],getKafra=integer(get.kafra??0,0,100000000);
+      if(!Array.isArray(giveGear)||!Array.isArray(giveCards)||!Array.isArray(getGear)||!Array.isArray(getCards))fail();
+      if(giveGear.length>50||getGear.length>50||giveCards.length>50||getCards.length>50)fail();
+      for(const uid of giveGear){
+        const index=a.inventory.findIndex(x=>x.uid===uid);
+        if(index<0)fail('missing');
+        a.inventory.splice(index,1);
+      }
+      for(const pair of giveCards){
+        if(!Array.isArray(pair)||pair.length!==2)fail();
+        const id=String(integer(Number(pair[0]),1,1000000)),count=integer(pair[1],1,1000000);
+        if((a.cards[id]??0)<count)fail('missing');
+        a.cards[id]-=count;if(!a.cards[id])delete a.cards[id];
+      }
+      if((a.kafra??0)<giveKafra)fail('missing');
+      a.kafra=(a.kafra??0)-giveKafra;
+      for(const item of getGear){
+        if(!item||typeof item!=='object'||typeof item.uid!=='string'||!item.uid)fail();
+        if(a.inventory.some(x=>x.uid===item.uid))fail('missing');
+        a.inventory.push({...item});
+      }
+      for(const pair of getCards){
+        if(!Array.isArray(pair)||pair.length!==2)fail();
+        const id=String(integer(Number(pair[0]),1,1000000)),count=integer(pair[1],1,1000000);
+        a.cards[id]=(a.cards[id]??0)+count;
+      }
+      a.kafra=(a.kafra??0)+getKafra;
+      break;
+    }
+
     case 'loot': {
       if(!run)fail();const stage=St[run.stage],c=character(run.character_id);
       const kills=b.kills??{},counts=b.dr??{},granted={gear:[],cards:[],eggs:[]};

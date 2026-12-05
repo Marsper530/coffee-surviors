@@ -17,6 +17,7 @@ import psycopg
 import tower
 import lobby as lobby_mod
 import coop as coop_mod
+import trade as trade_mod
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
@@ -28,6 +29,7 @@ limits=defaultdict(deque)
 RULES=json.loads((ROOT/'client/rules.json').read_text('utf8'))
 lobbies=lobby_mod.LobbyRegistry()
 coops=coop_mod.CoopRegistry()
+trades=trade_mod.Registry()
 
 def native(doc,body,run=None):
     result=subprocess.run(['node',str(ROOT/'scripts/native-ledger.mjs')],input=json.dumps({'doc':doc,'body':body,'run':run},default=str),capture_output=True,text=True,encoding='utf8',timeout=20)
@@ -80,12 +82,93 @@ def valid_doc(doc):
             if len(ids)!=len(parsed) or len(set(ids))!=len(ids): raise Reject('bad')
     return doc
 
+def write_account(con, aid, old_doc, engine_doc):
+    """Write an engine result back to an account.
+
+    The engine only writes the keys it owns, so the result is merged into
+    the account it came from.  The tradable Kafra pile follows the
+    balance: what the account earns from now on can be given away, what
+    it had before is spent first.
+    """
+    doc=merged_doc(old_doc,engine_doc)
+    con.execute('UPDATE localro.accounts SET doc=%s,rev=rev+1 WHERE id=%s',(Jsonb(doc),aid))
+    trade_mod.sync_doc_kafra(con,aid,old_doc,doc)
+    return doc
+
+def merged_doc(original, engine_doc):
+    """Put an engine result back into the account it came from.
+
+    The engine only writes the keys it owns: everything else the account
+    carries (`run.v1`, `custom.v1`, the state of a run in progress) has to
+    survive the write, so the result is merged and not substituted.
+    """
+    merged=dict(original or {})
+    for key,value in (engine_doc or {}).items():
+        merged[key]=value
+    return merged
+
+async def trade_send(pid, frame):
+    """Send a trade frame to a player that is in the plaza.
+
+    The trade registry knows the socket of every player that is online,
+    so a frame reaches the other side of a trade without going through
+    the lobby.
+    """
+    side=trades.people.get(pid)
+    if side is None or side.ws is None or side.ws.closed:return
+    try:
+        await side.ws.send_json(frame)
+    except Exception:
+        pass
+
+
+async def trade_sweeper():
+    """Drop the asks and the trades nobody finished.
+
+    The client sends no frame while it waits, so the timeouts have to be
+    checked on their own.
+    """
+    while True:
+        await asyncio.sleep(5.0)
+        try:
+            await trade_mod.sweep(trades,trade_send)
+        except Exception:
+            pass
+
+
 def client_reply(value):
-    # The equipment UI reads uids even when no trading is available locally.
+    # The equipment UI reads uids even when no trading is available
+    # locally.  A reply that already carries the real projection keeps
+    # it: the idempotent replay of a write returns the stored reply, and
+    # an empty projection there would wipe the tradable list the client
+    # already has.
+    if 'trade' in value:
+        return value|{'px':1}
     return value|{'px':1,'trade':{'uids':[],'bound':[],'cards':{},'ores':{},'kafra':0}}
 
-def save_reply(account):
-    return client_reply({k:account[k] for k in ('id','name','rev','doc','recovery')})|{'pending':[]}
+def ensure_trade_ledger(con, account):
+    """Make sure the account has a trade ledger.
+
+    The ledger holds what the account cannot give away any more (the gear
+    that came in through a trade) and how many trades it has made today.
+    """
+    state,_=trade_mod.account_state(account['doc'])
+    trade_mod.seed_ledger(con,account['id'],int(state.get('kafra') or 0))
+
+def with_trade(con, aid, value):
+    """Put the real trade projection into a reply.
+
+    The client keeps its tradable list in `ni`, and it reads it from
+    every save reply: an empty list is what used to make the trade window
+    always empty.
+    """
+    row=con.execute('SELECT id,doc FROM localro.accounts WHERE id=%s',(aid,)).fetchone()
+    if row is None:return value
+    ensure_trade_ledger(con,row)
+    return value|{'trade':trade_mod.trade_projection(con,row['id'],row['doc'])}
+
+def save_reply(con,account):
+    return with_trade(con,account['id'],client_reply({k:account[k] for k in ('id','name','rev','doc','recovery')}))|{'pending':[]}
 
 def validate_projection(old_doc,new_doc,story_items=(),drop=None,wipe=False):
     old=json.loads(old_doc.get('account.v1','{}'));new=json.loads(new_doc.get('account.v1','{}'))
@@ -227,9 +310,10 @@ def group_loot(con,account,op,body,aid):
     # A member that won nothing still gets a successful, empty grant: the
     # client renders "you got nothing this time" and must not see an error.
     result=native(account['doc'],{'op':'groupClaim','drops':awarded})
-    account=con.execute('UPDATE localro.accounts SET doc=%s,rev=rev+1 WHERE id=%s RETURNING *',(Jsonb(result['doc']),aid)).fetchone()
+    doc=write_account(con,aid,account['doc'],result['doc'])
+    account=con.execute('SELECT * FROM localro.accounts WHERE id=%s',(aid,)).fetchone()
     session.claimed.add(aid)
-    return save_reply(account)|{'granted':result['granted'],'view':session.view(aid)}
+    return save_reply(con,account)|{'granted':result['granted'],'view':session.view(aid)}
 
 def dispatch(method,action,b,token):
     with connect() as con:
@@ -249,13 +333,13 @@ def dispatch(method,action,b,token):
             a=upgrade_projection(con,upgrade_second_jobs(con,a))
             raw=secrets.token_urlsafe(32)
             con.execute('INSERT INTO localro.sessions(token,account) VALUES(%s,%s)',(hashlib.sha256(raw.encode()).hexdigest(),a['id']))
-            return save_reply(a)|{'token':raw}
+            return save_reply(con,a)|{'token':raw}
         if action in ('visit','crash'): return {'ok':True}
         if action=='lobbies':return {'lobbies':lobbies.stats()}
         a=authenticate(con,token); aid=a['id']
         if action=='logout':
             con.execute('DELETE FROM localro.sessions WHERE token=%s',(hashlib.sha256(token.encode()).hexdigest(),));return {'ok':True}
-        if action=='save' and method=='GET': return save_reply(a)
+        if action=='save' and method=='GET': return save_reply(con,a)
         if action=='save' and method=='PUT':
             wid=b.get('wid');digest=hashlib.sha256(json.dumps(b,sort_keys=True,separators=(',',':')).encode()).hexdigest()
             if not isinstance(wid,str) or not re.fullmatch('[a-zA-Z0-9_-]{8,80}',wid): raise Reject('bad')
@@ -310,7 +394,7 @@ def dispatch(method,action,b,token):
                 if not run: raise Reject('run',403)
                 con.execute('UPDATE localro.runs SET result=coalesce(result,%s) WHERE id=%s',(Jsonb({'settled':True}),run['id']))
             row=con.execute('UPDATE localro.accounts SET doc=%s,rev=rev+1 WHERE id=%s RETURNING *',(Jsonb(doc),aid)).fetchone()
-            reply=client_reply({'rev':row['rev']})
+            reply=with_trade(con,aid,client_reply({'rev':row['rev']}))
             if proof and RULES['stages'][proof['stage']].get('story'):reply['storyItems']=story_items
             con.execute('INSERT INTO localro.writes VALUES(%s,%s,%s,%s)',(aid,wid,digest,Jsonb(reply)))
             return reply
@@ -356,13 +440,14 @@ def dispatch(method,action,b,token):
                 intent=hashlib.sha256(json.dumps(b,sort_keys=True,separators=(',',':')).encode()).hexdigest()
                 if r['result'] and 'granted' in r['result']:
                     if r['result'].get('intent')!=intent:raise Reject('intent',409)
-                    return save_reply(a)|{'granted':r['result']['granted'],'again':True}
+                    return save_reply(con,a)|{'granted':r['result']['granted'],'again':True}
                 validate_run(r,b)
                 result=native(a['doc'],b,r|{'cap':run_cap(r['stage'],r['request'])})
-                a=con.execute('UPDATE localro.accounts SET doc=%s,rev=rev+1 WHERE id=%s RETURNING *',(Jsonb(result['doc']),aid)).fetchone()
+                doc=write_account(con,aid,a['doc'],result['doc'])
+                a=con.execute('SELECT * FROM localro.accounts WHERE id=%s',(aid,)).fetchone()
                 receipt={'granted':result['granted'],'intent':intent}
                 con.execute('UPDATE localro.runs SET result=%s WHERE id=%s',(Jsonb(receipt),r['id']))
-                return save_reply(a)|{'granted':result['granted']}
+                return save_reply(con,a)|{'granted':result['granted']}
             wid=b.get('wid')
             if not isinstance(wid,str) or not re.fullmatch('[a-zA-Z0-9_-]{8,80}',wid):raise Reject('bad')
             digest=hashlib.sha256(json.dumps(b,sort_keys=True,separators=(',',':')).encode()).hexdigest()
@@ -371,8 +456,9 @@ def dispatch(method,action,b,token):
                 if old['digest']!=digest:raise Reject('intent',409)
                 return client_reply(old['reply'])
             result=native(a['doc'],b)
-            a=con.execute('UPDATE localro.accounts SET doc=%s,rev=rev+1 WHERE id=%s RETURNING *',(Jsonb(result.pop('doc')),aid)).fetchone()
-            reply=save_reply(a)|result
+            doc=write_account(con,aid,a['doc'],result.pop('doc'))
+            a=con.execute('SELECT * FROM localro.accounts WHERE id=%s',(aid,)).fetchone()
+            reply=save_reply(con,a)|result
             con.execute('INSERT INTO localro.writes VALUES(%s,%s,%s,%s)',(aid,wid,digest,Jsonb(reply)))
             return reply
         if action=='mail':return {'mail':[],'unread':0,'pending':0}
@@ -411,8 +497,9 @@ def dispatch(method,action,b,token):
                 if old['digest']!=digest:raise Reject('intent',409)
                 return old['reply']
             result=native(a['doc'],b|{'op':operation})
-            row=con.execute('UPDATE localro.accounts SET doc=%s,rev=rev+1 WHERE id=%s RETURNING *',(Jsonb(result.pop('doc')),aid)).fetchone()
-            reply=save_reply(row)|result
+            doc=write_account(con,aid,a['doc'],result.pop('doc'))
+            row=con.execute('SELECT * FROM localro.accounts WHERE id=%s',(aid,)).fetchone()
+            reply=save_reply(con,row)|result
             con.execute('INSERT INTO localro.writes VALUES(%s,%s,%s,%s)',(aid,wid,digest,Jsonb(reply)))
             return reply
         if action=='ladder':return {'rows':[],'me':[],'season':'local'}
@@ -507,6 +594,9 @@ async def socket(request):
                                             job_level=prof['jobLevel'])
                     lobby.add(player)
                     lobbies.track(lobby_id,player)
+                    # The trade registry needs to know who is online: a
+                    # trade is between two players in the plaza.
+                    trades.person(uid,uid,player.name,ws)
                     peers=[p.public() for p in lobby.members(1) if p.id!=uid]
                     await ws.send_json({'t':'welcome','id':uid,'players':peers,'channel':1,'gm':False})
                     await ws.send_json({'t':'friends','list':[],'asks':[]})
@@ -644,6 +734,9 @@ async def socket(request):
                                 ready=[m for m in ready if m!=mid]
                             party.ready=ready
                             await lobby_mod.broadcast_all(lobby,{'t':'partyCheck','trip':party.trip,'ready':ready})
+                    elif kind in ('tradeReq','tradeReply','tradeOffer','tradeLock',
+                                  'tradeConfirm','tradeCancel','tradeChat'):
+                        await trade_mod.handle_frame(trades,uid,data,trade_send,connect,native)
                     elif kind=='partyGo':
                         party=lobby.party_of(uid)
                         if party is None:
@@ -700,6 +793,8 @@ async def socket(request):
             lobby.invites.pop(uid,None)
             lobby.remove(uid)
             lobbies.untrack(uid)
+            # A player that left the plaza cannot be traded with.
+            trades.forget(uid)
             await lobby_mod.broadcast(lobby,player.channel,{'t':'leave','id':uid})
     return ws
 
@@ -739,6 +834,15 @@ def main():
     app.router.add_get('/ws-run',lambda request: coop_mod.websocket(request,lobbies,coops,bounded,run_auth,Reject))
     app.router.add_get('/',index)
     app.router.add_static('/',ROOT/'client',show_index=False)
+    # The trade timeouts are checked on their own: the client sends no
+    # frame while it waits for an answer.
+    #
+    # The startup handler is awaited, so it must not hand back the task:
+    # it only has to start it.  Handing back a task that never ends would
+    # hold the whole startup, and the socket would never be bound.
+    async def start_trade_sweeper(app):
+        app['trade_sweeper']=asyncio.ensure_future(trade_sweeper())
+    app.on_startup.append(start_trade_sweeper)
     web.run_app(app,host='0.0.0.0',port=8786,access_log=None)
 
 if __name__=='__main__':main()
