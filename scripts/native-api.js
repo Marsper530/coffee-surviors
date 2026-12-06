@@ -158,6 +158,26 @@ export function nativeTransaction(doc, b, run=null) {
   const pay=amount=>{if(!Number.isSafeInteger(amount)||amount<0||a.kafra<amount)fail('missing');a.kafra-=amount;};
   let result={};
   switch(b.op){
+    // The Gearscore of a character, computed by the original rule.
+    //
+    // The client never stores a Gearscore on the character: it computes
+    // it from the equipped gear and the carried pet every time it draws
+    // the panel (`hl(char)` in the 12-01 build, `ul(char)` in 11-30).
+    // The server used to read `char.gs`, a field the save format does
+    // not have, so every party panel showed `GS 0`.
+    //
+    // The number is asked of the engine because only the engine knows
+    // what a piece of gear is worth for a given job, and the stage
+    // unlock check compares a member's Gearscore against the stage's
+    // `gsMin`, so the server has to use the very same number the client
+    // shows.
+    case 'gearScore': {
+      const c=character(b.char);
+      // The pet part reads the account's pet collection, which the
+      // server owns; the loader puts it into the store the client
+      // reads, so the engine sees the same collection the client does.
+      result={gs:Math.floor(ul(c)),job:c.job,level:c.level??1,jobLevel:c.jobLevel??0};break;
+    }
     case 'petAccessory': {
       if(typeof b.pet!=='string'||mb(b.pet))fail('missing');
       pay(Wn);if(!N_(b.pet))fail('missing');break;

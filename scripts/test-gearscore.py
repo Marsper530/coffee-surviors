@@ -1,0 +1,266 @@
+"""The Gearscore of a party member, against a running local server.
+
+The client never stores a Gearscore: it computes it from the equipped
+gear and the carried pet every time it draws the panel (`hl(char)` in the
+12-01 build).  The server used to read `char.gs`, a field the save format
+does not have, so every party panel showed `GS 0`.
+
+The test drives the real protocol: it registers an account, earns real
+gear through a settled run, connects to the plaza, forms a party and
+reads the party view the server sends.  The Gearscore in that view has to
+be the number the original rule computes, not a zero.
+
+The gear has to be real, because the rule gives a starter piece no
+Gearscore at all (`eI()` returns 0 for a starter item), so a party of
+freshly registered accounts would score zero for the right reason and
+the test would prove nothing.
+
+Usage:  python3 scripts/test-gearscore.py [base-url]
+"""
+import json
+import secrets
+import sys
+import threading
+import time
+import urllib.request
+
+import websocket
+
+BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8799'
+if not BASE.startswith('http'):
+    BASE = 'http://' + BASE
+WS = BASE.replace('http', 'ws') + '/ws?l=1'
+# Default to the QA stack (8799), never to production (8787): this test
+# registers accounts, and test accounts must stay in the isolated QA
+# database.  Passing a base URL explicitly still works.
+
+
+def http(path, payload=None, token=None, method='POST'):
+    headers = {'content-type': 'application/json'}
+    if token:
+        headers['x-session'] = token
+    request = urllib.request.Request(
+        BASE + '/api/' + path, method=method,
+        data=None if payload is None else json.dumps(payload).encode(),
+        headers=headers)
+    with urllib.request.urlopen(request, timeout=30) as reply:
+        return json.load(reply)
+
+
+class Client:
+    def __init__(self, label, account, character_name):
+        self.label = label
+        self.account = account
+        self.token = account['token']
+        self.id = account['id']
+        self.character_name = character_name
+        self.socket = None
+        self.frames = []
+        self.lock = threading.Lock()
+        self.alive = True
+
+    def connect(self):
+        self.socket = websocket.create_connection(WS, timeout=60)
+        threading.Thread(target=self._read, daemon=True).start()
+        self.socket.send(json.dumps({
+            't': 'hello', 'v': 16, 'token': self.token,
+            'name': self.character_name,
+            'look': {'job': 'swordsman'}, 'x': 0, 'y': 0, 'f': 0,
+            'cn': 'zh-TW', 'lb': True}))
+        time.sleep(1.2)
+
+    def _read(self):
+        while self.alive:
+            try:
+                frame = json.loads(self.socket.recv())
+            except Exception:
+                break
+            with self.lock:
+                self.frames.append(frame)
+
+    def send(self, payload):
+        self.socket.send(json.dumps(payload))
+
+    def take(self, kind=None, timeout=8):
+        end = time.time() + timeout
+        while time.time() < end:
+            with self.lock:
+                for index, frame in enumerate(self.frames):
+                    if kind is None or frame.get('t') == kind:
+                        self.frames.pop(index)
+                        return frame
+            time.sleep(0.1)
+        return None
+
+    def drain(self):
+        time.sleep(0.6)
+        with self.lock:
+            self.frames.clear()
+
+    def close(self):
+        self.alive = False
+        try:
+            self.socket.close()
+        except Exception:
+            pass
+
+
+def make_account(tag):
+    """Register an account with a character the server grants gear to."""
+    name = ('gs' + tag + secrets.token_hex(3))[:16]
+    character_id = 'gschar' + tag + secrets.token_hex(4)
+    character_name = 'GS' + tag.upper() + secrets.token_hex(2).upper()
+    # The document is registered with the character in it, the way the
+    # game itself creates one.
+    doc = {
+        'characters.v1': json.dumps([{
+            'id': character_id, 'slot': 0, 'name': character_name,
+            'job': 'swordsman',
+            'look': {'gender': 'm', 'hair': 1, 'hairColor': 0, 'cloth': 0},
+            'createdAt': int(time.time() * 1000),
+            'record': {'bestTime': 0, 'bestLevel': 1, 'bestKills': 0,
+                       'totalKills': 0, 'runs': 0, 'wins': 0, 'totalTime': 0},
+            'level': 1, 'exp': 0, 'jobLevel': 1, 'jobExp': 0, 'talents': {},
+            'stats': {'str': 1, 'agi': 1, 'vit': 1, 'int': 1, 'dex': 1, 'luk': 1},
+            'equipped': {}, 'levelRules': 5,
+        }]),
+        'account.v1': json.dumps({'inventory': [], 'cards': {}, 'kafra': 0,
+                                  'materials': {}, 'unlocks': []}),
+    }
+    account = http('register', {'name': name, 'password': 'LocalQA123!', 'doc': doc})
+    return {'id': account['id'], 'name': name, 'token': account['token'],
+            'cid': character_id, 'char': character_name}
+
+
+def earn_gear(account, stage='prontera'):
+    """Earn real gear through a settled run.
+
+    The starter pieces are worth no Gearscore, so the gear has to come
+    from a run for the test to mean anything.
+    """
+    key = 'gs-run-' + secrets.token_hex(8)
+    http('run', {'stage': stage, 'char': account['cid'], 'key': key, 'mult': 1},
+         account['token'])
+    body = {'op': 'loot', 'key': key, 'secs': 1,
+            'kills': {'poring': 40, 'dragon_fly': 1},
+            'dr': {'poring': [3, 1], 'dragon_fly': [1, 0]}}
+    reply = http('op', body, account['token'])
+    granted = reply.get('granted') or {}
+    return granted.get('gear') or []
+
+
+def equip(account, character_id, weapon_uid, tag):
+    """Equip the weapon on the character, through the server's save path."""
+    saved = http('save', token=account['token'], method='GET')
+    doc = dict(saved['doc'])
+    characters = json.loads(doc.get('characters.v1', '[]'))
+    for character in characters:
+        if character['id'] == character_id:
+            character['equipped'] = dict(character.get('equipped') or {})
+            character['equipped']['weapon'] = weapon_uid
+    doc['characters.v1'] = json.dumps(characters)
+    http('save', {'rev': saved['rev'], 'doc': doc,
+                  'wid': 'gs-equip-' + tag + character_id}, account['token'], 'PUT')
+
+
+def party_view(clients):
+    """The party view the server publishes to the members."""
+    for client in clients:
+        frame = client.take('party')
+        while frame is not None and not (frame.get('p') or {}).get('members'):
+            frame = client.take('party')
+        if frame:
+            return frame.get('p')
+    return None
+
+
+def main():
+    print('=== 1. 建立兩個角色 ===', flush=True)
+    leader_account = make_account('Lead')
+    member_account = make_account('Mem')
+
+    print('=== 2. 打一場拿到真裝備 ===', flush=True)
+    gear = earn_gear(member_account)
+    print(f'   拿到 {len(gear)} 件裝備', flush=True)
+    if not gear:
+        print('  FAIL  這局沒有掉到任何裝備，無法驗證 Gearscore')
+        return 1
+    # A weapon the character can wear, so the rule scores it.
+    weapon = next((item for item in gear if item.get('itemId')), None)
+    if weapon is None:
+        print('  FAIL  掉到的裝備沒有 itemId')
+        return 1
+    equip(member_account, member_account['cid'], weapon['uid'], 'a')
+
+    leader = Client('leader', leader_account, leader_account['char'])
+    member = Client('member', member_account, member_account['char'])
+    leader.connect()
+    member.connect()
+    assert leader.take('welcome'), 'the leader never reached the plaza'
+    assert member.take('welcome'), 'the member never reached the plaza'
+    leader.drain()
+    member.drain()
+
+    print('=== 3. 隊伍面板的 Gearscore ===', flush=True)
+    leader.send({'t': 'partyInvite', 'id': member.id})
+    ask = member.take('partyAsk', timeout=8)
+    assert ask, 'the member never received the invitation'
+    member.send({'t': 'partyReply', 'ok': True})
+    time.sleep(1.2)
+
+    view = party_view([member, leader])
+    assert view, 'the server never published a party view'
+    members = view.get('members') or []
+    assert len(members) == 2, f'expected two members, got {len(members)}'
+    scores = {m['name']: m.get('gs') for m in members}
+    print('   ', scores, flush=True)
+
+    failures = 0
+    member_gs = scores.get(member_account['char'])
+    leader_gs = scores.get(leader_account['char'])
+
+    if type(member_gs) is not int:
+        print(f'  FAIL  裝備了武器的成員 gs 不是整數: {member_gs!r}')
+        failures += 1
+    elif member_gs <= 0:
+        # A real weapon is worth something for a swordsman, so the
+        # Gearscore cannot be zero.  Before the fix this was always 0.
+        print(f'  FAIL  裝備了武器的成員 Gearscore 仍是 0: {member_gs}')
+        failures += 1
+
+    if type(leader_gs) is not int:
+        print(f'  FAIL  沒有裝備的成員 gs 不是整數: {leader_gs!r}')
+        failures += 1
+    elif leader_gs != 0:
+        print(f'  FAIL  沒有裝備的成員 Gearscore 應該是 0: {leader_gs}')
+        failures += 1
+
+    print('=== 4. 換裝後要重新計算 ===', flush=True)
+    # The Gearscore follows the gear: a member that changes its weapon
+    # gets a new score.
+    if len(gear) < 2:
+        print('  SKIP  只掉了一件裝備，無法驗證換裝')
+    else:
+        spare = next((item for item in gear if item['uid'] != weapon['uid']), None)
+        equip(member_account, member_account['cid'], spare['uid'], 'b')
+        time.sleep(0.5)
+        characters = json.loads(
+            http('save', token=member_account['token'], method='GET')['doc']['characters.v1'])
+        member.send({'t': 'profile', 'p': characters[0]})
+        time.sleep(1.2)
+        after = party_view([member, leader])
+        assert after, 'the server never published the party view again'
+        scores = {m['name']: m.get('gs') for m in (after.get('members') or [])}
+        print('   ', scores, flush=True)
+        if scores.get(member_account['char']) == member_gs:
+            print('  FAIL  換裝後 Gearscore 沒有變')
+            failures += 1
+
+    leader.close()
+    member.close()
+    print(f'\n=== 結果：{failures} 失敗 ===', flush=True)
+    return 1 if failures else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

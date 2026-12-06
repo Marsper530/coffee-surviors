@@ -195,6 +195,11 @@ class Lobby:
         members = []
         for mp in party.members.values():
             player = self.players.get(mp['pid'])
+            # The Gearscore is read from the live player when it is
+            # connected, so a member that changes its gear is not stuck
+            # with the score it had when it joined.  The member record
+            # keeps the last known value for a member that is offline.
+            gs = player.gs if player is not None else mp.get('gs', 0)
             members.append({
                 'mid': mp['mid'],
                 'id': mp['pid'],
@@ -204,7 +209,7 @@ class Lobby:
                 'promotion': mp.get('promotion'),
                 'level': mp.get('level', 1),
                 'jobLevel': mp.get('jobLevel', 0),
-                'gs': mp.get('gs', 0),
+                'gs': gs,
                 'online': player is not None or mp['pid'] in party.in_run,
                 'channel': player.channel if player else 0,
                 'inRun': mp['pid'] in party.in_run,

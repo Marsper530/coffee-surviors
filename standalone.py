@@ -191,6 +191,44 @@ def account_secret(account):
     salt=stored.split(':')[0] if isinstance(stored,str) else ''
     return salt or 'anonymous'
 
+def gear_score(doc,character_id):
+    """The Gearscore of a character, from the original rule.
+
+    The client never stores a Gearscore: it computes it from the
+    equipped gear and the carried pet every time it draws the panel
+    (`hl(char)` in the 12-01 build, `ul(char)` in 11-30).  The server
+    used to read `char.gs`, a field the save format does not have, so
+    every party panel showed `GS 0`.
+
+    The number is asked of the engine because only the engine knows what
+    a piece of gear is worth for a given job, and the stage unlock check
+    compares a member's Gearscore against the stage's `gsMin`, so the
+    server has to use the very same number the client shows.
+    """
+    try:
+        reply=native(doc,{'op':'gearScore','char':character_id})
+    except Reject:
+        return 0
+    value=reply.get('gs')
+    return value if type(value) is int and value>=0 else 0
+
+def player_gear_score(uid):
+    """The Gearscore of an account's first character.
+
+    The account may own several characters, but the plaza and the party
+    panel show the one the player is on, which is the first character of
+    the save.
+    """
+    with connect() as con:
+        row=con.execute('SELECT doc FROM localro.accounts WHERE id=%s',(uid,)).fetchone()
+    doc=row['doc'] if row else {}
+    try:
+        chars=json.loads(doc.get('characters.v1','[]'))
+    except ValueError:
+        chars=[]
+    if not chars:return 0
+    return gear_score(doc,chars[0].get('id'))
+
 def account_kills(con,aid):
     """The account's lifetime kill counters, per monster.
 
@@ -503,7 +541,11 @@ def dispatch(method,action,b,token):
             old=con.execute('SELECT digest,reply FROM localro.writes WHERE account=%s AND wid=%s',(aid,wid)).fetchone()
             if old:
                 if old['digest']!=digest: raise Reject('intent',409)
-                return client_reply(old['reply'])
+                # The replay hands back the stored reply, but the trade
+                # projection is recomputed: the client keeps its tradable
+                # list from every reply, so a stored projection that is
+                # stale would wipe the list the client already has.
+                return with_trade(con,aid,client_reply(old['reply']))
             if b.get('rev')!=a['rev']:
                 base=b.get('rev')
                 print(f'save_conflict code=revision wid={wid} base={base if type(base) is int else "invalid"} current={a["rev"]}',flush=True)
@@ -631,7 +673,12 @@ def dispatch(method,action,b,token):
                 old=con.execute('SELECT digest,reply FROM localro.writes WHERE account=%s AND wid=%s',(aid,wid)).fetchone()
                 if old:
                     if old['digest']!=digest:raise Reject('intent',409)
-                    return client_reply(old['reply'])
+                    # The replay hands back the stored reply, but the
+                    # trade projection is recomputed: the client keeps its
+                    # tradable list from every reply, so a stored
+                    # projection that is stale would wipe the list the
+                    # client already has.
+                    return with_trade(con,aid,client_reply(old['reply']))
             result=native(a['doc'],b)
             doc=write_account(con,aid,a['doc'],result.pop('doc'))
             a=con.execute('SELECT * FROM localro.accounts WHERE id=%s',(aid,)).fetchone()
@@ -767,7 +814,10 @@ async def socket(request):
                                     'gender':look.get('gender'),
                                     'level':ch.get('level') or 1,
                                     'jobLevel':ch.get('jobLevel') or 0,
-                                    'gs':ch.get('gs') or 0}
+                                    # The Gearscore is computed, not stored: the
+                                    # save format has no `gs` field, so the
+                                    # server asks the original rule for it.
+                                    'gs':gear_score(doc,ch.get('id'))}
                         return {'name':None,'look':{},'job':None,'equip':{},
                                 'promotion':None,'gender':None,'level':1,'jobLevel':0,'gs':0}
                     prof=await asyncio.to_thread(profile)
@@ -847,7 +897,17 @@ async def socket(request):
                             # left the player invisible (no avatar, no name
                             # label) both in the plaza and in a run.
                             player.profile=prof
+                            # The client sends its sheet whenever its gear
+                            # changes, so this is the moment to refresh the
+                            # Gearscore the party panel shows.
+                            player.gs=await asyncio.to_thread(player_gear_score,uid)
                             await lobby_mod.broadcast(lobby,player.channel,{'t':'profile','id':uid,'p':prof,'name':player.name},exclude=uid)
+                            # A member that changes its gear changes the
+                            # score the party panel shows for it, so the
+                            # party state is published again.
+                            party=lobby.party_of(uid)
+                            if party is not None:
+                                await lobby_mod.broadcast_party(lobby,party)
                     elif kind=='partyInvite':
                         target=lobby.find_player(int(data.get('id') or 0))
                         if target is None:
