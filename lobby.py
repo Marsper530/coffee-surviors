@@ -63,7 +63,15 @@ import time
 
 CHANNEL_CAPACITY = 25
 CHANNEL_COUNT = 32
-PARTY_MAX = 10          # client constant Dk in the official build
+# The official client caps a party at three.  `Dk` in
+# client/build/main-B5fPZH1M.js is that cap: it is the import alias `h6`,
+# which `soul_linker-JI7_ZzFw.js` exports as `BY`, and `BY = 3` sits in the
+# same constant block as the loot-card prices (`FY=3, BY=3, jY=5, IY=5`).
+# The client uses it twice: the party panel shows `${members.length}/${Dk}`
+# and `canInvite` is `members.length < Dk`, so the UI never offers a fourth
+# member.  The client's own party scale table `x$` also has exactly three
+# entries (1, 2 and 2.75 players) and stops there.
+PARTY_MAX = 3
 
 # The official client tears the plaza connection down *before* it opens the
 # cooperative run connection (the run session replaces the plaza session).
