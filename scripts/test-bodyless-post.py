@@ -1,0 +1,74 @@
+"""A POST that carries no body must not be answered with 400.
+
+The client logs out with a bodyless POST.  The server used to read the
+body as JSON, so an empty body raised and the logout was answered with
+400.  The client ignored the error and went on, so the session stayed
+alive and the token kept working.
+"""
+import json
+import os
+import secrets
+import sys
+import unittest
+import urllib.error
+import urllib.request
+
+BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8799'
+
+
+def call(action, body=None, token=None, method='POST', raw=None):
+    url = BASE + '/api/' + action
+    data = None
+    headers = {}
+    if raw is not None:
+        data = raw
+    elif body is not None:
+        data = json.dumps(body).encode()
+        headers['content-type'] = 'application/json'
+    if token:
+        headers['x-session'] = token
+    request = urllib.request.Request(url, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(request) as response:
+            return response.status, json.loads(response.read() or b'{}')
+    except urllib.error.HTTPError as error:
+        return error.code, json.loads(error.read() or b'{}')
+
+
+class BodylessPost(unittest.TestCase):
+    def test_01_logout_without_a_body_ends_the_session(self):
+        name = ('bl' + secrets.token_hex(4))[:16]
+        status, account = call('register', {
+            'name': name, 'password': 'LocalQA123!',
+            'doc': {'characters.v1': json.dumps([]), 'account.v1': json.dumps({})},
+        })
+        self.assertEqual(status, 200)
+        token = account['token']
+
+        # The session works before the logout.
+        status, _ = call('save', method='GET', token=token)
+        self.assertEqual(status, 200)
+
+        # The client logs out with no body at all.
+        status, body = call('logout', token=token, raw=b'')
+        self.assertEqual(status, 200, f'logout without a body was refused: {body}')
+
+        # And the token does not work any more.
+        status, body = call('save', method='GET', token=token)
+        self.assertEqual(status, 401, f'the session survived the logout: {body}')
+
+    def test_02_a_body_is_still_read(self):
+        name = ('bl' + secrets.token_hex(4))[:16]
+        status, account = call('register', {
+            'name': name, 'password': 'LocalQA123!',
+            'doc': {'characters.v1': json.dumps([]), 'account.v1': json.dumps({})},
+        })
+        self.assertEqual(status, 200)
+        # A body that is not JSON is still a malformed request.
+        status, _ = call('save', token=account['token'], raw=b'not json',
+                         method='PUT')
+        self.assertIn(status, (400, 405))
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

@@ -764,7 +764,15 @@ async def api(request):
             while q and q[0]<now-60:q.popleft()
             if len(q)>=24:raise Reject('rate',429)
             q.append(now)
-        b=dict(request.query) if request.method=='GET' else await request.json()
+        # A POST that carries no body is a request with no fields, not a
+        # malformed one: the client sends the logout that way.  Reading
+        # the body as JSON made the server answer 400 and leave the
+        # session alive, so logging out looked like it worked and the
+        # token kept working.
+        if request.method=='GET': b=dict(request.query)
+        else:
+            raw=await request.text()
+            b=json.loads(raw) if raw.strip() else {}
         if not isinstance(b,dict):raise Reject('bad')
         bounded(b)
         value=await asyncio.to_thread(dispatch,request.method,action,b,request.headers.get('x-session',''))
