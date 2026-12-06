@@ -12,6 +12,12 @@
 // would accept for each stage, and also checks that a summon target the
 // original monster table does not know is still refused.
 //
+// Every summon in the build comes from a monster, never from a job
+// skill: the assassin has no summon skill at all.  A summon target that
+// happens to also be a pet is still a monster the stage has to allow,
+// because the pet name and the monster name are the same id.  The test
+// keeps the two apart so a pet is never described as a job summon.
+//
 // Usage:  node scripts/test-summon-pool.mjs
 import './native-host.mjs';
 import assert from 'node:assert/strict';
@@ -22,7 +28,7 @@ import {pathToFileURL} from 'node:url';
 // the pieces this test needs to look at.
 writeFileSync('var/summon-test-engine.mjs', readFileSync('native-engine.mjs', 'utf8')
   .replaceAll('"./client/build/', '"../client/build/')
-  + '\nexport const summonQA={pt,Xe,Ec,QF,S1,Dh,pool:nativeRunMonsterPool};\n');
+  + '\nexport const summonQA={pt,Xe,Ec,QF,S1,Dh,Fo,z5,pool:nativeRunMonsterPool};\n');
 
 const {summonQA:q} = await import(pathToFileURL(process.cwd() + '/var/summon-test-engine.mjs'));
 
@@ -53,6 +59,14 @@ for(const [mob, targets] of summons) {
     assert.ok(monsters.includes(target),
       `${mob} summons ${target}, which the original monster table does not know`);
   }
+}
+
+// Every summon belongs to a monster.  A job skill has no summon of its
+// own, so a summon that is not owned by a monster would mean a job
+// summon had crept into the registry.
+for(const mob of summons.keys()) {
+  assert.ok(monsters.includes(mob),
+    `${mob} summons, but it is not a monster`);
 }
 
 // Every stage has to cover the summons of the monsters it can produce.
@@ -95,5 +109,43 @@ for(const stage of stages) {
 // pool has to be built from the build, not from what a client reports.
 assert.ok(!monsters.includes('not_a_monster'), 'the monster table grew an unknown entry');
 
+// The pets and the monsters share one id space.  A summon target that is
+// also a pet stays a monster for the pool, but it must not be reported
+// as a pet-only thing: the stage still has to be able to produce it.
+const pets = new Map(q.Fo.map(pet => [pet.id, pet]));
+const alsoPet = [];
+for(const [mob, targets] of summons) {
+  for(const target of targets) {
+    if(!pets.has(target)) continue;
+    alsoPet.push({mob, target, acc: pets.get(target).acc ?? null, equippable: q.z5.has(target)});
+  }
+}
+for(const {mob, target, equippable} of alsoPet) {
+  assert.ok(monsters.includes(target),
+    `${mob} summons ${target}, which is a pet and not a monster`);
+  // A pet that can carry an accessory is a general pet anyone may
+  // equip; the summon that produces it is a monster skill all the same.
+  if(equippable) {
+    assert.ok(pets.get(target).acc != null,
+      `${target} is equippable but carries no accessory`);
+  }
+}
+
+// The summon pool has to be able to produce the monsters the pets share
+// a name with, exactly like any other monster.
+for(const {mob, target} of alsoPet) {
+  for(const stage of Object.keys(q.pt)) {
+    const pool = new Set(q.pool(stage));
+    if(!pool.has(mob)) continue;
+    assert.ok(pool.has(target),
+      `${stage} cannot produce ${target}, which ${mob} summons`);
+  }
+}
+
 console.log(`PASS: ${checked} stages cover every summon of the ${monsters.length} monsters, ${summons.size} of which summon`);
+console.log(`  summon targets that share a name with a pet: ${alsoPet.length}` +
+  ` (equippable: ${alsoPet.filter(p => p.equippable).length})`);
+for(const {mob, target, equippable} of alsoPet) {
+  console.log(`    ${mob} -> ${target}${equippable ? ' (equipable pet)' : ''}`);
+}
 process.exit(0);
