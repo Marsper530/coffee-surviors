@@ -18,6 +18,7 @@ import tower
 import lobby as lobby_mod
 import coop as coop_mod
 import trade as trade_mod
+import pets as pets_mod
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
@@ -171,17 +172,114 @@ def with_trade(con, aid, value):
 def save_reply(con,account):
     return with_trade(con,account['id'],client_reply({k:account[k] for k in ('id','name','rev','doc','recovery')}))|{'pending':[]}
 
-def validate_projection(old_doc,new_doc,story_items=(),drop=None,wipe=False):
+def character_pet(doc,character_id):
+    """The pet a character takes along, if any."""
+    for character in json.loads(doc.get('characters.v1','[]')):
+        if character.get('id')==character_id and isinstance(character.get('pet'),str):
+            return character['pet']
+    return None
+
+def account_secret(account):
+    """A secret that only the server knows, per account.
+
+    The egg roll is derived from the run, so a client could work out
+    which runs drop an egg and pick the lucky ones.  The account's own
+    salt is mixed into the roll, so the client cannot: it would need
+    the salt, which never leaves the server.
+    """
+    stored=account['password_hash'] if isinstance(account,dict) else ''
+    salt=stored.split(':')[0] if isinstance(stored,str) else ''
+    return salt or 'anonymous'
+
+def account_kills(con,aid):
+    """The account's lifetime kill counters, per monster.
+
+    The client keeps them in `achievements.v1` and uses them for the pet
+    evolution ("defeat this monster N times").  The server counts them
+    from the runs it settles, so an evolution cannot be forged with a
+    doctored save.
+    """
+    row=con.execute('SELECT value FROM localro.services WHERE account=%s AND key=%s',(aid,'pet-kills')).fetchone()
+    return dict(row['value']) if row and isinstance(row['value'],dict) else {}
+
+def count_kills(con,aid,kills):
+    """Add the kills of a settled run to the account's counters."""
+    counts=account_kills(con,aid)
+    changed=False
+    for monster,count in (kills or {}).items():
+        if type(count) is not int or count<=0:continue
+        counts[monster]=counts.get(monster,0)+count
+        changed=True
+    if changed:
+        con.execute('INSERT INTO localro.services VALUES(%s,%s,%s) ON CONFLICT(account,key) DO UPDATE SET value=EXCLUDED.value',(aid,'pet-kills',Jsonb(counts)))
+    return counts
+
+def settle_pets(doc,run,body,eggs):
+    """Apply the pet eggs of a finished run to the account document.
+
+    The server owns the collection: the eggs hatch into pets, the pet a
+    character carries along grows more intimate and the whole map is
+    written back to `pets.v1`.  The client's copy is a mirror.
+    """
+    pets=pets_mod.read_pets(doc.get('pets.v1'))
+    now_ms=int(time.time()*1000)
+    granted=pets_mod.grant_eggs(pets,RULES,eggs,now_ms)
+    pet=character_pet(doc,run.get('character_id') if run else None)
+    if pet:
+        pets_mod.grow_intimacy(pets,pet,body.get('secs') or 0)
+    doc=dict(doc)
+    if pets or 'pets.v1' in doc:
+        doc['pets.v1']=pets_mod.write_pets(pets)
+    return doc,granted
+
+def run_eggs_for(run,body,pets,players=1,secret=''):
+    """The eggs a run awards, with the account's own pets excluded.
+
+    The client rolls the egg once per kill with the difficulty factor
+    over the party scale, so the server does exactly the same here: the
+    client never rolls an egg itself while the server owns the drops.
+
+    The roll is derived from the run id and the account's own salt, so
+    the same run always gives the same answer and the settlement can be
+    replayed, but a client cannot pick its lucky runs.
+    """
+    owned=set(pets)
+    scale=pets_mod.party_scale(players)
+    return pets_mod.run_eggs(RULES,run['stage'],body.get('kills') or {},owned,
+                              run['request'] or {},scale,seed=run['id'],secret=secret)
+
+def validate_projection(old_doc,new_doc,story_items=(),drop=None,wipe=False,kills=None):
+    """Check a client's save against the server's own state.
+
+    Returns the pet collection the server accepts and whether the
+    server had to correct the client's document.  The correction travels
+    back with the reply, because the client applies the pet bonuses from
+    its own copy: a save that is merely accepted would leave a forged
+    pet in play.
+    """
     old=json.loads(old_doc.get('account.v1','{}'));new=json.loads(new_doc.get('account.v1','{}'))
     if drop is None:drop=[]
     if not isinstance(drop,list) or len(drop)>100 or any(not isinstance(uid,str) or len(uid)>80 for uid in drop):raise Reject('bad')
     if type(wipe) is not bool:raise Reject('bad')
     old_chars={c['id']:c for c in json.loads(old_doc.get('characters.v1','[]'))}
-    chars={c['id']:c for c in json.loads(new_doc.get('characters.v1','[]'))}
+    char_list=json.loads(new_doc.get('characters.v1','[]'))
+    chars={c['id']:c for c in char_list}
     deleted=set(old_chars)-set(chars)
     if wipe:
-        if chars or new.get('inventory') or new.get('cards') or json.loads(new_doc.get('pets.v1','{}')).get('pets'):raise Reject('authority',403)
+        if chars or new.get('inventory') or new.get('cards') or pets_mod.read_pets(new_doc.get('pets.v1')):raise Reject('authority',403)
         old={}
+    # The pets belong to the server.  A client may propose one thing
+    # only: a legal evolution, which the server checks against its own
+    # intimacy and its own kill counters.  The intimacy and the accessory
+    # stay the server's, so neither can be forged with a doctored save.
+    # A proposal that is not allowed is ignored rather than refused: the
+    # client applies the pet bonuses from its own copy, so a refused save
+    # would leave the forgery in play.  The corrected collection goes
+    # back with the reply instead.
+    old_pets=pets_mod.read_pets(old_doc.get('pets.v1'))
+    new_pets=pets_mod.read_pets(new_doc.get('pets.v1'))
+    accepted_pets=pets_mod.merge_pets(RULES,old_pets,new_pets,kills,wipe,
+                                      now_ms=int(time.time()*1000))
     for field,default in [('kafra',0),('materials',{}),('jewels',{}),('dust',0),('unlocks',[])]:
         if old.get(field,default)!=new.get(field,default):raise Reject('authority',403)
     before={x['uid']:x for x in old.get('inventory',[])}
@@ -220,6 +318,42 @@ def validate_projection(old_doc,new_doc,story_items=(),drop=None,wipe=False):
     # return socketed cards through the original K5/Ku builder.
     retained=old|{'inventory':[item for item in old.get('inventory',[]) if item['uid'] not in removed or item.get('owner') not in deleted or item['uid'] in drop]}
     if total_cards(retained)!=total_cards(new):raise Reject('authority',403)
+    # The server's own pet collection replaces the client's copy, so the
+    # client cannot forge an intimacy or an accessory.  The key itself is
+    # the client's business: the client keeps it after a run and drops it
+    # on a wipe, so the server only rewrites the collection when the two
+    # really differ.
+    corrected=False
+    if wipe:
+        # A wipe clears the whole account, pets included.
+        if 'pets.v1' in new_doc:
+            new_doc.pop('pets.v1')
+            corrected=True
+    else:
+        server_pets=pets_mod.write_pets(accepted_pets)
+        client_pets=pets_mod.read_pets(new_doc.get('pets.v1'))
+        if client_pets!=accepted_pets or new_doc.get('pets.v1') is None and accepted_pets:
+            new_doc['pets.v1']=server_pets
+            corrected=True
+    # A character may only carry a pet the account actually owns.  The
+    # field is dropped rather than the save refused, for the same reason
+    # the collection is ignored instead of refused: the client applies
+    # the pet bonuses from its own copy, so a refused save would leave
+    # the forgery in play.
+    pet_removed=False
+    for character in char_list:
+        pet=character.get('pet')
+        if pet is not None and pet not in accepted_pets:
+            character.pop('pet',None)
+            pet_removed=True
+    if pet_removed:
+        # Only the characters that actually carried a forged pet are
+        # rewritten: the rest of the document is the client's own bytes,
+        # and the client compares them to decide whether it has to save
+        # again.
+        new_doc['characters.v1']=json.dumps(char_list,separators=(',',':'),ensure_ascii=False)
+        corrected=True
+    return accepted_pets,corrected
 
 def authenticate(con,token):
     digest=hashlib.sha256(token.encode()).hexdigest()
@@ -293,7 +427,15 @@ def group_loot(con,account,op,body,aid):
         validate_run(r,body)
         result=native(account['doc'],dict(body,op='groupLoot'),r|{'cap':run_cap(r['stage'],r['request'])})
         drops=result.get('drops') or []
-        session.contribute(aid,account['name'],drops)
+        # The pet eggs are decided by the server and enter the shared
+        # pool like any other drop, so the members arbitrate them with
+        # the Need/Greed buttons.  A pet the account already owns never
+        # drops, so only the owner's own eggs are offered.
+        pets=pets_mod.read_pets(account['doc'].get('pets.v1'))
+        eggs=run_eggs_for(r,body,pets,players=session.party_size(),secret=account_secret(account))
+        for egg in eggs:drops.append({'kind':'egg','ref':egg,'quality':0})
+        session.contribute(aid,account['name'],drops,
+                           report={'character_id':r['character_id'],'secs':body.get('secs') or 0})
         return {'view':session.view(aid)}
     if not isinstance(gk,str) or not gk:raise Reject('group',403)
     session=coops.group(gk)
@@ -308,10 +450,24 @@ def group_loot(con,account,op,body,aid):
     # gclaim
     if aid in session.claimed:raise Reject('intent',409)
     awarded=session.award(aid)
+    # The pet eggs are not gear: they are granted into the account's pet
+    # collection, not into its inventory.
+    eggs=[drop['ref'] for drop in awarded if drop.get('kind')=='egg']
+    awarded=[drop for drop in awarded if drop.get('kind')!='egg']
     # A member that won nothing still gets a successful, empty grant: the
     # client renders "you got nothing this time" and must not see an error.
     result=native(account['doc'],{'op':'groupClaim','drops':awarded})
-    doc=write_account(con,aid,account['doc'],result['doc'])
+    # The eggs are part of the same write as the gear, so the account's
+    # revision moves exactly once.
+    doc=merged_doc(account['doc'],result['doc'])
+    if eggs:
+        # The eggs hatch into the account's pet collection, and the pet
+        # the member carried along grows more intimate with the run.
+        report=session.report(aid) or {}
+        doc,granted=settle_pets(doc,{'character_id':report.get('character_id')},
+                                {'secs':report.get('secs') or 0},eggs)
+        result['granted']['eggs']=granted
+    doc=write_account(con,aid,account['doc'],doc)
     account=con.execute('SELECT * FROM localro.accounts WHERE id=%s',(aid,)).fetchone()
     session.claimed.add(aid)
     return save_reply(con,account)|{'granted':result['granted'],'view':session.view(aid)}
@@ -381,7 +537,7 @@ def dispatch(method,action,b,token):
                                 (aid,'story-claim:'+proof['id'],Jsonb(doc)))
                 doc=validation['doc'];story_items=validation['items']
                 if story_items:con.execute('INSERT INTO localro.services VALUES(%s,%s,%s)',(aid,claim_key,Jsonb({'run':proof['id'],'uids':[item['uid'] for item in story_items]})))
-            validate_projection(a['doc'],doc,story_items,drop=b.get('drop',[]),wipe=b.get('wipe',False))
+            accepted_pets,corrected=validate_projection(a['doc'],doc,story_items,drop=b.get('drop',[]),wipe=b.get('wipe',False),kills=account_kills(con,aid))
             if b.get('wipe'):
                 con.execute('INSERT INTO localro.migrations(account,version,before_doc) VALUES(%s,%s,%s)',(aid,'wipe:'+wid,Jsonb(a['doc'])))
             native(a['doc'],{'op':'secondJobsValidate','next':doc,'castle':bool(proof and proof['stage']=='prt_castle'),'growth':bool(proof),'storyItems':story_items})
@@ -396,6 +552,13 @@ def dispatch(method,action,b,token):
                 con.execute('UPDATE localro.runs SET result=coalesce(result,%s) WHERE id=%s',(Jsonb({'settled':True}),run['id']))
             row=con.execute('UPDATE localro.accounts SET doc=%s,rev=rev+1 WHERE id=%s RETURNING *',(Jsonb(doc),aid)).fetchone()
             reply=with_trade(con,aid,client_reply({'rev':row['rev']}))
+            # The client keeps its own copy of the pet collection and
+            # applies the pet bonuses from it, so a forged pet survives
+            # a save that is merely accepted.  The authoritative
+            # document goes back with the reply: the client replaces
+            # its copy with it, and the forgery is off the screen.
+            if corrected:
+                reply['doc']=row['doc']
             if proof and RULES['stages'][proof['stage']].get('story'):reply['storyItems']=story_items
             con.execute('INSERT INTO localro.writes VALUES(%s,%s,%s,%s)',(aid,wid,digest,Jsonb(reply)))
             return reply
@@ -444,7 +607,18 @@ def dispatch(method,action,b,token):
                     return save_reply(con,a)|{'granted':r['result']['granted'],'again':True}
                 validate_run(r,b)
                 result=native(a['doc'],b,r|{'cap':run_cap(r['stage'],r['request'])})
-                doc=write_account(con,aid,a['doc'],result['doc'])
+                # The server owns the pet eggs: the client does not drop
+                # them while the server owns the drops, so the server
+                # decides them here and writes the pets into the account.
+                # The eggs are part of the same write as the gear and the
+                # cards, so the account's revision moves exactly once.
+                doc=merged_doc(a['doc'],result['doc'])
+                pets=pets_mod.read_pets(doc.get('pets.v1'))
+                eggs=run_eggs_for(r,b,pets,secret=account_secret(a))
+                doc,granted=settle_pets(doc,r,b,eggs)
+                result['granted']['eggs']=granted
+                doc=write_account(con,aid,a['doc'],doc)
+                count_kills(con,aid,b.get('kills') or {})
                 a=con.execute('SELECT * FROM localro.accounts WHERE id=%s',(aid,)).fetchone()
                 receipt={'granted':result['granted'],'intent':intent}
                 con.execute('UPDATE localro.runs SET result=%s WHERE id=%s',(Jsonb(receipt),r['id']))
@@ -549,7 +723,12 @@ async def api(request):
         value=await asyncio.to_thread(dispatch,request.method,action,b,request.headers.get('x-session',''))
         return web.json_response(value,headers={'Cache-Control':'no-store'})
     except Reject as e:return web.json_response(e.body,status=e.status)
-    except (ValueError,TypeError,KeyError,OverflowError):return web.json_response({'error':'bad'},status=400)
+    except (ValueError,TypeError,KeyError,OverflowError) as e:
+        # A malformed request and a bug in the server look the same from
+        # the outside, so the kind of failure is written down: without it
+        # a server-side mistake is indistinguishable from a bad request.
+        print(f'api_rejected code=bad action={request.match_info.get("action")} type={type(e).__name__} detail={e!r}',flush=True)
+        return web.json_response({'error':'bad'},status=400)
     except Exception as e:
         print(f'api_error stage={request.match_info.get("action")} type={type(e).__name__}',flush=True)
         return web.json_response({'error':'server'},status=500)

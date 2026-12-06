@@ -363,6 +363,7 @@ class GroupLoot:
             self.members[account] = {
                 'idx': index, 'account': account, 'name': name,
                 'done': False, 'gone': False, 'picks': {}, 'awarded': [],
+                'report': None,
             }
         self.drops = []           # [{kind, ref, quality, item?}]
         self.results = {}         # drop index -> {win, r}
@@ -374,8 +375,21 @@ class GroupLoot:
 
     # -- contributions ------------------------------------------------
 
-    def contribute(self, account, name, drops):
-        """Add one member's share of the pool."""
+    def party_size(self):
+        """How many members share the pool.
+
+        The client divides the normal monster drops by the party size, so
+        every member gets the same total of eggs as when playing solo.
+        """
+        return max(1,len(self.members))
+
+    def contribute(self, account, name, drops, report=None):
+        """Add one member's share of the pool.
+
+        `report` carries what the member's run looked like (the
+        character it played and how long it lasted).  The server needs
+        it to grow the intimacy of the pet the member carried along.
+        """
         member = self.members.get(account)
         if member is None:
             # A member that was not in the roster when the trip started
@@ -390,6 +404,8 @@ class GroupLoot:
         late = member['gone']
         member['done'] = True
         member['gone'] = False
+        if report:
+            member['report'] = report
         for drop in drops:
             if len(self.drops) >= GROUP_DROP_LIMIT:
                 break
@@ -618,7 +634,10 @@ class GroupLoot:
             # The client enables the Need button per drop with `drop.need`,
             # and it only colours a drop when `drop.kind === "gear"`.
             'drops': [{'kind': d['kind'], 'ref': d['ref'], 'quality': d['quality'],
-                       'need': d['kind'] == 'gear'}
+                       # The client shows the Need button for the gear and
+                       # for the pet eggs ("anyone can Need cards and
+                       # eggs"), but a card stays a Greed-or-nothing drop.
+                       'need': d['kind'] in ('gear','egg')}
                       for d in self.drops],
             'left': left,
             'needsLeft': max(0, needs_left),
@@ -635,6 +654,11 @@ class GroupLoot:
             if index < len(self.drops):
                 awarded.append(self.drops[index])
         return awarded
+
+    def report(self, account):
+        """What this member's run looked like, if it reported one."""
+        member = self.members.get(account)
+        return member.get('report') if member else None
 
 
 def _roll(pool):

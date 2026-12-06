@@ -1,0 +1,35 @@
+name: coffee-pets-qa
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: coffee
+      POSTGRES_PASSWORD: petsQaLocalPass
+      POSTGRES_DB: coffee
+    volumes:
+      - pets-qa-data:/var/lib/postgresql
+    # The host runs the pet suites against this database directly, so
+    # it needs the salt of an account and the id of its run to work out
+    # the exact kill at which the server's roll drops an egg.  It is a
+    # disposable database of a one-off stack: it is bound to the
+    # loopback and it is thrown away with `down -v` when the suite ends.
+    ports:
+      - "127.0.0.1:15432:5432"
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -h 127.0.0.1 -U coffee -d coffee"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  web:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://coffee:petsQaLocalPass@db:5432/coffee
+    ports:
+      - "127.0.0.1:18799:8786"
+    volumes:
+      - ./client:/app/client:ro
+volumes:
+  pets-qa-data:

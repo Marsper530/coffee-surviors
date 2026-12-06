@@ -317,9 +317,14 @@ def main():
     check("每個 gear 掉落都有 need 旗標",
           all(d.get("need") is True for d in gear_drops),
           json.dumps(gear_drops)[:300])
-    check("非 gear 掉落的 need 為 falsy（卡片不會出現 Need 按鈕）",
-          all(not d.get("need") for d in drops if d.get("kind") != "gear"),
-          json.dumps(drops)[:300])
+    # 寵物蛋也可以 Need：任何人都能叫一件寵物蛋，只有卡片是
+    # Greed-or-nothing（卡片是綁定的，誰搶到就是誰的）。
+    check("寵物蛋的 need 旗標為 True",
+          all(d.get("need") is True for d in drops if d.get("kind") == "egg"),
+          json.dumps([d for d in drops if d.get("kind") == "egg"])[:300])
+    check("卡片的 need 旗標為 falsy（卡片不會出現 Need 按鈕）",
+          all(not d.get("need") for d in drops if d.get("kind") == "card"),
+          json.dumps([d for d in drops if d.get("kind") == "card"])[:300])
 
     print()
     print("=== 7. 第一個人選完，不得立刻仲裁 ===", flush=True)
