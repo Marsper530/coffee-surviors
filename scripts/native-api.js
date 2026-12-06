@@ -2,9 +2,20 @@
 export function nativeRunMonsterPool(stageId) {
   const stage=St[stageId];if(!stage)throw new Error('bad');
   const pool=new Set([...stage.waves.flatMap(w=>w.pool),...stage.bosses.map(b=>b.id)]);
+  // The rare boss of a stage is in neither the waves nor the boss list:
+  // the client adds it to the script of the run when the incense makes it
+  // appear, it is fought like any other boss and its kill is reported like
+  // any other monster.  The server has to know it, or the settlement of
+  // that run is refused for naming a monster the stage cannot produce.
+  if(stage.rare?.id)pool.add(stage.rare.id);
   // Summon targets are registered by the original skill constructors (Kt/Lg).
   // Iterate the closure so summons that summon other monsters are also covered.
-  for(const mob of pool)for(const action of [...Sc[mob]??[],...WF[mob]??[],...w1[mob]??[]]) {
+  for(const mob of pool) {
+    // An egg hatches into another monster, and that name is only written
+    // in the monster table of the build.
+    const hatch=Xe[mob]?.hatch?.id;
+    if(hatch)pool.add(hatch);
+    for(const action of [...Sc[mob]??[],...WF[mob]??[],...w1[mob]??[]]) {
     const targets=_h.get(action.run);
     for(const target of Array.isArray(targets)?targets:targets?[targets]:[]) {
       if(!Xe[target])throw new Error('bad');
@@ -20,6 +31,7 @@ export function nativeRunMonsterPool(stageId) {
     for(const [,name] of body.matchAll(/\.(?:summon|spawnMinion)\(\s*"([a-z_0-9]+)"/g)) {
       if(!Xe[name])throw new Error('bad');
       pool.add(name);
+    }
     }
   }
   return pool;
@@ -368,30 +380,39 @@ export function nativeTransaction(doc, b, run=null) {
       if(!run)fail();const stage=St[run.stage],c=character(run.character_id);
       const kills=b.kills??{},counts=b.dr??{},granted={gear:[],cards:[],eggs:[]};
       const pool=nativeRunMonsterPool(run.stage);
-      for(const [mob,count] of Object.entries(kills))if(!pool.has(mob)||!Number.isSafeInteger(count)||count<0)fail();
+      // Every refusal names the field that caused it, so a run the server
+      // turned down can be traced instead of guessed at.  The player still
+      // only ever sees "bad": the reason is written to the server log.
+      for(const [mob,count] of Object.entries(kills)){
+        if(!pool.has(mob))fail('bad|loot.monster:'+mob);
+        if(!Number.isSafeInteger(count)||count<0)fail('bad|loot.kills:'+mob);
+      }
       let normal=0,cards=0;
       const cap=run.cap;
       for(const [mob,values] of Object.entries(counts)){
-        if(!Xe[mob]||!Array.isArray(values)||values.length!==2)fail();
+        if(!Xe[mob])fail('bad|loot.drops:'+mob);
+        if(!Array.isArray(values)||values.length!==2)fail('bad|loot.drops:'+mob);
         const n=integer(values[0],0,100),ncard=integer(values[1],0,100),k=integer(kills[mob]??0,0,100000);
-        if(n>k*Math.max(1,Xe[mob].lootRolls??1)||ncard>k)fail();
+        if(n>k*Math.max(1,Xe[mob].lootRolls??1))fail('bad|loot.rolls:'+mob);
+        if(ncard>k)fail('bad|loot.cards:'+mob);
         const boss=!!Xe[mob].boss;
-        if(boss){if(n>(cap.boss[Xe[mob].group??mob]??0))fail();}
+        if(boss){if(n>(cap.boss[Xe[mob].group??mob]??0))fail('bad|loot.bossCap:'+mob);}
         else normal+=n;
         cards+=ncard;
         const pool=(qi[mob]??[]).filter(x=>!Iu(x.id));
         for(let i=0;i<n;i++){
-          if(!pool.length)fail();
+          if(!pool.length)fail('bad|loot.gear:'+mob);
           const weights=pool.map(x=>sy(x.id,x.rate,boss));let roll=Math.random()*weights.reduce((p,v)=>p+v,0),index=0;
           while(index<weights.length-1&&(roll-=weights[index])>=0)index++;
           const id=pool[index].id,quality=PE(Xe[mob].boss==='mvp'?Or:Xe[mob].boss==='mini'?ay:0,!!run.request.easy,run.request.t3??0,false);
           const tier=xn(run.stage),gear={...Eh(id,tg(id,quality)),quality,affixes:wh(quality,tier,id,c.job),ilvl:Mh(run.stage),tier,isNew:true};
           a.inventory.push(gear);granted.gear.push(gear);
         }
-        const card=og[mob];if(ncard&&!card)fail();
+        const card=og[mob];if(ncard&&!card)fail('bad|loot.cardRule:'+mob);
         if(ncard){a.cards[card]=(a.cards[card]??0)+ncard;for(let i=0;i<ncard;i++)granted.cards.push(card);}
       }
-      if(normal>cap.mob||cards>cap.card)fail();
+      if(normal>cap.mob)fail('bad|loot.mobCap:'+normal+'>'+cap.mob);
+      if(cards>cap.card)fail('bad|loot.cardCap:'+cards+'>'+cap.card);
       if(stage.season){
         granted.balls=[];const groups=new Set;
         for(const [mob,n] of Object.entries(kills))if(n>0&&ZI[mob]!==undefined){
@@ -411,30 +432,39 @@ export function nativeTransaction(doc, b, run=null) {
       if(!run)fail();const stage=St[run.stage],c=character(run.character_id);
       const kills=b.kills??{},counts=b.dr??{},drops=[],balls=[];
       const pool=nativeRunMonsterPool(run.stage);
-      for(const [mob,count] of Object.entries(kills))if(!pool.has(mob)||!Number.isSafeInteger(count)||count<0)fail();
+      // Every refusal names the field that caused it, exactly like the
+      // solo settlement: a party run the server turned down is traced
+      // from the log instead of guessed at.
+      for(const [mob,count] of Object.entries(kills)){
+        if(!pool.has(mob))fail('bad|loot.monster:'+mob);
+        if(!Number.isSafeInteger(count)||count<0)fail('bad|loot.kills:'+mob);
+      }
       let normal=0,cards=0;
       const cap=run.cap;
       for(const [mob,values] of Object.entries(counts)){
-        if(!Xe[mob]||!Array.isArray(values)||values.length!==2)fail();
+        if(!Xe[mob])fail('bad|loot.drops:'+mob);
+        if(!Array.isArray(values)||values.length!==2)fail('bad|loot.drops:'+mob);
         const n=integer(values[0],0,100),ncard=integer(values[1],0,100),k=integer(kills[mob]??0,0,100000);
-        if(n>k*Math.max(1,Xe[mob].lootRolls??1)||ncard>k)fail();
+        if(n>k*Math.max(1,Xe[mob].lootRolls??1))fail('bad|loot.rolls:'+mob);
+        if(ncard>k)fail('bad|loot.cards:'+mob);
         const boss=!!Xe[mob].boss;
-        if(boss){if(n>(cap.boss[Xe[mob].group??mob]??0))fail();}
+        if(boss){if(n>(cap.boss[Xe[mob].group??mob]??0))fail('bad|loot.bossCap:'+mob);}
         else normal+=n;
         cards+=ncard;
         const pool=(qi[mob]??[]).filter(x=>!Iu(x.id));
         for(let i=0;i<n;i++){
-          if(!pool.length)fail();
+          if(!pool.length)fail('bad|loot.gear:'+mob);
           const weights=pool.map(x=>sy(x.id,x.rate,boss));let roll=Math.random()*weights.reduce((p,v)=>p+v,0),index=0;
           while(index<weights.length-1&&(roll-=weights[index])>=0)index++;
           const id=pool[index].id,quality=PE(Xe[mob].boss==='mvp'?Or:Xe[mob].boss==='mini'?ay:0,!!run.request.easy,run.request.t3??0,false);
           const tier=xn(run.stage),gear={...Eh(id,tg(id,quality)),quality,affixes:wh(quality,tier,id,c.job),ilvl:Mh(run.stage),tier,isNew:true};
           drops.push({kind:'gear',ref:id,quality,item:gear});
         }
-        const card=og[mob];if(ncard&&!card)fail();
+        const card=og[mob];if(ncard&&!card)fail('bad|loot.cardRule:'+mob);
         if(ncard){for(let i=0;i<ncard;i++)drops.push({kind:'card',ref:card,quality:0});}
       }
-      if(normal>cap.mob||cards>cap.card)fail();
+      if(normal>cap.mob)fail('bad|loot.mobCap:'+normal+'>'+cap.mob);
+      if(cards>cap.card)fail('bad|loot.cardCap:'+cards+'>'+cap.card);
       if(stage.season){
         // A party run never reaches the solo `loot` op, so the festival
         // balls are computed here and land on the member's account when

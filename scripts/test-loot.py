@@ -82,6 +82,19 @@ class LootContracts(unittest.TestCase):
         status,value=self.call('op',dict(op='loot',key=self.start('payon'),secs=0,kills={'argiope_spawn':1},dr={}),self.token)
         self.assertEqual(status,400,value)
 
+    def test_02c_the_rare_boss_of_a_stage(self):
+        # The rare boss of a stage is in neither the waves nor the boss
+        # list: the client adds it to the script of the run when the
+        # incense makes it appear, it is fought like any other boss and
+        # its kill is reported like any other monster.  A pool that does
+        # not know it refused the whole settlement with `bad`, so the
+        # player lost the loot of the run they had earned.
+        status,value=self.call('op',dict(op='loot',key=self.start('louyang'),secs=0,kills={'dark_snake_lord':1},dr={}),self.token)
+        self.assertEqual(status,200,value)
+        # The rare boss belongs to Louyang, so no other stage may claim it.
+        status,value=self.call('op',dict(op='loot',key=self.start('payon'),secs=0,kills={'dark_snake_lord':1},dr={}),self.token)
+        self.assertEqual(status,400,value)
+
     def test_03_rejections_do_not_grant_or_write(self):
         for kills,dr,seconds in [({'kraken_leg':1},{},0),({'unknown':1},{},0),({'chonchon':-1},{},0),({'poring':1},{'poring':[2,0]},0),({'poring':1},{},900)]:
             with self.subTest(kills=kills,seconds=seconds):

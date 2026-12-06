@@ -397,6 +397,24 @@ for asset in (OFFICIAL / 'build').iterdir():
     shutil.copy2(asset, client / 'build' / asset.name)
 main.write_text(source, 'utf8')
 
+# 17b. The party cap of the client.
+#      `soul_linker-JI7_ZzFw.js` exports the cap as `BY`, which sits in
+#      the same constant block as the loot-card prices
+#      (`FY=3, BY=3, jY=5, IY=5`).  The 12-01 build shipped three, so the
+#      party panel never offered a fourth slot.  The server here settles a
+#      party of four (`lobby.PARTY_MAX`), so the client has to be able to
+#      ask for a fourth member: the constant is raised with it, or the
+#      server refuses a party the client cannot even assemble.
+#      The client's own party scale table has four entries and clamps to
+#      the last one, so `pets.PARTY_SCALE` agrees with it.
+party_chunk = client / 'build/soul_linker-JI7_ZzFw.js'
+party_src = party_chunk.read_text('utf8')
+old_party = 'FY=3,BY=3,jY=5,IY=5'
+new_party = 'FY=3,BY=4,jY=5,IY=5'
+assert party_src.count(old_party) == 1, 'party cap anchor'
+party_chunk.write_text(party_src.replace(old_party, new_party), 'utf8')
+patched.append('party cap')
+
 (client / 'status.json').write_text('{"state":"ok"}', 'utf8')
 (client / 'sw.js').write_text(
     "self.addEventListener('install',()=>self.skipWaiting());"

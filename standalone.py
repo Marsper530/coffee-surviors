@@ -35,7 +35,13 @@ trades=trade_mod.Registry()
 def native(doc,body,run=None):
     result=subprocess.run(['node',str(ROOT/'scripts/native-ledger.mjs')],input=json.dumps({'doc':doc,'body':body,'run':run},default=str),capture_output=True,text=True,encoding='utf8',timeout=20)
     if result.returncode:
-        code=result.stderr if result.stderr in ('bad','missing','unsupported') else 'native'
+        # The engine refuses a settlement for a reason that the player only
+        # ever sees as "bad".  The reason is written down here, so a refused
+        # run can be traced to the field that caused it instead of guessing.
+        detail=(result.stderr or '').strip()
+        code,_,reason=detail.partition('|')
+        if code not in ('bad','missing','unsupported'):code='native'
+        print(f'native_rejected code={code} reason={reason or "-"} op={body.get("op")}',flush=True)
         if body.get('op') in ('storyOffers','storyValidate'):
             stage=body.get('stage');stage=stage if isinstance(stage,str) and stage in RULES['stages'] else 'invalid'
             print(f'story_rejected version=1 phase={body["op"]} stage={stage} code={code}',flush=True)
@@ -743,7 +749,16 @@ def run_cap(stage,request):
     definition=RULES['stages'][stage]
     mult=request.get('mult',1)
     if type(mult) not in (int,float) or not math.isfinite(mult) or not 1<=mult<=20:raise Reject('bad')
-    return {'mob':max(4,math.ceil(4*mult)),'card':4,'boss':{RULES['monsters'][b['id']].get('group',b['id']):max(1,RULES['monsters'][b['id']].get('lootRolls',1)) for b in definition.get('bosses',[])}}
+    bosses=list(definition.get('bosses',[]))
+    # The rare boss of a stage is in neither the waves nor the boss list:
+    # the client adds it to the script of the run when the incense makes it
+    # appear, so it is fought and its kill is reported like any other boss.
+    # The cap is what the client uses to decide how many drops a boss may
+    # give, so the server has to know the boss too: without it the client
+    # never drops from it and the server has no limit for it either.
+    rare=definition.get('rare')
+    if isinstance(rare,dict) and rare.get('id'):bosses.append({'id':rare['id']})
+    return {'mob':max(4,math.ceil(4*mult)),'card':4,'boss':{RULES['monsters'][b['id']].get('group',b['id']):max(1,RULES['monsters'][b['id']].get('lootRolls',1)) for b in bosses}}
 
 def validate_run(run,body):
     stage=RULES['stages'].get(run['stage'])

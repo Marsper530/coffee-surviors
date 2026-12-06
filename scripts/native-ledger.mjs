@@ -23,6 +23,13 @@ try {
   await new Promise((resolve,reject)=>process.stdout.write(JSON.stringify(result),error=>error?reject(error):resolve()));
   process.exit(0);
 }catch(e){
-  process.stderr.write(['bad','missing','unsupported'].includes(e.message)?e.message:'native');
+  // The engine names the field that made it refuse the request
+  // ("bad|loot.monster:xyz").  The reason travels with the code so the
+  // server can write it down instead of only knowing that something was
+  // refused.
+  const message=String(e?.message??'');
+  const known=['bad','missing','unsupported'];
+  const code=known.find(c=>message===c||message.startsWith(c+'|'));
+  process.stderr.write(code?message:'native');
   process.exit(1);
 }

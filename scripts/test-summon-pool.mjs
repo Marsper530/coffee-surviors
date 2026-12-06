@@ -88,6 +88,33 @@ for(const stage of stages) {
   assert.ok(new Set(q.pool(stage)).size > 0, `${stage} has an empty monster pool`);
 }
 
+// The rare boss of a stage is in neither the waves nor the boss list: the
+// client adds it to the script of the run when the incense makes it
+// appear, it is fought like any other boss and its kill is reported like
+// any other monster.  A pool that does not know it refuses the whole
+// settlement of such a run, so the player loses the loot of a run they
+// earned.
+for(const stage of stages) {
+  const rare = q.pt[stage]?.rare?.id;
+  if(!rare) continue;
+  const pool = new Set(q.pool(stage));
+  assert.ok(pool.has(rare),
+    `${stage} cannot produce its rare boss ${rare}`);
+}
+
+// An egg hatches into another monster, and that name is only written in
+// the monster table of the build.  The hatchling is fought and reported
+// like any other monster, so the pool has to know it as well.
+for(const stage of stages) {
+  const pool = new Set(q.pool(stage));
+  for(const mob of pool) {
+    const hatch = q.Xe[mob]?.hatch?.id;
+    if(!hatch) continue;
+    assert.ok(pool.has(hatch),
+      `${stage} cannot produce ${hatch}, which ${mob} hatches into`);
+  }
+}
+
 // The case that started all this: the Argiope egg sac is a monster of
 // Geffen, and the spider it hatches into is named only inside the
 // action.  A settlement that reported the spider's kill was refused
