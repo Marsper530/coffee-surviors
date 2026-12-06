@@ -18,6 +18,7 @@ the test would prove nothing.
 Usage:  python3 scripts/test-gearscore.py [base-url]
 """
 import json
+import os
 import secrets
 import sys
 import threading
@@ -27,6 +28,13 @@ import urllib.request
 import websocket
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8799'
+
+# The slot each piece of gear goes into, so the test can tell a weapon
+# from a shield.
+RULES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                    '..', 'client', 'rules.json'), encoding='utf8'))
+SLOT = {str(item_id): definition.get('slot')
+        for item_id, definition in (RULES.get('items') or {}).items()}
 if not BASE.startswith('http'):
     BASE = 'http://' + BASE
 WS = BASE.replace('http', 'ws') + '/ws?l=1'
@@ -163,15 +171,24 @@ def equip(account, character_id, weapon_uid, tag):
                   'wid': 'gs-equip-' + tag + character_id}, account['token'], 'PUT')
 
 
-def party_view(clients):
-    """The party view the server publishes to the members."""
+def party_view(clients, settle=1.2):
+    """The party view the server publishes to the members.
+
+    The server republishes the party when a member changes its gear, so
+    a view that is already in the buffer can be the one from before the
+    change.  The newest frame wins, so what this returns is what the
+    server says now.
+    """
+    time.sleep(settle)
+    latest = None
     for client in clients:
-        frame = client.take('party')
-        while frame is not None and not (frame.get('p') or {}).get('members'):
-            frame = client.take('party')
-        if frame:
-            return frame.get('p')
-    return None
+        while True:
+            frame = client.take('party', timeout=1)
+            if frame is None:
+                break
+            if (frame.get('p') or {}).get('members'):
+                latest = frame.get('p')
+    return latest
 
 
 def main():
@@ -208,7 +225,7 @@ def main():
     member.send({'t': 'partyReply', 'ok': True})
     time.sleep(1.2)
 
-    view = party_view([member, leader])
+    view = party_view([member, leader], settle=0)
     assert view, 'the server never published a party view'
     members = view.get('members') or []
     assert len(members) == 2, f'expected two members, got {len(members)}'
@@ -241,20 +258,30 @@ def main():
     if len(gear) < 2:
         print('  SKIP  只掉了一件裝備，無法驗證換裝')
     else:
-        spare = next((item for item in gear if item['uid'] != weapon['uid']), None)
-        equip(member_account, member_account['cid'], spare['uid'], 'b')
-        time.sleep(0.5)
-        characters = json.loads(
-            http('save', token=member_account['token'], method='GET')['doc']['characters.v1'])
-        member.send({'t': 'profile', 'p': characters[0]})
-        time.sleep(1.2)
-        after = party_view([member, leader])
-        assert after, 'the server never published the party view again'
-        scores = {m['name']: m.get('gs') for m in (after.get('members') or [])}
-        print('   ', scores, flush=True)
-        if scores.get(member_account['char']) == member_gs:
-            print('  FAIL  換裝後 Gearscore 沒有變')
-            failures += 1
+        # The spare has to be a piece of the same slot: a shield in the
+        # weapon slot is not gear the character wears, and the rule would
+        # not score it the way the test expects.
+        spare = next((item for item in gear
+                      if item['uid'] != weapon['uid']
+                      and SLOT.get(str(item.get('itemId'))) == SLOT.get(str(weapon.get('itemId')))), None)
+        if spare is None:
+            print('  SKIP  只掉到同槽位的單一裝備，無法驗證換裝')
+            spare = None
+        else:
+            equip(member_account, member_account['cid'], spare['uid'], 'b')
+        if spare is not None:
+            time.sleep(0.5)
+            characters = json.loads(
+                http('save', token=member_account['token'], method='GET')['doc']['characters.v1'])
+            member.send({'t': 'profile', 'p': characters[0]})
+            time.sleep(1.2)
+            after = party_view([member, leader])
+            assert after, 'the server never published the party view again'
+            scores = {m['name']: m.get('gs') for m in (after.get('members') or [])}
+            print('   ', scores, flush=True)
+            if scores.get(member_account['char']) == member_gs:
+                print('  FAIL  換裝後 Gearscore 沒有變')
+                failures += 1
 
     leader.close()
     member.close()
