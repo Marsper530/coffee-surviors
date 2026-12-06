@@ -71,6 +71,17 @@ class LootContracts(unittest.TestCase):
                 status,value=self.call('op',dict(op='loot',key=self.start(stage),secs=0,kills=mobs,dr={}),self.token)
                 self.assertEqual(status,200,value)
 
+    def test_02b_summon_that_names_its_target_in_the_action(self):
+        # The Argiope egg sac hatches into a spider, and that name is
+        # written only inside the action.  The client reports the kill of
+        # the spider like any other, so the settlement used to be refused
+        # with `bad` and the whole run was lost.
+        status,value=self.call('op',dict(op='loot',key=self.start('geffen'),secs=0,kills={'argiope_spawn':1},dr={}),self.token)
+        self.assertEqual(status,200,value)
+        # The spider is a monster of Geffen, so no other stage may claim it.
+        status,value=self.call('op',dict(op='loot',key=self.start('payon'),secs=0,kills={'argiope_spawn':1},dr={}),self.token)
+        self.assertEqual(status,400,value)
+
     def test_03_rejections_do_not_grant_or_write(self):
         for kills,dr,seconds in [({'kraken_leg':1},{},0),({'unknown':1},{},0),({'chonchon':-1},{},0),({'poring':1},{'poring':[2,0]},0),({'poring':1},{},900)]:
             with self.subTest(kills=kills,seconds=seconds):
