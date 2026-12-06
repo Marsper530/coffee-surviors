@@ -158,14 +158,20 @@ def earn_gear(account, stage='prontera'):
 
 
 def equip(account, character_id, weapon_uid, tag):
-    """Equip the weapon on the character, through the server's save path."""
+    """Equip the weapon on the character, through the server's save path.
+
+    A weapon_uid of None takes the weapon off again.
+    """
     saved = http('save', token=account['token'], method='GET')
     doc = dict(saved['doc'])
     characters = json.loads(doc.get('characters.v1', '[]'))
     for character in characters:
         if character['id'] == character_id:
             character['equipped'] = dict(character.get('equipped') or {})
-            character['equipped']['weapon'] = weapon_uid
+            if weapon_uid is None:
+                character['equipped'].pop('weapon', None)
+            else:
+                character['equipped']['weapon'] = weapon_uid
     doc['characters.v1'] = json.dumps(characters)
     http('save', {'rev': saved['rev'], 'doc': doc,
                   'wid': 'gs-equip-' + tag + character_id}, account['token'], 'PUT')
@@ -253,35 +259,34 @@ def main():
         failures += 1
 
     print('=== 4. 換裝後要重新計算 ===', flush=True)
-    # The Gearscore follows the gear: a member that changes its weapon
-    # gets a new score.
-    if len(gear) < 2:
-        print('  SKIP  只掉了一件裝備，無法驗證換裝')
-    else:
-        # The spare has to be a piece of the same slot: a shield in the
-        # weapon slot is not gear the character wears, and the rule would
-        # not score it the way the test expects.
-        spare = next((item for item in gear
-                      if item['uid'] != weapon['uid']
-                      and SLOT.get(str(item.get('itemId'))) == SLOT.get(str(weapon.get('itemId')))), None)
-        if spare is None:
-            print('  SKIP  只掉到同槽位的單一裝備，無法驗證換裝')
-            spare = None
-        else:
-            equip(member_account, member_account['cid'], spare['uid'], 'b')
-        if spare is not None:
-            time.sleep(0.5)
-            characters = json.loads(
-                http('save', token=member_account['token'], method='GET')['doc']['characters.v1'])
-            member.send({'t': 'profile', 'p': characters[0]})
-            time.sleep(1.2)
-            after = party_view([member, leader])
-            assert after, 'the server never published the party view again'
-            scores = {m['name']: m.get('gs') for m in (after.get('members') or [])}
-            print('   ', scores, flush=True)
-            if scores.get(member_account['char']) == member_gs:
-                print('  FAIL  換裝後 Gearscore 沒有變')
-                failures += 1
+    # The Gearscore follows the gear.  Two pieces of the same slot can be
+    # worth the very same, so the test does not look for a weapon of a
+    # different score: it takes the weapon off, which has to bring the
+    # score back to zero, and puts it on again, which has to bring the
+    # score back to what it was.
+    def republish():
+        time.sleep(0.5)
+        characters = json.loads(
+            http('save', token=member_account['token'], method='GET')['doc']['characters.v1'])
+        member.send({'t': 'profile', 'p': characters[0]})
+        time.sleep(1.2)
+        after = party_view([member, leader])
+        assert after, 'the server never published the party view again'
+        return {m['name']: m.get('gs') for m in (after.get('members') or [])}
+
+    equip(member_account, member_account['cid'], None, 'c')
+    without = republish()
+    print('    卸下武器:', without, flush=True)
+    if without.get(member_account['char']) != 0:
+        print('  FAIL  卸下武器後 Gearscore 不是 0')
+        failures += 1
+
+    equip(member_account, member_account['cid'], weapon['uid'], 'd')
+    again = republish()
+    print('    裝回武器:', again, flush=True)
+    if again.get(member_account['char']) != member_gs:
+        print(f'  FAIL  裝回武器後 Gearscore 不是原來的 {member_gs}')
+        failures += 1
 
     leader.close()
     member.close()
