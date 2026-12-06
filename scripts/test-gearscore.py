@@ -20,6 +20,7 @@ Usage:  python3 scripts/test-gearscore.py [base-url]
 import json
 import os
 import secrets
+import subprocess
 import sys
 import threading
 import time
@@ -197,6 +198,32 @@ def party_view(clients, settle=1.2):
     return latest
 
 
+def engine_gear_score(doc, character_id):
+    """The Gearscore the original rule gives a character.
+
+    The engine is the same one the server asks, so the test can say what
+    the right answer is instead of only saying that the answer is not
+    zero.  Without it the test cannot tell "the score of the character
+    the player is on" from "the score of the character the save lists
+    first": both are a number above zero.
+    """
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+    ledger = os.path.join(root, 'scripts', 'native-ledger.mjs')
+    body = {'doc': doc, 'body': {'op': 'gearScore', 'char': character_id},
+            'run': None}
+    result = subprocess.run(['node', ledger], input=json.dumps(body),
+                            capture_output=True, text=True, timeout=60)
+    if result.returncode:
+        raise RuntimeError(f'the engine refused the score: {result.stderr!r}')
+    reply = json.loads(result.stdout)
+    return reply.get('gs')
+
+
+def account_doc(account):
+    """The save the server holds for an account."""
+    return http('save', token=account['token'], method='GET')['doc']
+
+
 def make_two_character_account(tag):
     """Register an account that owns two characters.
 
@@ -333,14 +360,27 @@ def main():
     # not playing.
     multi = make_two_character_account('Multi')
     multi_gear = earn_gear(multi)
-    multi_weapon = next((item for item in multi_gear if item.get('itemId')), None)
-    if multi_weapon is None:
-        print('  FAIL  這局沒有掉到任何裝備，無法驗證多角色 Gearscore')
+    weapons = [item for item in multi_gear if item.get('itemId')]
+    if len(weapons) < 2:
+        print('  FAIL  這局沒有掉到兩件裝備，無法驗證多角色 Gearscore')
         failures += 1
     else:
-        # The weapon goes on the second character, the one the client
-        # names in the hello frame.
-        equip(multi, multi['cid'], multi_weapon['uid'], 'm')
+        # The two characters get two *different* pieces, so the two
+        # Gearscores differ and the panel cannot show the right number by
+        # accident.  The first character is the one the save lists first:
+        # before the fix the panel showed its score.
+        first_weapon, second_weapon = weapons[0], weapons[1]
+        equip(multi, multi['first_cid'], first_weapon['uid'], 'mf')
+        equip(multi, multi['cid'], second_weapon['uid'], 'ms')
+        doc = account_doc(multi)
+        expected_first = engine_gear_score(doc, multi['first_cid'])
+        expected_played = engine_gear_score(doc, multi['cid'])
+        print(f'    帳號第一角色 {multi["first_char"]}: {expected_first}',
+              flush=True)
+        print(f'    正在玩的角色 {multi["char"]}: {expected_played}', flush=True)
+        if expected_first == expected_played:
+            print('  FAIL  這個測試案例分不出兩個角色，換一批裝備再試')
+            failures += 1
         multi_client = Client('multi', multi, multi['char'])
         multi_client.connect()
         assert multi_client.take('welcome'), 'the multi-character player never reached the plaza'
@@ -357,14 +397,29 @@ def main():
         multi_view = party_view([multi_client, multi_leader], settle=0)
         assert multi_view, 'the server never published the party view'
         multi_scores = {m['name']: m.get('gs') for m in (multi_view.get('members') or [])}
-        print('   ', multi_scores, flush=True)
+        print('    剛進廣場:', multi_scores, flush=True)
+
+        # The client sends its sheet again whenever it comes back from a
+        # run -- that is what the panel after a dungeon shows.  This is
+        # the moment the server recomputes the score, and the moment it
+        # used to take the first character of the save instead of the
+        # character the player is on.
+        sheet = next(c for c in json.loads(doc['characters.v1'])
+                     if c['id'] == multi['cid'])
+        multi_client.send({'t': 'profile', 'p': sheet})
+        time.sleep(1.5)
+        multi_view = party_view([multi_client, multi_leader], settle=0)
+        assert multi_view, 'the server never published the party view again'
+        multi_scores = {m['name']: m.get('gs') for m in (multi_view.get('members') or [])}
+        print('    重送角色表後:', multi_scores, flush=True)
         played_gs = multi_scores.get(multi['char'])
-        other_gs = multi_scores.get(multi['first_char'])
-        if type(played_gs) is not int or played_gs <= 0:
-            print(f'  FAIL  玩家正在玩的角色 Gearscore 應該大於 0: {played_gs!r}')
+        if played_gs != expected_played:
+            print(f'  FAIL  隊伍面板顯示 {played_gs!r}，'
+                  f'正在玩的角色應該是 {expected_played}')
             failures += 1
-        if other_gs is not None and other_gs == played_gs:
-            print('  FAIL  隊伍面板把別的角色 Gearscore 算給玩家了')
+        if played_gs == expected_first:
+            print(f'  FAIL  隊伍面板顯示的是帳號第一角色的 Gearscore '
+                  f'({expected_first})')
             failures += 1
         multi_client.close()
         multi_leader.close()
