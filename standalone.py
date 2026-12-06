@@ -19,6 +19,7 @@ import lobby as lobby_mod
 import coop as coop_mod
 import trade as trade_mod
 import pets as pets_mod
+import arena as arena_mod
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
@@ -593,7 +594,15 @@ def dispatch(method,action,b,token):
             accepted_pets,corrected=validate_projection(a['doc'],doc,story_items,drop=b.get('drop',[]),wipe=b.get('wipe',False),kills=account_kills(con,aid))
             if b.get('wipe'):
                 con.execute('INSERT INTO localro.migrations(account,version,before_doc) VALUES(%s,%s,%s)',(aid,'wipe:'+wid,Jsonb(a['doc'])))
-            native(a['doc'],{'op':'secondJobsValidate','next':doc,'castle':bool(proof and proof['stage']=='prt_castle'),'growth':bool(proof),'storyItems':story_items})
+            # A run proves that the character grew, but the Ms008 challenge
+            # is not one of those runs: the client says out loud that the
+            # arena gives no character EXP ("Sin botín ni EXP de
+            # personaje"), so an arena run is a valid proof that a run
+            # happened and nothing more.  Without this the arena would be
+            # a free way to level a character and to promote a second
+            # job, which is exactly what the challenge forbids.
+            arena_run=bool(proof and RULES['stages'][proof['stage']].get('arena'))
+            native(a['doc'],{'op':'secondJobsValidate','next':doc,'castle':bool(proof and proof['stage']=='prt_castle'),'growth':bool(proof) and not arena_run,'storyItems':story_items})
             before_chars={c['id']:c for c in json.loads(a['doc'].get('characters.v1','[]'))}
             for character in json.loads(doc.get('characters.v1','[]')):
                 before=before_chars.get(character['id'])
@@ -637,6 +646,14 @@ def dispatch(method,action,b,token):
             con.execute('INSERT INTO localro.runs(id,account,key,character_id,stage,request) VALUES(%s,%s,%s,%s,%s,%s)',(rid,aid,key,cid,stage,Jsonb(b)))
             current=con.execute('SELECT * FROM localro.runs WHERE id=%s',(rid,)).fetchone()
             return run_reply(con,a,current)|{'inc':0}
+        if action=='arena-prize':
+            # The client asks for the prize of the Ms008 challenge when it
+            # won the arena.  The server decides whether it was won: the
+            # arena's own boss list, the kills the client reports and the
+            # time the run really took.  The prize is one letter per
+            # account, so a second win grants nothing.
+            run=con.execute('SELECT * FROM localro.runs WHERE account=%s AND key=%s',(aid,b.get('key'))).fetchone()
+            return arena_mod.award(con,a,run,b.get('kills'),RULES['stages'][arena_mod.STAGE],Reject)
         if action=='rare':return {'rare':False}
         if action=='op':
             op=b.get('op')
@@ -648,6 +665,16 @@ def dispatch(method,action,b,token):
                 return {'gacha':native(a['doc'],b)['gacha']}
             if op in ('gloot','gview','gpick','gclaim'):
                 return group_loot(con,a,op,b,aid)
+            if op=='mail':
+                # Collecting the prize of the letter carrier.  The card
+                # goes into the album of the account, so this is a write
+                # of the document: the claim of a letter that was already
+                # collected grants nothing and writes nothing.
+                doc,cards=arena_mod.claim(con,a,b,Reject)
+                if doc!=a['doc']:
+                    doc=write_account(con,aid,a['doc'],doc)
+                    a=con.execute('SELECT * FROM localro.accounts WHERE id=%s',(aid,)).fetchone()
+                return save_reply(con,a)|{'granted':{'gear':[],'cards':cards,'eggs':[]}}
             if op=='runstate':
                 r=con.execute('SELECT result FROM localro.runs WHERE account=%s AND key=%s',(aid,b.get('key'))).fetchone()
                 return {'s':'done' if r and r['result'] else 'open'}
@@ -697,8 +724,9 @@ def dispatch(method,action,b,token):
             if wid:
                 con.execute('INSERT INTO localro.writes VALUES(%s,%s,%s,%s)',(aid,wid,digest,Jsonb(reply)))
             return reply
-        if action=='mail':return {'mail':[],'unread':0,'pending':0}
-        if action.startswith('mail/'):return {'ok':True}
+        if action=='mail':return arena_mod.view(con,a)
+        if action=='mail/read':return arena_mod.read(con,a,b,Reject)
+        if action=='mail/delete':return arena_mod.delete(con,a,b,Reject)
         if action=='presets' or action.startswith('presets/'):
             cid=b.get('char');chars=json.loads(a['doc'].get('characters.v1','[]'))
             if not any(c['id']==cid for c in chars):raise Reject('missing',404)
@@ -749,6 +777,30 @@ def run_cap(stage,request):
     definition=RULES['stages'][stage]
     mult=request.get('mult',1)
     if type(mult) not in (int,float) or not math.isfinite(mult) or not 1<=mult<=20:raise Reject('bad')
+    if definition.get('arena'):
+        # The Ms008 challenge gives no loot and no character EXP: the
+        # client says so in its own dialog ("Sin botín ni EXP de
+        # personaje").  The cap is what the client uses to decide how
+        # many drops a monster may give, so an empty cap is how the
+        # server says the same thing.  Without it the arena would hand
+        # out the loot of a regular stage, which the client never
+        # asked for and never shows.
+        #
+        # The arena is played at the normal speed, without a difficulty
+        # and without a party slate of its own, so a request that asks
+        # for any of those is refused instead of being quietly
+        # normalized: a client that can change the rules of the
+        # challenge can also change what it is worth.
+        #
+        # The difficulty of the challenge is its own ceiling of one: the
+        # client plays the arena at the plain difficulty and shows it
+        # that way ("Sin límite de tiempo, sin dificultad y a velocidad
+        # normal"), so a request that asks for more is refused with the
+        # difficulty limit rather than as a malformed request.
+        if mult!=1:raise Reject('difficultyLimit',409,limit=1)
+        if request.get('speed',1)!=1 or request.get('easy') or request.get('t3') or request.get('sl'):
+            raise Reject('bad')
+        return {'mob':0,'card':0,'boss':{}}
     bosses=list(definition.get('bosses',[]))
     # The rare boss of a stage is in neither the waves nor the boss list:
     # the client adds it to the script of the run when the incense makes it

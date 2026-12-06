@@ -166,7 +166,11 @@ class PetCase(unittest.TestCase):
     def start(self, stage='prontera', **extra):
         """Open a run and take the run id the server hands out."""
         key = 'pet-' + secrets.token_hex(12)
-        body = dict(stage=stage, char=self.cid, key=key, mult=MAX_MULT)
+        # The Ms008 challenge has a ceiling of one of its own: the client
+        # plays the arena at the plain difficulty ("sin dificultad"), so
+        # a run of the arena is opened at the plain difficulty too.
+        mult = 1 if RULES['stages'][stage].get('arena') else MAX_MULT
+        body = dict(stage=stage, char=self.cid, key=key, mult=mult)
         body.update(extra)
         status, value = self.call('run', body, self.token)
         self.assertEqual(status, 200, value)

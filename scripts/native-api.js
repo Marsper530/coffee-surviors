@@ -387,6 +387,15 @@ export function nativeTransaction(doc, b, run=null) {
         if(!pool.has(mob))fail('bad|loot.monster:'+mob);
         if(!Number.isSafeInteger(count)||count<0)fail('bad|loot.kills:'+mob);
       }
+      // The Ms008 challenge gives no loot at all: the client says so in
+      // its own dialog ("Sin botín ni EXP de personaje") and never
+      // computes a drop for it, so the server never hands one out
+      // either.  A settlement that carries drops is therefore not a
+      // settlement the client could have made, and it is refused.
+      if(stage.arena){
+        if(Object.keys(counts).length)fail('bad|loot.arenaDrops');
+        result={granted};break;
+      }
       let normal=0,cards=0;
       const cap=run.cap;
       for(const [mob,values] of Object.entries(counts)){
@@ -438,6 +447,14 @@ export function nativeTransaction(doc, b, run=null) {
       for(const [mob,count] of Object.entries(kills)){
         if(!pool.has(mob))fail('bad|loot.monster:'+mob);
         if(!Number.isSafeInteger(count)||count<0)fail('bad|loot.kills:'+mob);
+      }
+      // The Ms008 challenge gives no loot, exactly like the solo
+      // settlement.  The official client never sends a party request for
+      // the arena, so this branch is the backstop for a request that
+      // claims one: the shared pool of an arena run stays empty.
+      if(stage.arena){
+        if(Object.keys(counts).length)fail('bad|loot.arenaDrops');
+        result={drops,balls};break;
       }
       let normal=0,cards=0;
       const cap=run.cap;

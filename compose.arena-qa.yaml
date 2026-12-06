@@ -1,0 +1,37 @@
+# A throwaway QA stack for the arena contracts.
+#
+# The standard `coffee-survivors-qa` stack already holds 127.0.0.1:8799
+# and 8800, so this one takes its own ports.  Everything else is the
+# same: its own project name, its own network and its own volume, so a
+# test that writes to the database cannot reach the standard stack or
+# the production one.
+name: coffee-arena-qa
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: coffee
+      POSTGRES_PASSWORD: qaLocalPass
+      POSTGRES_DB: coffee
+    volumes:
+      - arena-qa-coffee-data:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:15433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U coffee -d coffee"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  web:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://coffee:qaLocalPass@db:5432/coffee
+    ports:
+      - "127.0.0.1:8797:8786"
+    volumes:
+      - ./client:/app/client:ro
+volumes:
+  arena-qa-coffee-data:
