@@ -212,12 +212,13 @@ def gear_score(doc,character_id):
     value=reply.get('gs')
     return value if type(value) is int and value>=0 else 0
 
-def player_gear_score(uid):
-    """The Gearscore of an account's first character.
+def player_gear_score(uid,char_id=None):
+    """The Gearscore of the character the player is on.
 
     The account may own several characters, but the plaza and the party
-    panel show the one the player is on, which is the first character of
-    the save.
+    panel show the one the player is on.  `char_id` is that character;
+    without it the first character of the save is used, which is only
+    right for a player who never switched character.
     """
     with connect() as con:
         row=con.execute('SELECT doc FROM localro.accounts WHERE id=%s',(uid,)).fetchone()
@@ -227,6 +228,10 @@ def player_gear_score(uid):
     except ValueError:
         chars=[]
     if not chars:return 0
+    if char_id:
+        for c in chars:
+            if isinstance(c,dict) and c.get('id')==char_id:
+                return gear_score(doc,char_id)
     return gear_score(doc,chars[0].get('id'))
 
 def account_kills(con,aid):
@@ -828,6 +833,7 @@ async def socket(request):
                         ch=next((c for c in chars if isinstance(c.get('name'),str) and c['name'].casefold()==wanted),None)
                         if ch is None and chars:ch=chars[0]
                         if ch:
+                            char_id=ch.get('id')
                             look=ch.get('look') or {}
                             return {'name':ch.get('name'),'look':look,
                                     'job':ch.get('job'),'equip':ch.get('equipped') or {},
@@ -838,9 +844,11 @@ async def socket(request):
                                     # The Gearscore is computed, not stored: the
                                     # save format has no `gs` field, so the
                                     # server asks the original rule for it.
-                                    'gs':gear_score(doc,ch.get('id'))}
+                                    'gs':gear_score(doc,ch.get('id')),
+                                    'charId':char_id}
                         return {'name':None,'look':{},'job':None,'equip':{},
-                                'promotion':None,'gender':None,'level':1,'jobLevel':0,'gs':0}
+                                'promotion':None,'gender':None,'level':1,'jobLevel':0,'gs':0,
+                                'charId':None}
                     prof=await asyncio.to_thread(profile)
                     name=prof['name'] or f'guest-{uid}'
                     look={'job':prof['job'],'equip':prof['equip'],**(prof['look'] or {})}
@@ -848,7 +856,8 @@ async def socket(request):
                                             job=prof['job'],gender=prof['gender'],
                                             promotion=prof['promotion'],
                                             level=prof['level'],gs=prof['gs'],
-                                            job_level=prof['jobLevel'])
+                                            job_level=prof['jobLevel'],
+                                            char_id=prof.get('charId'))
                     lobby.add(player)
                     lobbies.track(lobby_id,player)
                     # The trade registry needs to know who is online: a
@@ -921,7 +930,7 @@ async def socket(request):
                             # The client sends its sheet whenever its gear
                             # changes, so this is the moment to refresh the
                             # Gearscore the party panel shows.
-                            player.gs=await asyncio.to_thread(player_gear_score,uid)
+                            player.gs=await asyncio.to_thread(player_gear_score,uid,player.char_id)
                             await lobby_mod.broadcast(lobby,player.channel,{'t':'profile','id':uid,'p':prof,'name':player.name},exclude=uid)
                             # A member that changes its gear changes the
                             # score the party panel shows for it, so the

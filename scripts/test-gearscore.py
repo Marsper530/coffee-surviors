@@ -197,6 +197,43 @@ def party_view(clients, settle=1.2):
     return latest
 
 
+def make_two_character_account(tag):
+    """Register an account that owns two characters.
+
+    The first character is the one the save lists first, the second is
+    the one the client plays.  They are different characters with
+    different gear, so the Gearscore of the wrong one is visible.
+    """
+    name = ('gs2' + tag + secrets.token_hex(3))[:16]
+    first_id = 'gsfirst' + tag + secrets.token_hex(4)
+    second_id = 'gssecond' + tag + secrets.token_hex(4)
+    first_name = 'First' + tag.upper() + secrets.token_hex(2).upper()
+    second_name = 'Second' + tag.upper() + secrets.token_hex(2).upper()
+
+    def one(cid, cname, slot):
+        return {
+            'id': cid, 'slot': slot, 'name': cname, 'job': 'swordsman',
+            'look': {'gender': 'm', 'hair': 1, 'hairColor': 0, 'cloth': 0},
+            'createdAt': int(time.time() * 1000),
+            'record': {'bestTime': 0, 'bestLevel': 1, 'bestKills': 0,
+                       'totalKills': 0, 'runs': 0, 'wins': 0, 'totalTime': 0},
+            'level': 1, 'exp': 0, 'jobLevel': 1, 'jobExp': 0, 'talents': {},
+            'stats': {'str': 1, 'agi': 1, 'vit': 1, 'int': 1, 'dex': 1, 'luk': 1},
+            'equipped': {}, 'levelRules': 5,
+        }
+
+    doc = {
+        'characters.v1': json.dumps([one(first_id, first_name, 0),
+                                     one(second_id, second_name, 1)]),
+        'account.v1': json.dumps({'inventory': [], 'cards': {}, 'kafra': 0,
+                                  'materials': {}, 'unlocks': []}),
+    }
+    account = http('register', {'name': name, 'password': 'LocalQA123!', 'doc': doc})
+    return {'id': account['id'], 'name': name, 'token': account['token'],
+            'cid': second_id, 'char': second_name,
+            'first_cid': first_id, 'first_char': first_name}
+
+
 def main():
     print('=== 1. 建立兩個角色 ===', flush=True)
     leader_account = make_account('Lead')
@@ -287,6 +324,50 @@ def main():
     if again.get(member_account['char']) != member_gs:
         print(f'  FAIL  裝回武器後 Gearscore 不是原來的 {member_gs}')
         failures += 1
+
+    print('=== 5. 隊伍面板的 Gearscore 屬於玩家正在玩的那個角色 ===', flush=True)
+    # An account may own several characters.  The Gearscore the party
+    # panel shows belongs to the character the player is on, not to the
+    # first one of the save: taking the first one made a player who
+    # played a second character see the score of a character they are
+    # not playing.
+    multi = make_two_character_account('Multi')
+    multi_gear = earn_gear(multi)
+    multi_weapon = next((item for item in multi_gear if item.get('itemId')), None)
+    if multi_weapon is None:
+        print('  FAIL  這局沒有掉到任何裝備，無法驗證多角色 Gearscore')
+        failures += 1
+    else:
+        # The weapon goes on the second character, the one the client
+        # names in the hello frame.
+        equip(multi, multi['cid'], multi_weapon['uid'], 'm')
+        multi_client = Client('multi', multi, multi['char'])
+        multi_client.connect()
+        assert multi_client.take('welcome'), 'the multi-character player never reached the plaza'
+        multi_client.drain()
+        multi_leader = Client('mlead', leader_account, leader_account['char'])
+        multi_leader.connect()
+        assert multi_leader.take('welcome'), 'the leader never reached the plaza'
+        multi_leader.drain()
+        multi_leader.send({'t': 'partyInvite', 'id': multi['id']})
+        ask = multi_client.take('partyAsk', timeout=8)
+        assert ask, 'the multi-character player never received the invitation'
+        multi_client.send({'t': 'partyReply', 'ok': True})
+        time.sleep(1.2)
+        multi_view = party_view([multi_client, multi_leader], settle=0)
+        assert multi_view, 'the server never published the party view'
+        multi_scores = {m['name']: m.get('gs') for m in (multi_view.get('members') or [])}
+        print('   ', multi_scores, flush=True)
+        played_gs = multi_scores.get(multi['char'])
+        other_gs = multi_scores.get(multi['first_char'])
+        if type(played_gs) is not int or played_gs <= 0:
+            print(f'  FAIL  玩家正在玩的角色 Gearscore 應該大於 0: {played_gs!r}')
+            failures += 1
+        if other_gs is not None and other_gs == played_gs:
+            print('  FAIL  隊伍面板把別的角色 Gearscore 算給玩家了')
+            failures += 1
+        multi_client.close()
+        multi_leader.close()
 
     leader.close()
     member.close()
