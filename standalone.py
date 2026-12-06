@@ -813,15 +813,21 @@ async def socket(request):
                     def auth():
                         with connect() as con:return authenticate(con,data.get('token',''))['id']
                     uid=await asyncio.to_thread(auth)
-                    # Character appearance comes from the account's first character.
+                    # The client names the character it is playing in the
+                    # hello frame, so that is the character the server has to
+                    # show.  Taking the first character of the account instead
+                    # made a player who picked another character see the
+                    # wrong name over their own sprite in the plaza.
                     def profile():
                         with connect() as con:
                             row=con.execute('SELECT doc FROM localro.accounts WHERE id=%s',(uid,)).fetchone()
                         doc=row['doc'] if row else {}
                         chars=json.loads(doc.get('characters.v1','[]'))
-                        if chars:
-                            ch=chars[0]
-                            stats=ch.get('stats') or {}
+                        wanted=data.get('name')
+                        if isinstance(wanted,str):wanted=wanted.casefold()
+                        ch=next((c for c in chars if isinstance(c.get('name'),str) and c['name'].casefold()==wanted),None)
+                        if ch is None and chars:ch=chars[0]
+                        if ch:
                             look=ch.get('look') or {}
                             return {'name':ch.get('name'),'look':look,
                                     'job':ch.get('job'),'equip':ch.get('equipped') or {},
