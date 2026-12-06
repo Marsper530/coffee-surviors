@@ -10,6 +10,17 @@ export function nativeRunMonsterPool(stageId) {
       if(!Xe[target])throw new Error('bad');
       pool.add(target);
     }
+    // A summon can also name what it brings into the world from inside the
+    // action itself: the Argiope egg sac hatches into a spider, and that
+    // name appears nowhere but in the body of the action.  The client
+    // reports the kill of that spider like any other, so the server has to
+    // accept it: the name is read out of the original function, so the
+    // list cannot drift away from the build it comes with.
+    const body=String(action.run);
+    for(const [,name] of body.matchAll(/\.(?:summon|spawnMinion)\(\s*"([a-z_0-9]+)"/g)) {
+      if(!Xe[name])throw new Error('bad');
+      pool.add(name);
+    }
   }
   return pool;
 }
