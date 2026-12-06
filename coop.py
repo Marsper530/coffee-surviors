@@ -68,7 +68,10 @@ import time
 
 from lobby import drop_member_if_gone
 
-MAX_ROOM_MEMBERS = 10          # client constant Dk in the official build
+# The cooperative room holds one run connection per party member.  A
+# party has at most `lobby.PARTY_MAX` members, so the room cannot be
+# larger than a party: the cap is the party cap, not a separate number.
+MAX_ROOM_MEMBERS = 4
 MAX_NEEDS = 2                  # the client shows at most two Need buttons
 GROUP_REPORT_SECONDS = 90      # how long we wait for every member to report
 GROUP_PICK_SECONDS = 30        # how long the pick phase stays open

@@ -744,7 +744,14 @@ def validate_run(run,body):
     stage=RULES['stages'].get(run['stage'])
     if not stage:raise Reject('stage')
     seconds=body.get('secs');kills=body.get('kills')
-    if type(seconds) not in (int,float) or not math.isfinite(seconds) or not 0<=seconds<=stage.get('runLength',3600)+60 or not isinstance(kills,dict):raise Reject('bad')
+    # The stage timer (`runLength`) is when the meteor rain starts, not
+    # when the run has to end: a player who survives the rain keeps
+    # playing and settles the stage later.  The old bound refused such a
+    # settlement with `bad`, so the client showed "戰利品結算未完成
+    # （bad）" and the player lost the loot of the run they earned.
+    # What still stands is the wall clock below: a run cannot claim more
+    # seconds than really elapsed.
+    if type(seconds) not in (int,float) or not math.isfinite(seconds) or seconds<0 or not isinstance(kills,dict):raise Reject('bad')
     elapsed=time.time()-run['started'].timestamp()
     speed=run['request'].get('speed',1)
     if type(speed) is not int or speed not in (1,2,3) or seconds>elapsed*speed+10:raise Reject('clock')

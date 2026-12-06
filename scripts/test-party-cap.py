@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
 """The party cap has to be the cap the official client enforces.
 
-The client caps a party at three.  `Dk` in
+The client caps a party at four.  `Dk` in
 client/build/main-B5fPZH1M.js is that cap: it is the import alias `h6`,
-which `soul_linker-JI7_ZzFw.js` exports as `BY`, and `BY = 3` sits in the
-same constant block as the loot-card prices.
+which `soul_linker-JI7_ZzFw.js` exports as `BY`, and `BY` sits in the same
+constant block as the loot-card prices.
 
 The client uses the cap twice: the party panel shows
 `${members.length}/${Dk}` and `canInvite` is `members.length < Dk`, so the
-UI never offers a fourth member.  The client's party scale table `x$` also
-has exactly three entries (1, 2 and 2.75 players) and stops there.
+UI never offers a fifth member.  The client's party scale table `x$` has
+four entries and reads `x$[Math.min(players(), x$.length-1)]`, so a party
+of four uses the last entry.
 
-A server that accepts a fourth member would show `4/3` in the party panel,
+A server that accepts a fifth member would show `5/4` in the party panel,
 and the drop split would use a party size the client never computes.
 
 This reads the constant out of the build and then drives the real party

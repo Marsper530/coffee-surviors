@@ -63,15 +63,25 @@ import time
 
 CHANNEL_CAPACITY = 25
 CHANNEL_COUNT = 32
-# The official client caps a party at three.  `Dk` in
-# client/build/main-B5fPZH1M.js is that cap: it is the import alias `h6`,
-# which `soul_linker-JI7_ZzFw.js` exports as `BY`, and `BY = 3` sits in the
-# same constant block as the loot-card prices (`FY=3, BY=3, jY=5, IY=5`).
-# The client uses it twice: the party panel shows `${members.length}/${Dk}`
-# and `canInvite` is `members.length < Dk`, so the UI never offers a fourth
-# member.  The client's own party scale table `x$` also has exactly three
-# entries (1, 2 and 2.75 players) and stops there.
-PARTY_MAX = 3
+# The party cap.  `Dk` in client/build/main-B5fPZH1M.js is that cap: it is
+# the import alias `h6`, which `soul_linker-JI7_ZzFw.js` exports as `BY`,
+# and `BY` sits in the same constant block as the loot-card prices
+# (`FY=3, BY=4, jY=5, IY=5`).  The client uses it twice: the party panel
+# shows `${members.length}/${Dk}` and `canInvite` is
+# `members.length < Dk`, so the UI never offers a fifth member.
+#
+# The preserved 12-01 build shipped `BY=3`, so a party of three was the
+# most the client ever offered.  The cap is four here because the build
+# was changed with it: the constant in `soul_linker-JI7_ZzFw.js` was
+# raised to four, so the client itself asks for a fourth member and
+# offers the slot in the party panel.  A server that still refused a
+# fourth member would show a party the client cannot even assemble.
+#
+# The client's party scale table `x$` has four entries and its lookup is
+# `x$[min(players(), x$.length-1)]`, so a party of four reads the last
+# entry (count 2.75) and the client clamps the same way.  The server's
+# own table (`pets.PARTY_SCALE`) has to agree with it.
+PARTY_MAX = 4
 
 # The official client tears the plaza connection down *before* it opens the
 # cooperative run connection (the run session replaces the plaza session).
