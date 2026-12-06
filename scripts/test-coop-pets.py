@@ -224,6 +224,18 @@ def first_drop(run_id, monster, salt, players):
     return None
 
 
+def wait_for(run_seconds):
+    """Let the run really last what the report will say.
+
+    The server checks the report against the run: the reported time has
+    to fit in the time the run really took, and the kills have to fit in
+    the reported time.  A run of `n` kills therefore has to take at
+    least `n/100` seconds, and the case waits for that time to pass.
+    """
+    if run_seconds > 10:
+        time.sleep(run_seconds - 9)
+
+
 def main():
     print("=== 1. 建立兩個測試帳號 ===", flush=True)
     a = make_account("a")
@@ -245,8 +257,11 @@ def main():
     assert index, "no roll of the party drops an egg"
     kills_a = {"lunatic": index}
     kills_b = {"lunatic": 5}
+    # The reported time has to fit the kills and the real elapsed time.
+    secs_a = max(10, -(-index // 100) + 10)
+    wait_for(secs_a)
     status, view_a = http("op", {"op": "gloot", "key": key_a, "kills": kills_a,
-                                 "secs": 10, "disc": 1.0, "dr": {"lunatic": [0, 0]},
+                                 "secs": secs_a, "disc": 1.0, "dr": {"lunatic": [0, 0]},
                                  "gk": gk}, a["token"])
     check("A 的 gloot 成功", status == 200, json.dumps(view_a)[:220])
     status, view_b = http("op", {"op": "gloot", "key": key_b, "kills": kills_b,
