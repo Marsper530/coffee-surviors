@@ -13,7 +13,12 @@ import unittest
 import urllib.error
 import urllib.request
 
-BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8799'
+BASE = 'http://127.0.0.1:8799'
+for _index, _argument in enumerate(sys.argv):
+    if _argument.startswith('http'):
+        BASE = _argument
+        del sys.argv[_index]
+        break
 
 
 def call(action, body=None, token=None, method='POST', raw=None):
