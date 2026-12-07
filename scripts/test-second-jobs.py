@@ -115,4 +115,80 @@ class SecondJobs(unittest.TestCase):
             rows=con.execute('SELECT version,before_doc FROM localro.migrations WHERE account=%s',(aid,)).fetchall()
         self.assertTrue(any(r['before_doc']==doc for r in rows),rows)
 
+    def test_07_a_rank_two_character_needs_the_proof_of_its_run(self):
+        """The growth of a second-job character has to be paid for by a run.
+
+        A character that has really turned its second job grows its job
+        level and its job experience during a run.  The server checks
+        that: the growth of a rank-2 character has to carry the proof of
+        a run, exactly like the promotion to a second job does.
+
+        Without the proof the save is refused with `bad`
+        (`character.growth`), and the run is never marked as settled:
+        the player loses the run they just played.  This is the shape of
+        the reports that were still unexplained: the refused save left
+        no row behind, and the run of the player stayed unsettled.
+
+        The party runs are the same case: their loot is shared and each
+        member claims their share, but the character that grew during
+        the trip is saved with the proof of its run, exactly like the
+        solo one.
+        """
+        # A character that has really turned its second job: the server
+        # checks the talents of the second job when the character grows.
+        # The shape is the one a player really has: the `promotion`
+        # field is gone (the job itself is the rank-2 one) and the
+        # second job is recorded in `localSecondJob`.
+        with connect() as con:
+            base=copy.deepcopy(con.execute("SELECT doc FROM localro.accounts WHERE name='coffeeqa1202'").fetchone()['doc'])
+        character=json.loads(base['characters.v1'])[0]
+        character.update(id='party-rank-two',name='QA Party',slot=0,job='assassin',
+                         jobLevel=49,jobExp=11940,
+                         localSecondJob={'version':1,'base':'thief','baseJobLevel':50,'baseJobExp':0},
+                         talents={'thief.0.s1':1},equipped={},starterGiven=True,
+                         stagesCleared=['prontera','sewer','sunken_story','sunken','byalan','payon',
+                                        'payon_cave','prt_castle','geffen','goblin_camp','goblin_throne'])
+        character.pop('promotion',None)
+        base['characters.v1']=json.dumps([character])
+        account=json.loads(base['account.v1']);account['kafra']=1000;base['account.v1']=json.dumps(account)
+        name='partyqa'+secrets.token_hex(4)
+        with connect() as con:
+            aid=con.execute('INSERT INTO localro.accounts(name,password_hash,doc) VALUES(%s,%s,%s) RETURNING id',
+                            (name,password_hash('PartyQA1202!'),Jsonb(base))).fetchone()['id']
+        status,s=call('login',{'name':name,'password':'PartyQA1202!'});self.assertEqual(status,200,s);token=s['token']
+
+        # The member opens a party run.
+        body={'stage':'sunken','char':character['id'],'key':'party-run-0001','mult':1,'speed':1,
+              'sl':True,'sd':True,'vd':True,'party':'party-group-0001'}
+        status,run=call('run',body,token);self.assertEqual(status,200,run)
+
+        # The character grew during the trip.
+        grown=copy.deepcopy(s['doc']);chars=json.loads(grown['characters.v1'])
+        chars[0]['jobLevel']=49;chars[0]['jobExp']=11970
+        grown['characters.v1']=json.dumps(chars)
+
+        # The save of the grown character, without a proof of the run:
+        # the server has to refuse it, because the growth of a rank-2
+        # character has to be paid for by a run.
+        status,refused=call('save',{'rev':s['rev'],'doc':grown,'wid':'party-no-proof'},token,'PUT')
+        self.assertEqual(status,400,refused)
+        self.assertEqual(refused.get('error'),'bad')
+        # The refused save left no row behind, and the run of the player
+        # stays unsettled: this is what a player sees as a lost run.
+        with connect() as con:
+            row=con.execute('SELECT result FROM localro.runs WHERE account=%s AND key=%s',(aid,'party-run-0001')).fetchone()
+        self.assertIsNone(row['result'],'a refused save must leave the run unsettled')
+
+        # With the proof of the run, the same save is accepted.
+        status,saved=call('save',{'rev':s['rev'],'doc':grown,'wid':'party-with-proof','run':run['run']},token,'PUT')
+        self.assertEqual(status,200,saved)
+        with connect() as con:
+            row=con.execute('SELECT result FROM localro.runs WHERE account=%s AND key=%s',(aid,'party-run-0001')).fetchone()
+        self.assertIsNotNone(row['result'],'the run has to be marked as settled')
+        # The cleanup: the account and everything that points at it.
+        with connect() as con:
+            for table in ('migrations','services','writes','names','runs','sessions'):
+                con.execute(f'DELETE FROM localro.{table} WHERE account=%s',(aid,))
+            con.execute('DELETE FROM localro.accounts WHERE id=%s',(aid,))
+
 if __name__=='__main__':unittest.main(verbosity=2)
