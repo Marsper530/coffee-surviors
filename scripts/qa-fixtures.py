@@ -74,6 +74,11 @@ SUITES=[
     # suite of its own.  Without it the suite cannot even be imported.
     'scripts/test-backend.py',
     'scripts/qa_register.py',
+    # Every suite that writes into the database loads the guard before it
+    # imports anything else, so the guard has to be next to it in the
+    # container.  Without this file the suites fail on the missing
+    # module instead of refusing the production deployment.
+    'scripts/qa-guard.py',
 ]
 
 
