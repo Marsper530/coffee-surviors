@@ -51,8 +51,6 @@ import threading
 import time
 import urllib.request
 
-import websocket
-
 
 # The slot each piece of gear goes into, so the test can tell a weapon
 # from a shield.
@@ -93,6 +91,11 @@ class Client:
         self.alive = True
 
     def connect(self):
+        # The websocket client is imported here, not at the top of the
+        # file: a suite that cannot open a websocket still has to be
+        # able to load, so that the guard can refuse the production
+        # deployment before anything else fails.
+        import websocket
         self.socket = websocket.create_connection(WS, timeout=60)
         threading.Thread(target=self._read, daemon=True).start()
         self.socket.send(json.dumps({

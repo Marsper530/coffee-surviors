@@ -57,6 +57,13 @@ FIXTURES={
 }
 
 # The suites that read a fixture, so they are copied along with it.
+#
+# Every suite listed here has to run *inside* the container: it opens the
+# database of the deployment directly.  A suite that needs a websocket
+# client (`websocket-client`) does not belong in this list, because the
+# image does not install it -- `requirements.txt` carries the server's
+# own dependencies only.  The websocket suites run on the host against
+# the published port of the QA stack instead.
 SUITES=[
     'scripts/test-starter-entry.py',
     'scripts/test-authority.py',
