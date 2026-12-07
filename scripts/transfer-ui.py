@@ -52,6 +52,10 @@ def game_url():
     if env.exists():
         for line in env.read_text('utf-8-sig').splitlines():
             if line.startswith('COFFEE_PORT=') and line[12:].isdigit():port=line[12:]
+    # A disposable stack publishes its own port, so the environment may
+    # name it.  The production port stays the default.
+    override=os.environ.get('COFFEE_GAME_PORT','').strip()
+    if override.isdigit():port=override
     return f'http://127.0.0.1:{port}/'
 
 def backup(archive):

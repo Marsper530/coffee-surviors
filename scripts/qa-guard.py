@@ -55,8 +55,48 @@ def require_isolated_http(base):
     return text
 
 
+def require_isolated_ui(base):
+    """Refuse a UI base URL that points at the production deployment.
+
+    The browser suites open a page and then log in, so they write too.
+    They carry the URL in `COFFEE_UI_URL` and two of them derive a second
+    origin from it by replacing the host name with 'localhost', so the
+    check has to look at the port of every URL it is given.
+    """
+    for candidate in base:
+        require_isolated_http(candidate)
+    return base
+
+
 def require_isolated_env():
     """Refuse to run unless the environment declares the deployment disposable."""
     if os.environ.get(ISOLATED_ENV)!='1':
         raise RuntimeError(
             'Disposable deployment required: set %s=1' % ISOLATED_ENV)
+
+
+# The Compose project of the production deployment.  Compose derives the
+# project name from the directory, so the checkout that runs the game is
+# the one that owns this name.
+PRODUCTION_PROJECT='coffee-survivors'
+
+
+def require_isolated_compose():
+    """Refuse to run unless Compose is aimed at a throwaway project.
+
+    Some suites shell out to `docker compose exec`, which writes into the
+    database of whichever project the command resolves to.  Without
+    `COMPOSE_PROJECT_NAME` that is the production project, so the
+    environment has to name a different one.
+    """
+    project=os.environ.get('COMPOSE_PROJECT_NAME','').strip()
+    if not project:
+        raise RuntimeError(
+            'Disposable deployment required: set COMPOSE_PROJECT_NAME to a '
+            'throwaway Compose project (the production one is %r).'
+            % PRODUCTION_PROJECT)
+    if project==PRODUCTION_PROJECT:
+        raise RuntimeError(
+            'COMPOSE_PROJECT_NAME=%r is the production deployment.  Point it '
+            'at a throwaway Compose project instead.' % project)
+    return project

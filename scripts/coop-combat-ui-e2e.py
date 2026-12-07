@@ -96,14 +96,18 @@ import urllib.parse
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+from importlib.util import spec_from_file_location,module_from_spec
+import os as _os
+_spec=spec_from_file_location('qa_guard',_os.path.join(_os.path.dirname(__file__),'qa-guard.py'))
+_guard=module_from_spec(_spec);_spec.loader.exec_module(_guard)
 os.environ.setdefault('COFFEE_UI_URL', 'http://127.0.0.1:8799/')
 
 BASE = os.environ['COFFEE_UI_URL']
 BASE_B = os.environ.get('COFFEE_UI_URL_B') or BASE.replace('127.0.0.1', 'localhost')
-if '127.0.0.1:8787' in BASE or '127.0.0.1:8787' in BASE_B:
-    raise SystemExit(
-        "refusing to run against the production stack (127.0.0.1:8787): "
-        "pass a host:port for the QA stack, e.g. 127.0.0.1:8799")
+
+# The browser suites log in and write saves, so they must not be aimed at
+# the production deployment.
+_guard.require_isolated_ui((BASE, BASE_B))
 
 RESULTS = []
 STAGE = 'prontera'

@@ -11,6 +11,9 @@ from urllib.error import HTTPError
 from urllib.request import Request,urlopen
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 os.environ.setdefault('DATABASE_URL',os.environ.get('COFFEE_DATABASE_URL',''))
+from importlib.util import spec_from_file_location,module_from_spec
+_spec=spec_from_file_location('qa_guard',str(Path(__file__).with_name('qa-guard.py')))
+_guard=module_from_spec(_spec);_spec.loader.exec_module(_guard)
 # These contracts register accounts, settle runs and write into the
 # database they run against.  They are meant to run inside a disposable
 # deployment, never against the production one.
@@ -24,6 +27,9 @@ from psycopg.types.json import Jsonb
 # overridable so the same file can also be run against a stack that
 # publishes them on the host.
 BASE=os.environ.get('COFFEE_API_BASE','http://127.0.0.1:8786/api/')
+# The suite writes into the database it talks to, so it must not be aimed
+# at the production deployment.
+_guard.require_isolated_http(BASE)
 
 # The fixture account the contracts copy their state from.  It is a
 # read-only source: only its `doc` is read, and the contracts write into

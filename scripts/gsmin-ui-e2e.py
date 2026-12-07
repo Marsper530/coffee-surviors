@@ -38,14 +38,28 @@ import sys
 import time
 import urllib.error
 import urllib.request
-import websocket
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
+# The guard runs before the third-party modules are imported: it has to
+# refuse the production deployment before anything else can fail, because
+# a missing module would otherwise hide the refusal behind an
+# ImportError.
+from importlib.util import spec_from_file_location as _sf,module_from_spec as _ms
+_spec=_sf('qa_guard',os.path.join(os.path.dirname(os.path.abspath(__file__)),'qa-guard.py'))
+_guard=_ms(_spec);_spec.loader.exec_module(_guard)
+
 os.environ.setdefault('COFFEE_UI_URL', 'http://127.0.0.1:8799/')
 
 BASE = os.environ['COFFEE_UI_URL']
 HOST = BASE.split('://', 1)[1].split('/', 1)[0]
+
+# The browser suites log in and write saves, so they must not be aimed at
+# the production deployment.
+_guard.require_isolated_http(BASE)
+
+import websocket
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
 API = 'http://' + HOST + '/api/'
 
 RESULTS = []

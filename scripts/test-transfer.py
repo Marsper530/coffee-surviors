@@ -1,9 +1,17 @@
 """Real loopback HTTP + Docker PostgreSQL imports. Disposable accounts only."""
-import concurrent.futures,copy,hashlib,hmac,importlib.util,json,secrets,subprocess,sys,threading,unittest
+import concurrent.futures,copy,hashlib,hmac,importlib.util,json,os,secrets,subprocess,sys,threading,unittest
 from pathlib import Path
 from urllib.request import Request,urlopen
 from urllib.error import HTTPError
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+# This suite imports accounts into the database of the deployment it runs
+# against, twice over: once over HTTP and once through `docker compose
+# exec`.  Both have to be a throwaway stack, so the guard comes first: it
+# has to refuse the production deployment before anything else is
+# imported, because a missing module would otherwise hide the refusal.
+_spec=importlib.util.spec_from_file_location('qa_guard',ROOT/'scripts/qa-guard.py');_guard=importlib.util.module_from_spec(_spec);_spec.loader.exec_module(_guard)
+_guard.require_isolated_env()
+_guard.require_isolated_compose()
 from transfer_archive import parse_archive,ArchiveError
 spec=importlib.util.spec_from_file_location('transfer_ui',ROOT/'scripts/transfer-ui.py');ui=importlib.util.module_from_spec(spec);spec.loader.exec_module(ui)
 

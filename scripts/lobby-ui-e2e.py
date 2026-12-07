@@ -21,10 +21,27 @@ import os
 import sys
 import time
 import urllib.parse
-import websocket
 import urllib.request
+from importlib.util import spec_from_file_location as _spec_from_file_location,module_from_spec as _module_from_spec
 
 HERE = __file__.rsplit('/', 1)[0]
+
+# The guard is loaded before the modules it protects: it has to refuse the
+# production deployment before anything else is imported, because a missing
+# module would otherwise hide the refusal behind an ImportError.
+_spec=_spec_from_file_location('qa_guard',os.path.join(HERE,'qa-guard.py'))
+_guard=_module_from_spec(_spec);_spec.loader.exec_module(_guard)
+
+CDP = 'http://127.0.0.1:18800/json/list'
+BASE = os.environ.get('COFFEE_UI_URL', 'http://127.0.0.1:8799/')
+BASE_B = os.environ.get('COFFEE_UI_URL_B') or BASE.replace('127.0.0.1', 'localhost')
+
+# The lobby suite logs in and writes saves, so it must not be aimed at the
+# production deployment.  The check comes before the modules it protects
+# are imported, because a missing module would otherwise hide the refusal.
+_guard.require_isolated_ui((BASE, BASE_B))
+
+import websocket
 
 
 def _load(name, path):
@@ -37,16 +54,11 @@ def _load(name, path):
 e2e = _load('e2e', HERE + '/multiplayer-e2e.py')
 arena = _load('arena', HERE + '/arena-e2e.py')
 
-CDP = 'http://127.0.0.1:18800/json/list'
-BASE = os.environ.get('COFFEE_UI_URL', 'http://127.0.0.1:8787/')
-
 # The second player uses a second origin so the two tabs keep independent
 # localStorage sessions: the client stores the session under
 # 'ro-survivors-session', and a storage event makes the other tab switch
 # accounts, so both would end up connected as the same player.
 # 'localhost' and '127.0.0.1' are different origins for the same server.
-BASE_B = os.environ.get('COFFEE_UI_URL_B') or BASE.replace('127.0.0.1', 'localhost')
-
 # The multiplayer helper talks over HTTP/WS; keep it on the same deployment
 # as the browser page so a disposable QA stack is used end to end.
 _e2e_host = BASE.split('://', 1)[1].split('/', 1)[0]
