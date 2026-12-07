@@ -11,6 +11,11 @@ from urllib.error import HTTPError
 from urllib.request import Request,urlopen
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 os.environ.setdefault('DATABASE_URL',os.environ.get('COFFEE_DATABASE_URL',''))
+# These contracts register accounts, settle runs and write into the
+# database they run against.  They are meant to run inside a disposable
+# deployment, never against the production one.
+if os.environ.get('COFFEE_ISOLATED_TEST')!='1':
+    raise RuntimeError('Disposable deployment required: set COFFEE_ISOLATED_TEST=1')
 from standalone import connect
 from psycopg.types.json import Jsonb
 

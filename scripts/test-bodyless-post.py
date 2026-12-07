@@ -5,20 +5,35 @@ body as JSON, so an empty body raised and the logout was answered with
 400.  The client ignored the error and went on, so the session stayed
 alive and the token kept working.
 """
+# The guard comes first: it has to refuse the production deployment
+# before anything else is imported, because a missing module would
+# otherwise hide the refusal behind an ImportError.
+import sys
+from pathlib import Path
+from importlib.util import spec_from_file_location,module_from_spec
+_spec=spec_from_file_location('qa_guard',Path(__file__).with_name('qa-guard.py'))
+_guard=module_from_spec(_spec);_spec.loader.exec_module(_guard)
+BASE='http://127.0.0.1:8799'
+
 import json
 import os
 import secrets
 import sys
+from pathlib import Path
 import unittest
 import urllib.error
 import urllib.request
 
-BASE = 'http://127.0.0.1:8799'
 for _index, _argument in enumerate(sys.argv):
     if _argument.startswith('http'):
         BASE = _argument
         del sys.argv[_index]
         break
+
+# The base URL is only known now, so the guard runs here: it has to
+# refuse the production deployment before a single account is
+# registered.
+_guard.require_isolated_http(BASE)
 
 
 def call(action, body=None, token=None, method='POST', raw=None):

@@ -21,6 +21,16 @@ protocol to check the server refuses the fourth member with `partyErr`
 
 Usage:  python3 scripts/test-party-cap.py [base-url]
 """
+# The guard comes first: it has to refuse the production deployment
+# before anything else is imported, because a missing module would
+# otherwise hide the refusal behind an ImportError.
+import sys
+from pathlib import Path
+from importlib.util import spec_from_file_location,module_from_spec
+_spec=spec_from_file_location('qa_guard',Path(__file__).with_name('qa-guard.py'))
+_guard=module_from_spec(_spec);_spec.loader.exec_module(_guard)
+BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8799"
+_guard.require_isolated_http(BASE)
 import json
 import os
 import re
@@ -31,7 +41,6 @@ import urllib.request
 
 import websocket
 
-BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8799"
 # Default to the QA stack (8799), never to production (8787): this script
 # registers accounts, and test accounts must stay in the isolated QA
 # database.  Passing a base URL explicitly still works.

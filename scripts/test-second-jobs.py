@@ -1,7 +1,12 @@
 """Second-job integration contracts against disposable PostgreSQL accounts."""
-import copy,json,secrets,subprocess,sys,unittest
+import copy,json,os,secrets,subprocess,sys,unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+# These contracts write into the database they run against: they register
+# accounts, settle runs and delete what they own.  They are meant to run
+# inside a disposable deployment, never against the production one.
+if os.environ.get('COFFEE_ISOLATED_TEST')!='1':
+    raise RuntimeError('Disposable deployment required: set COFFEE_ISOLATED_TEST=1')
 from standalone import connect,native,password_hash
 from psycopg.types.json import Jsonb
 from importlib.util import spec_from_file_location,module_from_spec

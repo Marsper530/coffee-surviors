@@ -20,6 +20,17 @@ one; the row belongs to the test account this script registers.
 
 Usage:  python3 scripts/test-loot-timer.py [base-url]
 """
+# The guard comes first: it has to refuse the production deployment
+# before anything else is imported, because a missing module would
+# otherwise hide the refusal behind an ImportError.
+import sys
+from pathlib import Path
+from importlib.util import spec_from_file_location,module_from_spec
+_spec=spec_from_file_location('qa_guard',Path(__file__).with_name('qa-guard.py'))
+_guard=module_from_spec(_spec);_spec.loader.exec_module(_guard)
+BASE=sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8799"
+_guard.require_isolated_http(BASE)
+
 import importlib.util
 import json
 import os
@@ -31,7 +42,6 @@ from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8799"
 # The QA stack (8799) by default: this registers accounts, and the test
 # accounts must stay in the isolated QA database.
 PROJECT = 'coffee-survivors-qa'

@@ -8,11 +8,22 @@ plaza, and the party roster carried the same wrong name.
 
 Usage:  python3 scripts/test-plaza-character.py [base-url]
 """
+# The guard comes first: it has to refuse the production deployment
+# before anything else is imported, because a missing module would
+# otherwise hide the refusal behind an ImportError.
+import sys
+from pathlib import Path
+from importlib.util import spec_from_file_location,module_from_spec
+_spec=spec_from_file_location('qa_guard',Path(__file__).with_name('qa-guard.py'))
+_guard=module_from_spec(_spec);_spec.loader.exec_module(_guard)
+BASE=sys.argv[1] if len(sys.argv)>1 else "http://127.0.0.1:8799"
+_guard.require_isolated_http(BASE)
+
 import asyncio,json,sys,time
 import urllib.request
 import websockets
 
-BASE=sys.argv[1] if len(sys.argv)>1 else "http://127.0.0.1:8799"
+from pathlib import Path
 WS=BASE.replace("http","ws")+"/ws?l=1"
 # The default is the QA stack (8799), never production (8787): this test
 # registers accounts, and test accounts belong in the isolated QA
