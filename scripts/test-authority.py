@@ -5,10 +5,13 @@ import os
 from pathlib import Path
 import secrets
 import sys
+import time
 import unittest
 from urllib.error import HTTPError
 from urllib.request import Request,urlopen
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import qa_register
 from standalone import connect
 from psycopg.types.json import Jsonb
 
@@ -26,10 +29,15 @@ class Authority(unittest.TestCase):
 
     def account(self,doc=None):
         login={'name':'authqa'+secrets.token_hex(4),'password':secrets.token_hex(16)}
-        status,a=self.call('register',login|{'doc':{}});self.assertEqual(status,200)
+        # The server limits the registrations of one address to 24 a
+        # minute, so a suite that runs after others in the same minute
+        # has to wait for the window instead of failing.
+        status,a=qa_register.register(self.call,login|{'doc':{}})
+        self.assertEqual(status,200)
         with connect() as con:
             con.execute('UPDATE localro.accounts SET doc=%s WHERE id=%s',(Jsonb(doc or self.f['doc']),a['id']))
-        status,a=self.call('login',login);self.assertEqual(status,200)
+        status,a=qa_register.login(self.call,login)
+        self.assertEqual(status,200)
         return a,login
 
     def save(self,a,doc,**extra):

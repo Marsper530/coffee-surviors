@@ -5,11 +5,14 @@ import json
 import os
 from pathlib import Path
 import secrets
+import sys
 import unittest
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT));sys.path.insert(0,str(ROOT/'scripts'))
+import qa_register
 
 class LootContracts(unittest.TestCase):
     @classmethod
@@ -62,7 +65,7 @@ class LootContracts(unittest.TestCase):
         self.assertEqual(self.call('save',dict(doc=first['doc'],rev=first['rev'],wid='loot-save-'+secrets.token_hex(8)),self.token,'PUT')[0],200)
         self.assertEqual(self.call('logout',{},self.token)[0],200)
         self.assertEqual(self.call('save',token=self.token)[0],401)
-        status,login=self.call('login',dict(name=self.name,password=self.password));self.assertEqual(status,200,login)
+        status,login=qa_register.login(self.call,dict(name=self.name,password=self.password));self.assertEqual(status,200,login)
         type(self).token=login['token'];self.assertEqual(login['doc'],first['doc'])
 
     def test_02_other_original_summon_registries(self):

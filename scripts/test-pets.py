@@ -54,6 +54,8 @@ RULES = json.loads((ROOT / 'client/rules.json').read_text('utf8'))
 
 import pets as pets_mod
 from standalone import connect
+sys.path.insert(0, str(ROOT / 'scripts'))
+import qa_register
 
 EGG = {pet: entry['egg'] for pet, entry in RULES['petDrops'].items()}
 
@@ -108,11 +110,7 @@ class PetCase(unittest.TestCase):
         pass instead of failing.
         """
         body = dict(name=self.name, password=self.password, doc=self.doc)
-        for attempt in range(4):
-            status, account = self.call('register', body)
-            if status != 429:
-                return status, account
-            time.sleep(20)
+        status, account = qa_register.register(self.call, body)
         return status, account
 
     def call(self, action, body=None, token=None, method=None):
@@ -295,7 +293,7 @@ class PetCase(unittest.TestCase):
         monster = pets_mod.pet_by_egg(RULES, value['granted']['eggs'][0])
         self.assertEqual(self.call('logout', {}, self.token)[0], 200)
         self.assertEqual(self.call('save', token=self.token)[0], 401)
-        status, login = self.call('login', dict(name=self.name, password=self.password))
+        status, login = qa_register.login(self.call, dict(name=self.name, password=self.password))
         self.assertEqual(status, 200, login)
         self.token = login['token']
         self.assertIn(monster, self.pets(login['doc']))

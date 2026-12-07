@@ -8,7 +8,8 @@ import unittest
 from urllib.error import HTTPError
 from urllib.request import Request,urlopen
 
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT));sys.path.insert(0,str(ROOT/'scripts'))
+import qa_register
 from standalone import connect,valid_doc
 from psycopg.types.json import Jsonb
 
@@ -79,7 +80,7 @@ class EquipmentHTTP(unittest.TestCase):
         print('PASS complete class/gender/slot HTTP cases:',len(fixtures),flush=True)
         self.assertEqual(self.call('logout',{},token)[0],200)
         self.assertEqual(self.call('save',token=token)[0],401)
-        status,relogin=self.call('login',dict(name=name,password=password));self.assertEqual(status,200,relogin)
+        status,relogin=qa_register.login(self.call,dict(name=name,password=password));self.assertEqual(status,200,relogin)
         self.assertEqual(relogin['doc'],case['after']);self.assertEqual(relogin['trade'],expected_trade(case['after'],items));token=relogin['token']
         # Previously committed receipts may contain the old malformed projection.
         with connect() as con:

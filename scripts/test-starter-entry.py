@@ -9,10 +9,13 @@ import sys
 import unittest
 from unittest.mock import patch
 import subprocess
+import time
 from urllib.error import HTTPError
 from urllib.request import Request,urlopen
 
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+sys.path.insert(0,str(ROOT/'scripts'))
+import qa_register
 
 
 class StarterEntry(unittest.TestCase):
@@ -25,7 +28,17 @@ class StarterEntry(unittest.TestCase):
         except HTTPError as e:return e.code,json.load(e)
 
     def register(self):
-        status,r=self.call('register',dict(name='starter'+secrets.token_hex(4),password='SyntheticStarterQAOnly!',doc={}))
+        """Register the account of this case.
+
+        The server limits the registrations of one address to 24 a
+        minute.  This suite alone registers nineteen accounts -- nine
+        jobs times two genders -- so it can run into the limit of the
+        suites that ran before it in the same minute.  Waiting for the
+        window is the honest answer: the refusal is the server's, and
+        it is not a defect of the starter rules this suite checks.
+        """
+        body=dict(name='starter'+secrets.token_hex(4),password='SyntheticStarterQAOnly!',doc={})
+        status,r=qa_register.register(self.call,body)
         self.assertEqual(status,200,r);return r['token']
 
     @classmethod
@@ -84,6 +97,16 @@ class StarterEntry(unittest.TestCase):
 
     def test_04_partial_deployment_fails_closed(self):
         from standalone import native,Reject
+        # The previous rules are run through a bridge that lives in
+        # `var/`, and `var/` is not part of the image.  Without the
+        # bridge the engine cannot start, so the refusal this case is
+        # about never happens: the case would report a plain `400`
+        # instead of the `503` it is looking for, which reads like a
+        # product defect rather than a missing fixture.  Say so.
+        bridge=ROOT/'var/starter-compat-bridge.mjs'
+        self.assertTrue(bridge.exists(),
+            'the previous rules are missing: run `node scripts/test-starter-rules.mjs` '
+            'and copy `var/` into the container with `python scripts/qa-fixtures.py`')
         actual_run=subprocess.run
         def previous_validator(args,**kwargs):
             if args[0]=='node':return actual_run(['node',str(ROOT/'var/starter-compat-bridge.mjs')],**kwargs)

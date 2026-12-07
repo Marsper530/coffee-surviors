@@ -12,7 +12,8 @@ from urllib.error import HTTPError
 from urllib.request import Request,urlopen
 from unittest.mock import patch
 
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT));sys.path.insert(0,str(ROOT/'scripts'))
+import qa_register
 from standalone import connect,native,Reject
 
 
@@ -56,7 +57,7 @@ class Story(unittest.TestCase):
                 body=dict(rev=0,doc=doc,run=run['run'],wid='story-'+secrets.token_hex(12))
                 first=self.call('save',body,a['token'],'PUT');self.assertEqual(first[0],200,first[1]);self.assertEqual(len(first[1]['storyItems']),1)
                 self.assertEqual(self.call('save',body,a['token'],'PUT'),first)
-                status,state=self.call('login',login);self.assertEqual(status,200)
+                status,state=qa_register.login(self.call,login);self.assertEqual(status,200)
                 self.assertEqual(state['rev'],1);self.assertEqual(state['doc'],doc)
                 self.assertEqual(self.call('op',dict(op='runstate',key='unused'),a['token'])[1]['s'],'open')
                 with connect() as con:self.assertTrue(con.execute('SELECT result FROM localro.runs WHERE id=%s',(run['run'],)).fetchone()['result']['settled'])
