@@ -35,6 +35,14 @@ FIXTURES={
     'var/starter-compat-engine.mjs':'scripts/test-starter-rules.mjs',
     'var/authority-fixtures.json':'scripts/test-authority-rules.mjs',
     'var/story-fixtures.json':'scripts/test-story-rules.mjs',
+    # The story suite writes this engine only when it is *not* asked to
+    # project a single settlement.  `test-second-jobs.py` calls it with
+    # `--project`, which reads the engine instead of writing it: without
+    # the file the projection dies with ERR_MODULE_NOT_FOUND, and the
+    # castle case reports a module error where it means to report a
+    # settlement.  It is the same missing-fixture trap as the starter
+    # bridge above.
+    'var/story-test-engine.mjs':'scripts/test-story-rules.mjs',
     'var/equipment-fixtures.json':'scripts/test-equipment-rules.mjs',
 }
 
@@ -48,6 +56,13 @@ SUITES=[
     'scripts/test-loot.py',
     'scripts/test-pets.py',
     'scripts/test-native-pipe.py',
+    'scripts/test-second-jobs.py',
+    'scripts/test-second-job-rules.mjs',
+    'scripts/test-story-rules.mjs',
+    # `test-second-jobs.py` imports the HTTP helper from `test-backend.py`
+    # by path, so that file is a dependency of the suite rather than a
+    # suite of its own.  Without it the suite cannot even be imported.
+    'scripts/test-backend.py',
     'scripts/qa_register.py',
 ]
 
