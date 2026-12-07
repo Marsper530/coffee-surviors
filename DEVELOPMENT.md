@@ -50,6 +50,19 @@
 **整理命令：**開發環境需 Python＋Pillow、Node.js 及 curl。執行 `python -X utf8 scripts/mirror-official.py --check` 只檢查依賴、圖片解析與不可變檔案雜湊；缺漏時退出非零、不更新鎖檔。執行不帶 `--check` 的同一腳本才補抓缺漏／修復損壞檔，下載先存暫存檔，驗證成功才替換；全部通過才更新 assets-lock。不能把 HTTP 200 的 HTML 錯誤頁、截斷資料或錯版雜湊當作成功。允許原版鎖檔已明訂為空的 walls.bin，不把合法空牆資料當成缺圖。`build/main-B5fPZH1M.js`、index.html、sw.js、status.json 是本機產生物，不以歷史原版雜湊驗證或覆寫；缺少時先執行 prepare-client。
 **最小案例與發布：**`python -X utf8 scripts/test-asset-mirror.py` 驗路徑越界拒絕、HTML 不覆蓋既有檔、失敗不發布半檔、合法空 binary 與 immutable hash；`node scripts/test-assets-ui.cjs` 以原版動態定義列出 32 張實際 HTTP 圖，逐張確認 200、PNG、鎖檔 hash、24×24 解碼，截圖於私人 `var/runitems-assets-preview.png`。新增動態資產路徑、改素材 manifest 或發布下載包時觸發同集合，尚未接入 CI。玩家使用提交後的完整 ZIP 即含圖檔，無需在玩家電腦執行素材下載器。發布／回復須同批處理圖檔、鎖檔與工具；本次只 commit，依使用者要求等確認後才 push。
 ## 修改紀錄
+- 2026-12-07：確認 Moxper／EasonRO 歷史 `bad` 的根因，並把它鎖進 regression。
+  **根因：**`native-engine.mjs` 的 `secondJobsValidate` 有一條規則：**二轉角色（rank ≥ 2）的 jobLevel／jobExp 成長，必須有 run 證明**。沒有證明時回 `bad|character.growth`。這是對的規則（成長必須由一場 run 買到），但有兩件事讓玩家真的損失：
+  1. **被拒的 save 不留下任何痕跡**：`localro.writes` 沒有該筆、`localro.runs.result` 維持 NULL。玩家看到的是「結算失敗」，而 run 也永遠停在未結算。
+  2. **client 端有 race**：run 在 `/api/run` 回應前就結束時，回應到達後 account state 裡的 run 已經過期，成長的 save 因此沒有證明 → 被拒 → run 損失。這正是 `85303eb` 修掉的（guard `g.ended&&hB(a)` 把過期 run 從 `run` 移到 `claim`）。
+  **證據（正式庫唯讀）：**
+  - 未結算的 run 共 13 筆，其中 **4 筆屬於二轉角色**（Moxper `mvp_arena`／`prontera` 12-03、EasonRO `mvp_arena` 12-03、EasonRO `sunken` **12-06 20:46 台北**）；其餘 9 筆是 rank-1 的 QA／測試殘留帳號（`qa*`、`bt6c246e3a`、`nx48ddabd5`），與二轉無關。
+  - 全庫 `result` 為 NULL 且角色是二轉的 run **恰好就是上述 4 筆**，沒有漏網。
+  - `result` 只有 `{"settled": true}`（沒有 `granted`）的 75 筆 = **save 成功、但後續 loot op 被拒或未送出**；這是另一類（單機結算被 `clock`／`kills` 擋下），與二轉成長無關。
+  - EasonRO 12-06 12:46:25 那筆與 gerald 同一場 party（`party=eWoHCUE_d2JZ-zz1lo0FX0zP`）的 run 只差 0.000287 秒：**gerald 用 rank-1 archer → settled；EasonRO 用 rank-2 sage → 未結算**。這正是 rank 2 的分水嶺。
+  - 以正式角色形狀實測 native engine：rank-2（assassin／sage）無證明 → `bad|character.growth`；有證明 → 通過；rank-1（archer）無證明也通過（成長規則只作用在 rank ≥ 2）。
+  **新增 regression：**`scripts/test-second-jobs.py` 的 `test_07_a_rank_two_character_needs_the_proof_of_its_run`。斷言兩半：無證明的成長 save 被拒（400 `bad`）、**不留下 write row**、**run 的 result 維持 NULL**（＝玩家看到 run 損失）；有證明的同一份 save 被接受（200）且 run 被標記 settled。角色用的是玩家真實的二轉形狀（job 即 rank-2 職業、無 `promotion` 欄、`localSecondJob`、二轉 talents）。
+  **實測：**`test-second-jobs.py` 7/7 PASS（先前 6/6）。
+  **版本：**`scripts/test-second-jobs.py`。僅測試，不影響產品程式，正式環境未重新部署、正式庫未讀寫。
 - 2026-12-07：修好 QA fixture 帳號「每次重建 volume 就消失」的老毛病，並移除 repository 裡的正式密碼雜湊。
   **問題：**`test-second-jobs.py`、`test-backend.py`、`test-transfer.py`、`sell-ui-e2e.py` 都以帳號 `coffeeqa1202` 的 **doc** 為狀態來源。那個帳號存在於「被測部署」的資料庫；正式庫有它，但一次性的隔離 QA volume 沒有，於是 `down -v` 之後這些 suite 在還沒測到任何東西之前就先掛掉（`TypeError`／找不到 fixture 帳號），看起來像產品缺陷而不是環境問題。
   **修法：**`scripts/qa-fixtures.py` 現在會把 `scripts/fixtures/qa-account-coffeeqa1202.json` 種進該部署的資料庫。種之前會先刪掉指向該帳號的各表資料列（`migrations`／`services`／`writes`／`names`／`runs`／`sessions`），否則 foreign key 會擋下帳號刪除，而帳號每次都會拿到新的 id。
