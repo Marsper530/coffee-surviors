@@ -2,6 +2,7 @@
 import copy,json,os,secrets,subprocess,sys,unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 # These contracts write into the database they run against: they register
 # accounts, settle runs and delete what they own.  They are meant to run
 # inside a disposable deployment, never against the production one.  The
@@ -26,6 +27,7 @@ _guard=_load_guard(__file__)
 _guard.require_isolated_env()
 from standalone import connect,native,password_hash
 from psycopg.types.json import Jsonb
+import qa_register
 from importlib.util import spec_from_file_location,module_from_spec
 spec=spec_from_file_location('contracts',Path(__file__).with_name('test-backend.py'));http=module_from_spec(spec);spec.loader.exec_module(http)
 call=http.call
@@ -47,7 +49,7 @@ class SecondJobs(unittest.TestCase):
             cls.original['characters.v1']=json.dumps(cls.chars)
             account=json.loads(cls.original['account.v1']);account['kafra']=1000;cls.original['account.v1']=json.dumps(account)
             cls.aid=con.execute('INSERT INTO localro.accounts(name,password_hash,doc) VALUES(%s,%s,%s) RETURNING id',(cls.name,password_hash('SecondQA1202!'),Jsonb(cls.original))).fetchone()['id']
-        status,cls.login=call('login',{'name':cls.name,'password':'SecondQA1202!'});assert status==200,cls.login
+        status,cls.login=qa_register.login(call,{'name':cls.name,'password':'SecondQA1202!'});assert status==200,cls.login
         cls.token=cls.login['token']
 
     def snapshot(self):
@@ -73,7 +75,7 @@ class SecondJobs(unittest.TestCase):
         s=self.snapshot();doc=copy.deepcopy(s['doc']);chars=json.loads(doc['characters.v1'])
         c=next(c for c in chars if c['job']=='wizard');c['spec']=0;c['talents']={'wizard.0.s1':1}
         doc['characters.v1']=json.dumps(chars);status,r=self.write(s,doc);self.assertEqual(status,200,r)
-        status,r=call('login',{'name':self.name,'password':'SecondQA1202!'});self.assertEqual(status,200,r)
+        status,r=qa_register.login(call,{'name':self.name,'password':'SecondQA1202!'});self.assertEqual(status,200,r)
         c=next(c for c in json.loads(r['doc']['characters.v1']) if c['job']=='wizard');self.assertEqual(c['spec'],0);self.assertEqual(c['talents'],{'wizard.0.s1':1})
 
     def test_03_forgery_stale_and_ownership(self):
@@ -109,7 +111,7 @@ class SecondJobs(unittest.TestCase):
         name='sjcastle'+secrets.token_hex(3)
         with connect() as con:
             aid=con.execute('INSERT INTO localro.accounts(name,password_hash,doc) VALUES(%s,%s,%s) RETURNING id',(name,password_hash('SecondQA1202!'),Jsonb(doc))).fetchone()['id']
-        status,s=call('login',{'name':name,'password':'SecondQA1202!'});self.assertEqual(status,200,s);token=s['token']
+        status,s=qa_register.login(call,{'name':name,'password':'SecondQA1202!'});self.assertEqual(status,200,s);token=s['token']
         promoted=copy.deepcopy(doc);pending=copy.deepcopy(c);pending['promotion']='wizard';pending['stagesCleared']=['prt_castle'];promoted['characters.v1']=json.dumps([pending])
         migrated=native(promoted,{'op':'secondJobsMigrate'})['doc']
         body={'rev':s['rev'],'doc':migrated,'wid':'second-castle-gate'}

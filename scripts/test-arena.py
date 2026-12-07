@@ -65,6 +65,8 @@ _guard=_load_guard(__file__)
 # somewhere else would otherwise read the wrong directory.
 ROOT = Path(_guard.find_root(__file__))
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / 'scripts'))
+import qa_register
 
 
 RULES = json.loads((ROOT / 'client/rules.json').read_text('utf8'))
@@ -134,7 +136,7 @@ class Arena(unittest.TestCase):
                    'account.v1': json.dumps({'inventory': [], 'cards': {}, 'kafra': 0,
                                              'materials': {}, 'unlocks': []})}
         login = {'name': 'ar' + secrets.token_hex(6), 'password': self.password}
-        status, account = call('register', login | {'doc': doc})
+        status, account = qa_register.register(call, login | {'doc': doc})
         self.assertEqual(status, 200, account)
         return account, login
 

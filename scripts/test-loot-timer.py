@@ -44,6 +44,10 @@ _guard=_load_guard(__file__)
 BASE=sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8799"
 _guard.require_isolated_http(BASE)
 
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0,str(_Path(__file__).resolve().parent))
+
 import importlib.util
 import json
 import os
@@ -54,6 +58,7 @@ import time
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
+import qa_register
 
 # The QA stack (8799) by default: this registers accounts, and the test
 # accounts must stay in the isolated QA database.
@@ -104,7 +109,7 @@ def main():
     cid = json.loads(doc['characters.v1'])[0]['id']
 
     name = 'qaT' + secrets.token_hex(4)
-    status, account = call('register', {'name': name, 'password': secrets.token_hex(16), 'doc': doc})
+    status, account = qa_register.register(call, {'name': name, 'password': secrets.token_hex(16), 'doc': doc})
     assert status == 200, 'register failed: %r' % account
     token = account['token']
     aid = account['id']

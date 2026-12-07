@@ -89,7 +89,7 @@ class EquipmentHTTP(unittest.TestCase):
         self.assertGreaterEqual(len(fixtures),460)
         items=json.loads((ROOT/'client/rules.json').read_text('utf8'))['items']
         name='equipqa'+secrets.token_hex(4);password='EquipmentQA-'+secrets.token_hex(8)
-        status,login=self.call('register',dict(name=name,password=password,doc={}))
+        status,login=qa_register.register(self.call,dict(name=name,password=password,doc={}))
         self.assertEqual(status,200,login);self.assertEqual(login['trade'],EMPTY)
         token=login['token'];aid=login['id']
         for index,case in enumerate(fixtures):

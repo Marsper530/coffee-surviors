@@ -36,6 +36,7 @@ from pathlib import Path
 import unittest
 import urllib.error
 import urllib.request
+import qa_register
 
 for _index, _argument in enumerate(sys.argv):
     if _argument.startswith('http'):
@@ -47,6 +48,10 @@ for _index, _argument in enumerate(sys.argv):
 # refuse the production deployment before a single account is
 # registered.
 _guard.require_isolated_http(BASE)
+
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0,str(_Path(__file__).resolve().parent))
 
 
 def call(action, body=None, token=None, method='POST', raw=None):
@@ -71,7 +76,7 @@ def call(action, body=None, token=None, method='POST', raw=None):
 class BodylessPost(unittest.TestCase):
     def test_01_logout_without_a_body_ends_the_session(self):
         name = ('bl' + secrets.token_hex(4))[:16]
-        status, account = call('register', {
+        status, account = qa_register.register(call, {
             'name': name, 'password': 'LocalQA123!',
             'doc': {'characters.v1': json.dumps([]), 'account.v1': json.dumps({})},
         })
@@ -92,7 +97,7 @@ class BodylessPost(unittest.TestCase):
 
     def test_02_a_body_is_still_read(self):
         name = ('bl' + secrets.token_hex(4))[:16]
-        status, account = call('register', {
+        status, account = qa_register.register(call, {
             'name': name, 'password': 'LocalQA123!',
             'doc': {'characters.v1': json.dumps([]), 'account.v1': json.dumps({})},
         })

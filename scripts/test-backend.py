@@ -10,6 +10,7 @@ import unittest
 from urllib.error import HTTPError
 from urllib.request import Request,urlopen
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 os.environ.setdefault('DATABASE_URL',os.environ.get('COFFEE_DATABASE_URL',''))
 def _load_guard(suite_file):
     import importlib.util
@@ -34,6 +35,7 @@ if os.environ.get('COFFEE_ISOLATED_TEST')!='1':
     raise RuntimeError('Disposable deployment required: set COFFEE_ISOLATED_TEST=1')
 from standalone import connect
 from psycopg.types.json import Jsonb
+import qa_register
 
 # The suite is meant to run *inside* the container it tests: the API port
 # (8786) and the database are only reachable there.  Both are
@@ -60,7 +62,7 @@ def call(action,body=None,token=None,method=None):
 class Contracts(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        status,account=call('register',{'name':'qa'+secrets.token_hex(5),'password':'LocalQA123!','doc':{}})
+        status,account=qa_register.register(call,{'name':'qa'+secrets.token_hex(5),'password':'LocalQA123!','doc':{}})
         assert status==200
         cls.token=account['token'];cls.aid=account['id']
         with connect() as con:

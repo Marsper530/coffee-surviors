@@ -58,7 +58,7 @@ class Story(unittest.TestCase):
         if skip:
             chars=json.loads(doc['characters.v1']);other=copy.deepcopy(chars[0]);other.update(id='previous-story',slot=1,stagesCleared=[stage],equipped={},storyWeapon=True,storyWeaponIds=[1110]);chars.append(other);doc['characters.v1']=json.dumps(chars)
         name='storyqa'+secrets.token_hex(4);password=secrets.token_hex(16)
-        status,account=self.call('register',dict(name=name,password=password,doc=doc));self.assertEqual(status,200)
+        status,account=qa_register.register(self.call,dict(name=name,password=password,doc=doc));self.assertEqual(status,200)
         body=dict(stage=stage,char=fixture['char'],key='story-'+secrets.token_hex(8),storyProtocol=1,**({'skip':True} if skip else {}))
         status,run=self.call('run',body,account['token']);self.assertEqual(status,200,run)
         self.assertEqual(self.call('run',body,account['token']),(status,run),'Run retry must keep its original offer')
@@ -106,7 +106,7 @@ class Story(unittest.TestCase):
         for op in ['storyValidate','storyOffers']:
             self.assertEqual(self.call('op',dict(op=op,next=original,offer={'version':1,'offers':[]},wid='story-internal-'+secrets.token_hex(8)),a['token'])[0],501)
         self.assertEqual(self.call('save',dict(rev=0,doc=original,run=run['run'],wid='story-no-auth'),'','PUT')[0],401)
-        status,other=self.call('register',dict(name='storyqa'+secrets.token_hex(4),password=secrets.token_hex(16),doc={}));self.assertEqual(status,200)
+        status,other=qa_register.register(self.call,dict(name='storyqa'+secrets.token_hex(4),password=secrets.token_hex(16),doc={}));self.assertEqual(status,200)
         self.assertIn(self.save(other,run,original)[0],(400,403))
         self.assertEqual(self.call('save',dict(rev=0,doc=original,storyItems=[item],wid='story-forged-proof'),a['token'],'PUT')[0],403)
 
@@ -141,7 +141,7 @@ class Story(unittest.TestCase):
             self.assertEqual(archived['before_doc'],doc)
 
     def test_06_mixed_versions_fail_closed(self):
-        fixture=self.fixtures[0];status,a=self.call('register',dict(name='storyqa'+secrets.token_hex(4),password=secrets.token_hex(16),doc=fixture['before']));self.assertEqual(status,200)
+        fixture=self.fixtures[0];status,a=qa_register.register(self.call,dict(name='storyqa'+secrets.token_hex(4),password=secrets.token_hex(16),doc=fixture['before']));self.assertEqual(status,200)
         self.assertEqual(self.call('run',dict(stage=fixture['stage'],char=fixture['char'],key='old-story-protocol'),a['token'])[0],426)
         for version in [None,True,2]:
             reply={'storyGrantsVersion':version,'doc':{},'items':[]}

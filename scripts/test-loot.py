@@ -48,7 +48,7 @@ class LootContracts(unittest.TestCase):
         cls.doc.pop('stages-seen.v1.pipe-qa-0')
         cls.cid=json.loads(cls.doc['characters.v1'])[0]['id']
         cls.name='lootqa'+secrets.token_hex(4);cls.password=secrets.token_hex(16)
-        status,cls.account=cls.call('register',dict(name=cls.name,password=cls.password,doc=cls.doc))
+        status,cls.account=qa_register.register(cls.call,dict(name=cls.name,password=cls.password,doc=cls.doc))
         assert status==200,cls.account
         cls.token=cls.account['token']
 
@@ -129,7 +129,7 @@ class LootContracts(unittest.TestCase):
                 self.assertEqual(self.snapshot()['doc'],before['doc']);self.assertEqual(self.snapshot()['rev'],before['rev'])
         body=dict(op='loot',key=self.start(),secs=0,kills={},dr={})
         self.assertEqual(self.call('op',body)[0],401)
-        status,other=self.call('register',dict(name='lootqa'+secrets.token_hex(4),password=secrets.token_hex(16),doc={}))
+        status,other=qa_register.register(self.call,dict(name='lootqa'+secrets.token_hex(4),password=secrets.token_hex(16),doc={}))
         self.assertEqual(status,200);self.assertEqual(self.call('op',body,other['token'])[0],403)
 
 if __name__=='__main__':unittest.main(verbosity=2)
