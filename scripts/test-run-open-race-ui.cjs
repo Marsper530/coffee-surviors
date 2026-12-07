@@ -56,6 +56,11 @@ const GUARD = 'g.ended&&hB(a),Di=0';
 const STAGE = 'prontera';
 const CHARACTER_NAME = 'Race QA';
 const CHARACTER_ID = 'race-qa-mage';
+// The real character: a copy of a player who has already turned their
+// second job, with the talents they really had.
+const REAL_FIXTURE = path.join(root, 'scripts/fixtures/second-job-assassin.json');
+const REAL_CHARACTER_NAME = 'Race Real';
+const REAL_CHARACTER_ID = 'race-real-assassin';
 
 function psql(sql) {
   // psql reads the statement from stdin when it is not a terminal, so the
@@ -104,6 +109,23 @@ function secondJobDoc() {
   return doc;
 }
 
+// The same race, but with a real character: one that has already turned
+// its second job, with the talents it really had.  A synthetic character
+// can hide a difference between the two rank-2 shapes -- the real one
+// carries the talents of a second job, and the server checks those when
+// the character grows.
+function realCharacterDoc() {
+  const doc = JSON.parse(fs.readFileSync(REAL_FIXTURE, 'utf8'));
+  const characters = JSON.parse(doc['characters.v1']);
+  const character = characters[0];
+  assert.ok(character.localSecondJob,
+    'The fixture must hold a character that has turned its second job');
+  character.id = REAL_CHARACTER_ID;
+  character.name = REAL_CHARACTER_NAME;
+  doc['characters.v1'] = JSON.stringify(characters);
+  return doc;
+}
+
 function servedBundle(variant) {
   const bundle = fs.readFileSync(BUNDLE, 'utf8');
   // The hooks are the game's own functions: `Rw` settles a run (it grows
@@ -136,10 +158,13 @@ function endedRun() {
   };
 }
 
-async function playVariant(variant) {
+async function playVariant(variant, characterKind = 'synthetic') {
   const name = 'raceqa' + crypto.randomBytes(4).toString('hex');
   const password = crypto.randomBytes(16).toString('hex');
-  const doc = secondJobDoc();
+  const real = characterKind === 'real';
+  const doc = real ? realCharacterDoc() : secondJobDoc();
+  const characterName = real ? REAL_CHARACTER_NAME : CHARACTER_NAME;
+  const characterId = real ? REAL_CHARACTER_ID : CHARACTER_ID;
 
   const inserted = psql(
     "INSERT INTO localro.accounts(name,password_hash,doc) VALUES" +
@@ -203,7 +228,7 @@ async function playVariant(variant) {
     if (await start.isVisible()) await start.click();
 
     // The account already has the character, so the slot list offers it.
-    const slot = page.locator('#slots .slot').filter({has: page.locator('.slot-name', {hasText: CHARACTER_NAME})});
+    const slot = page.locator('#slots .slot').filter({has: page.locator('.slot-name', {hasText: characterName})});
     await slot.first().waitFor({timeout: 20000});
     await slot.first().click();
     await page.locator('#btn-play').click();
@@ -243,8 +268,9 @@ async function playVariant(variant) {
       const before = {jobLevel: character.jobLevel, jobExp: character.jobExp};
       window.raceQA.endRun(character, result);
       return {before, after: {jobLevel: character.jobLevel, jobExp: character.jobExp}};
-    }, [CHARACTER_ID, endedRun()]);
+    }, [characterId, endedRun()]);
     console.log(`[${variant}] the character grew: jobLevel ${growth.before.jobLevel} -> ${growth.after.jobLevel}, jobExp ${growth.before.jobExp} -> ${growth.after.jobExp}`);
+    console.log(`[${variant}] character: ${characterName} (${characterKind})`);
     assert.notDeepEqual(growth.after, growth.before, 'The character has to grow in the run');
 
     // The save that carries that growth waits: the run is still being
@@ -318,7 +344,34 @@ async function playVariant(variant) {
   assert.ok(broken.length > 0,
     'Without the guard the save of the grown character must be refused');
 
+  // The same race, with a character that has really turned its second
+  // job.  A synthetic character can hide a difference between the two
+  // rank-2 shapes: the real one carries the talents of a second job, and
+  // the server checks those when the character grows.
+  console.log('\n--- the same race, with the real character ---');
+  const realPatched = await playVariant('patched', 'real');
+  assert.equal(realPatched.during, 0,
+    'While the run is being opened the save has to wait for the proof');
+  assert.equal(realPatched.meta.run, undefined,
+    'A run that ended while it was being opened must not stay in the account state');
+  assert.equal(realPatched.meta.claim, realPatched.runId,
+    'The finished run has to be kept as the proof the save needs');
+  const realRefused = realPatched.saves.filter(s => s.status === 400 || s.error === 'bad');
+  assert.equal(realRefused.length, 0,
+    'The save of the real character must not be refused: ' + JSON.stringify(realRefused));
+  assert.ok(realPatched.saves.some(s => s.run === realPatched.runId),
+    'The save of the real character has to carry the run proof: ' + JSON.stringify(realPatched.saves));
+  assert.equal(realPatched.dialogs.length, 0,
+    'The player must not be shown a refusal: ' + JSON.stringify(realPatched.dialogs));
+
+  const realUnguarded = await playVariant('unguarded', 'real');
+  const realBroken = realUnguarded.saves.filter(s => s.status === 400 || s.error === 'bad');
+  assert.ok(realBroken.length > 0,
+    'Without the guard the save of the real character must be refused too');
+
   console.log('\nPASS: a run that ends while it is being opened keeps its proof,');
   console.log('      the save carries it and the server answers 200; without the');
   console.log('      guard the same save is refused with "bad".');
+  console.log('      The same holds for a character that has really turned its');
+  console.log('      second job.');
 })().catch(e => { console.error(e.stack); process.exit(1); });
