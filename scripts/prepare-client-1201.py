@@ -338,6 +338,22 @@ patch(
     'const a=se,e=await et("GET","save");',
     'save retry before load')
 
+# 14e. Round the difficulty sum before it is sent.
+#      `DT()` sums five normalised sliders and returns the sum.  The sum
+#      of those divisions is not exact in binary floating point, so the
+#      hardest difficulty arrives at the server as 2.5000000000000004
+#      instead of 2.5.  The server clamps the multiplier it accepts to
+#      the difficulty the client means, so a value a hair above the
+#      limit is treated as a request for something the client never
+#      asked for and the run is quietly downgraded.  Upstream fixed the
+#      same thing the same way: round the sum to eight decimals, which is
+#      far finer than any step of the sliders and leaves the difficulty
+#      the player chose intact.
+patch(
+    'return t}const NT="ro-survivors.difficulty.v1"',
+    'return Number(t.toFixed(8))}const NT="ro-survivors.difficulty.v1"',
+    'difficulty sum rounding')
+
 # 14d. Show why a loot settlement was rejected instead of a silent empty
 #      result.  Upstream 6a13ae5 (11-30 build) returned the rejection code in
 #      the loot reply and rendered it in the settlement panel.  The 12-01

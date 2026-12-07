@@ -46,6 +46,7 @@ itself is what the account stores.
 """
 import hashlib
 import json
+import math
 import random
 
 # The client's own constants (main-B5fPZH1M.js):
@@ -59,10 +60,54 @@ import random
 #   Wn       -> 200              price of the pet accessory
 EGG_CHANCE_NORMAL = 0.001
 EGG_CHANCE_BOSS = 0.01
+# The hardest difficulty the client can ask for.  `DT()` sums five
+# normalised sliders and its total is capped by the client at this value.
+MAX_MULT = 2.5
+# The room the floating point rounding of that sum needs.  The sum of the
+# five divisions is not exact in binary floating point, so the hardest
+# difficulty reaches the server as 2.5000000000000004.  That is the limit
+# the player chose and not a request for more.
+MULT_EPSILON = 1e-9
+# The number of decimals the difficulty sum is rounded to.  The client
+# rounds its own sum to this many decimals before it sends it, so the
+# server rounds it the same way and both sides read the same difficulty.
+MULT_DIGITS = 8
 HATCH_INTIMACY = 250
 MAX_INTIMACY = 1000
 INTIMACY_PER_SECOND = 5
 EVOLVE_INTIMACY = 910
+
+
+def round_mult(value):
+    """The difficulty sum as the server reads it.
+
+    The client rounds the sum of the five difficulty sliders before it
+    sends it, so the server rounds it the same way.  Without the
+    rounding the sum of the hardest difficulty is 2.5000000000000004,
+    which is a hair above the limit, and a rule that multiplies by the
+    difficulty then buys one step more than the player asked for.
+    """
+    return round(value, MULT_DIGITS)
+
+
+def normalise_mult(value):
+    """The difficulty multiplier of a run, or None when it is not one.
+
+    The multiplier the client sends is the normalised difficulty sum, so
+    it has to sit in [1, 2.5].  The bound leaves room for the rounding
+    of that sum: a value that sits a hair above the limit is the limit
+    the player chose, not a request for a bigger multiplier.
+    """
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return None
+    if not math.isfinite(value):
+        return None
+    mult = round_mult(value)
+    if mult < 1:
+        return 1 if mult >= 1 - MULT_EPSILON else None
+    if mult > MAX_MULT:
+        return MAX_MULT if mult <= MAX_MULT + MULT_EPSILON else None
+    return mult
 ACCESSORY_INTIMACY = 750
 ACCESSORY_PRICE = 200
 EVOLVE_KILLS = 5
@@ -159,9 +204,19 @@ def difficulty_factor(request):
     `DT()` is the sum of five normalised sliders, so it never leaves the
     range [1, 2.5].  The range is clamped here as well: a client that
     asked for a bigger multiplier would buy itself a bigger egg chance.
+
+    The bound has to leave room for the rounding of the sum.  The sum of
+    the five divisions is not exact in binary floating point, so the
+    hardest difficulty reaches the server as 2.5000000000000004.  A
+    comparison without room for that error reads the value as out of
+    range and quietly downgrades the run to the easiest difficulty, and
+    the player gets the egg chance of a plain run instead of the one they
+    chose.  The client now rounds the sum before it sends it, but an
+    older client still does not, so the server accepts a value that sits
+    a hair above the limit as the limit it means.
     """
-    mult = request.get('mult', 1)
-    if not isinstance(mult, (int, float)) or isinstance(mult, bool) or not 1 <= mult <= 2.5:
+    mult = normalise_mult(request.get('mult', 1))
+    if mult is None:
         mult = 1
     pace = request.get('speed', 1)
     if pace not in (1, 2, 3):

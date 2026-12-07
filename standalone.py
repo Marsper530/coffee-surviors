@@ -772,11 +772,34 @@ def dispatch(method,action,b,token):
         if action=='ladder':return {'rows':[],'me':[],'season':'local'}
         raise Reject('unsupported',501)
 
+def normalise_mult(request):
+    """The difficulty multiplier of a run, as the server understands it.
+
+    The client sends the sum of the five difficulty sliders.  That sum is
+    not exact in binary floating point, so the hardest difficulty arrives
+    as 2.5000000000000004 instead of 2.5.  A comparison without room
+    for that error reads the value as out of range and quietly downgrades
+    the run to the easiest difficulty, so the player loses the egg
+    chance of the difficulty they chose.  The client now rounds the sum
+    before it sends it, but an older client still does not, so a value
+    that sits a hair above the limit is accepted as the limit it means.
+
+    The value that comes back is the one the rules are applied to, so
+    every rule reads the same difficulty.
+    """
+    mult = request.get('mult', 1)
+    if type(mult) not in (int, float) or not math.isfinite(mult):
+        raise Reject('bad')
+    mult = pets_mod.round_mult(mult)
+    if not 1 <= mult <= 20:
+        raise Reject('bad')
+    return mult
+
+
 def run_cap(stage,request):
     if stage not in RULES['stages']:raise Reject('stage')
     definition=RULES['stages'][stage]
-    mult=request.get('mult',1)
-    if type(mult) not in (int,float) or not math.isfinite(mult) or not 1<=mult<=20:raise Reject('bad')
+    mult=normalise_mult(request)
     if definition.get('arena'):
         # The Ms008 challenge gives no loot and no character EXP: the
         # client says so in its own dialog ("Sin botín ni EXP de
@@ -797,7 +820,12 @@ def run_cap(stage,request):
         # that way ("Sin límite de tiempo, sin dificultad y a velocidad
         # normal"), so a request that asks for more is refused with the
         # difficulty limit rather than as a malformed request.
-        if mult!=1:raise Reject('difficultyLimit',409,limit=1)
+        #
+        # The comparison is made on the value the client sent, not on the
+        # rounded one: the arena is the one place where the exact
+        # difficulty matters, and a request that asks for anything above
+        # the plain one is refused however small the difference is.
+        if request.get('mult',1)!=1:raise Reject('difficultyLimit',409,limit=1)
         if request.get('speed',1)!=1 or request.get('easy') or request.get('t3') or request.get('sl'):
             raise Reject('bad')
         return {'mob':0,'card':0,'boss':{}}
