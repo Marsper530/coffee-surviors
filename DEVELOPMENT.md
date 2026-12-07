@@ -50,6 +50,12 @@
 **整理命令：**開發環境需 Python＋Pillow、Node.js 及 curl。執行 `python -X utf8 scripts/mirror-official.py --check` 只檢查依賴、圖片解析與不可變檔案雜湊；缺漏時退出非零、不更新鎖檔。執行不帶 `--check` 的同一腳本才補抓缺漏／修復損壞檔，下載先存暫存檔，驗證成功才替換；全部通過才更新 assets-lock。不能把 HTTP 200 的 HTML 錯誤頁、截斷資料或錯版雜湊當作成功。允許原版鎖檔已明訂為空的 walls.bin，不把合法空牆資料當成缺圖。`build/main-B5fPZH1M.js`、index.html、sw.js、status.json 是本機產生物，不以歷史原版雜湊驗證或覆寫；缺少時先執行 prepare-client。
 **最小案例與發布：**`python -X utf8 scripts/test-asset-mirror.py` 驗路徑越界拒絕、HTML 不覆蓋既有檔、失敗不發布半檔、合法空 binary 與 immutable hash；`node scripts/test-assets-ui.cjs` 以原版動態定義列出 32 張實際 HTTP 圖，逐張確認 200、PNG、鎖檔 hash、24×24 解碼，截圖於私人 `var/runitems-assets-preview.png`。新增動態資產路徑、改素材 manifest 或發布下載包時觸發同集合，尚未接入 CI。玩家使用提交後的完整 ZIP 即含圖檔，無需在玩家電腦執行素材下載器。發布／回復須同批處理圖檔、鎖檔與工具；本次只 commit，依使用者要求等確認後才 push。
 ## 修改紀錄
+- 2026-12-07：**讓 guard 真的進到 container —— 找到並修掉一個會讓所有保護失效的缺口。**
+  **起因：**又一個延遲送達的舊 exec 通知，內容是把 `test-pets.py` 複製到 container 的 `/tmp` 再執行，於是 `ROOT = Path(__file__).resolve().parents[1]` 推導成 `/tmp`，讀不到 `client/rules.json`。**這是舊的臨時操作，repo 裡沒有這種流程**（git 歷史也沒有），所以通知本身不是現行缺陷 —— 但它指向一個真的問題。
+  **真缺口：**`scripts/qa-fixtures.py` 的 `SUITES` 清單**沒有包含 `scripts/qa-guard.py`**。而 `qa-guard.py` 不在 Dockerfile 的 `COPY scripts/...` 清單裡（這是對的 —— 測試基礎設施不該進正式 image），所以 container 內**根本沒有這個檔案**，只有 `qa-fixtures.py` 複製進去才會有。結果是：上一輪加上的所有 guard，在 container 內一個都載入不了 —— suite 會因為缺模組而在 import 階段就掛掉，而不是明確拒絕正式部署。**保護看起來寫了，實際上在 container 裡從未生效。**
+  **修法：**把 `scripts/qa-guard.py` 加進 `qa-fixtures.py` 的 `SUITES`。現在 container 內 9 個受保護的 suite 都能明確拒絕（無 `COFFEE_ISOLATED_TEST` → `Disposable deployment required`），不再有缺模組的錯誤。
+  **實測：**container 內 9 個 suite 無 env 時全部明確拒絕；帶 env 時 `test-pets` 15/15、`test-equipment-http` 1/1、`test-large-import-login` 1/1、`test-story` 7/7、`test-second-jobs` 7/7、`test-loot` 5/5、`test-starter-entry` 4/4 全 PASS。QA stack 已 `down -v`，正式庫未讀寫。
+  **版本：**`b385af2`。僅測試基礎設施，正式環境未重新部署。
 - 2026-12-07：**隔離保護的第三輪 —— 讓拒絕不會被 import 錯誤蓋掉。**
   **起因：**一個延遲送達的舊 exec 通知顯示 `KeyError: 'DATABASE_URL'`（`standalone.py` 第 26 行）與 `test-pets` 的 traceback。
   **根因：**`standalone.py` 在**模組層級**讀 `os.environ['DATABASE_URL']`，所以任何 `from standalone import connect` 的 suite 都會在 import 階段就可能爆掉。而 5 個 suite 的隔離檢查寫在 `setUp`／`setUpClass` **裡面**（執行期）—— 也就是說 import 階段先發生，缺 `DATABASE_URL` 或缺 `psycopg` 的錯誤會把真正的拒絕訊息完全蓋掉。那則通知正是這型態：在 host 上跑 suite，沒有 `DATABASE_URL` 與 `psycopg`，於是 `KeyError` 出現而不是「這需要一次性部署」。
