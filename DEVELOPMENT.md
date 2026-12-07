@@ -50,6 +50,18 @@
 **整理命令：**開發環境需 Python＋Pillow、Node.js 及 curl。執行 `python -X utf8 scripts/mirror-official.py --check` 只檢查依賴、圖片解析與不可變檔案雜湊；缺漏時退出非零、不更新鎖檔。執行不帶 `--check` 的同一腳本才補抓缺漏／修復損壞檔，下載先存暫存檔，驗證成功才替換；全部通過才更新 assets-lock。不能把 HTTP 200 的 HTML 錯誤頁、截斷資料或錯版雜湊當作成功。允許原版鎖檔已明訂為空的 walls.bin，不把合法空牆資料當成缺圖。`build/main-B5fPZH1M.js`、index.html、sw.js、status.json 是本機產生物，不以歷史原版雜湊驗證或覆寫；缺少時先執行 prepare-client。
 **最小案例與發布：**`python -X utf8 scripts/test-asset-mirror.py` 驗路徑越界拒絕、HTML 不覆蓋既有檔、失敗不發布半檔、合法空 binary 與 immutable hash；`node scripts/test-assets-ui.cjs` 以原版動態定義列出 32 張實際 HTTP 圖，逐張確認 200、PNG、鎖檔 hash、24×24 解碼，截圖於私人 `var/runitems-assets-preview.png`。新增動態資產路徑、改素材 manifest 或發布下載包時觸發同集合，尚未接入 CI。玩家使用提交後的完整 ZIP 即含圖檔，無需在玩家電腦執行素材下載器。發布／回復須同批處理圖檔、鎖檔與工具；本次只 commit，依使用者要求等確認後才 push。
 ## 修改紀錄
+- 2026-12-07：補上「會寫資料的 suite 必須遠離正式部署」的保護。
+  **發現：**一個延遲送達的舊 exec 通知顯示 `ModuleNotFoundError: No module named 'psycopg'`。查證後確認：那是**在 host 上**直接跑 suite 的嘗試（host 沒有 psycopg，import 階段就掛了，沒碰到任何資料庫）。但它暴露了一個真實缺口。
+  **缺口：**兩類 suite 會寫入「它所執行的部署」的資料庫 —— 一類走 HTTP，一類直接開資料庫。多數 suite 已有 `COFFEE_ISOLATED_TEST` guard，但 **`test-backend.py` 與 `test-second-jobs.py` 沒有** —— 而這兩個恰好是會 register 帳號、settle run、刪除所屬資料的 suite。
+  HTTP suite 的問題更安靜：它們預設指向 QA（8799）並接受命令列 base URL，**一個打錯的參數就足以瞄準正式部署（8787），而沒有任何機制會說不**。
+  **修法：**新增 `scripts/qa-guard.py`，兩半：
+  - `require_isolated_http(base)`：拒絕指向正式 port（8787）的 base URL。
+  - `require_isolated_env()`：環境未宣告部署為一次性就拒絕執行。
+  套用到：`test-backend.py`、`test-second-jobs.py`（env guard）、`test-party.py`、`test-plaza-character.py`、`test-party-cap.py`、`test-gearscore.py`、`test-loot-timer.py`、`test-bodyless-post.py`（HTTP guard）。
+  **guard 必須排在最前面**：否則一個缺少的 module 會讓拒絕被 `ImportError` 蓋掉 —— 這正是「瞄準正式部署的測試可能因為看似無害的原因失敗」的盲點。所以 guard block 放在 docstring 之後、所有 import 之前。
+  `test-db-recovery.py` **刻意不動**：它自建一次性 compose project 與自己的 volume，本來就隔離。
+  **實測：**指向 8787 → 全部明確拒絕（`This test writes into the database it runs against...`）；容器內無 env → 明確拒絕（`Disposable deployment required`）；容器內帶 env → `test-second-jobs` OK、`test-backend` OK；QA stack 上 `test-party`、`test-plaza-character`、`test-party-cap`、`test-gearscore`、`test-bodyless-post`、`test-loot-timer` 全數通過。
+  **版本：**`scripts/qa-guard.py`（新增）＋ 9 個 suite。僅測試基礎設施，不影響產品程式，正式環境未重新部署、正式庫未讀寫。
 - 2026-12-07：確認 Moxper／EasonRO 歷史 `bad` 的根因，並把它鎖進 regression。
   **根因：**`native-engine.mjs` 的 `secondJobsValidate` 有一條規則：**二轉角色（rank ≥ 2）的 jobLevel／jobExp 成長，必須有 run 證明**。沒有證明時回 `bad|character.growth`。這是對的規則（成長必須由一場 run 買到），但有兩件事讓玩家真的損失：
   1. **被拒的 save 不留下任何痕跡**：`localro.writes` 沒有該筆、`localro.runs.result` 維持 NULL。玩家看到的是「結算失敗」，而 run 也永遠停在未結算。
