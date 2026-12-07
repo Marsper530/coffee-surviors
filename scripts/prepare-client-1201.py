@@ -373,6 +373,25 @@ patch(
     'if(a?.localError){e.textContent="戰利品結算未完成（"+a.localError+"）。請保留此錯誤代碼並更新遊戲。";return}',
     'loot rejection message')
 
+# 14c. The run that ends while the server is still opening it.
+#      `Z4` sets `ka` to the run it is opening and clears it when the
+#      reply arrives.  `hB` is the "this run is over" hook: when the
+#      player dies before the reply lands, `hB` finds `ka` still set and
+#      only marks it ended.  The reply then arrives and stores the run
+#      id in the account, so the client believes a run is open when the
+#      player already left it -- and the next save carries a run proof
+#      the server refuses, which the player sees as "bad".
+#
+#      Upstream fixed this by calling `hB` again once the reply has
+#      arrived, when the run really did end in the meantime: the second
+#      call finds no `ka` and clears the run the same way a finished run
+#      normally does.  The 12-01 build has the same `g` (the run record)
+#      and the same `hB`, so the anchor is the same one upstream used.
+patch(
+    '}),Di=0,{ok:!0,sl:o',
+    '}),g.ended&&hB(a),Di=0,{ok:!0,sl:o',
+    'run ended while opening')
+
 # 14b. Local test hook: expose the lobby instance.
 #      The Ms008 NPC is a canvas-space actor whose talk handler is only
 #      reachable by walking to it, which no automated check can do.  The
