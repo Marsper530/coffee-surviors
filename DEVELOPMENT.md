@@ -50,6 +50,18 @@
 **整理命令：**開發環境需 Python＋Pillow、Node.js 及 curl。執行 `python -X utf8 scripts/mirror-official.py --check` 只檢查依賴、圖片解析與不可變檔案雜湊；缺漏時退出非零、不更新鎖檔。執行不帶 `--check` 的同一腳本才補抓缺漏／修復損壞檔，下載先存暫存檔，驗證成功才替換；全部通過才更新 assets-lock。不能把 HTTP 200 的 HTML 錯誤頁、截斷資料或錯版雜湊當作成功。允許原版鎖檔已明訂為空的 walls.bin，不把合法空牆資料當成缺圖。`build/main-B5fPZH1M.js`、index.html、sw.js、status.json 是本機產生物，不以歷史原版雜湊驗證或覆寫；缺少時先執行 prepare-client。
 **最小案例與發布：**`python -X utf8 scripts/test-asset-mirror.py` 驗路徑越界拒絕、HTML 不覆蓋既有檔、失敗不發布半檔、合法空 binary 與 immutable hash；`node scripts/test-assets-ui.cjs` 以原版動態定義列出 32 張實際 HTTP 圖，逐張確認 200、PNG、鎖檔 hash、24×24 解碼，截圖於私人 `var/runitems-assets-preview.png`。新增動態資產路徑、改素材 manifest 或發布下載包時觸發同集合，尚未接入 CI。玩家使用提交後的完整 ZIP 即含圖檔，無需在玩家電腦執行素材下載器。發布／回復須同批處理圖檔、鎖檔與工具；本次只 commit，依使用者要求等確認後才 push。
 ## 修改紀錄
+- 2026-12-07：**讓「拒絕」在參數與模組都站得住 —— 第四輪隔離保護。**
+  **起因：**三則延遲送達的舊 exec 通知。追查後確認：通知裡的「Ran 1 test / FAILED (errors=1)」「Ran 4 tests / FAILED (errors=6)」不可能是正常的 unittest 輸出 —— **錯誤數比測試數還多**，而且 `test-story` 只跑了 1 個測試。這兩個特徵指向同一個原因：**多餘的命令列參數被 unittest 讀成了「要跑的測試名」**。
+  **真缺口：**`test-pets.py`、`test-authority.py`、`test-story.py`、`test-backend.py`、`test-second-jobs.py` 都不接受 positional base（它們寫死在 container 內的 `8786`，用 `COFFEE_API_BASE`／`COFFEE_UI_URL` 環境變數）。但 `unittest.main()` 會把 leftover 參數當測試名，於是「給錯參數」變成「跑一個不存在的測試」—— 訊息裡只有 `AttributeError: module '__main__' has no attribute 'http://127'`，完全看不出真正原因是參數用錯。若同時 `setUpClass` 也失敗，就會變成多個 class 各記一次錯誤 —— 正是「4 個測試、6 個錯誤」的形狀。
+  **修法：**`qa-guard.py` 新增 `base_url(suite_file, accepts_base=True)`：
+  - 接受 positional base 的 suite：回傳它（並拒絕第二個額外參數）。
+  - 不接受的 suite（`accepts_base=False`）：任何 positional 參數都明確拒絕，訊息說「這個 suite 不接受參數：它跑在它被啟動的那個部署裡」。
+  - 呼叫點一律在**模組層級**、guard 呼叫之後、`unittest.main()` 之前 —— 放在 `setUpClass` 裡太晚，錯誤會被 unittest 包裝成看不懂的樣子。
+  **順帶修掉三個 MASKED：**`test-pets`／`test-authority`／`test-story` 的 `from standalone import connect` 與 `test-backend`／`test-second-jobs` 的 `from psycopg.types.json import Jsonb` 都是**模組層級 import**，而 `standalone` 拉進 `aiohttp`、psycopg 兩者 host 都沒裝 → 在 host 上跑時報 `ModuleNotFoundError`，把「這是正式部署」的拒絕蓋掉。改成**在使用處才 import**（`test-second-jobs.py` 用 module-level `__getattr__` 不適用 —— PEP 562 只管屬性存取、不管函式內的全域名稱查找，所以那個檔案改用局部 helper；`test-backend.py` 同樣）。
+  **還有兩處順序問題：**`test-pets.py` 的 `RULES = json.loads(...)` 在 `require_isolated_env()` **之前**（規則檔讀不到就會先炸，掩蓋拒絕）；`test-arena.py` 的 `RULES` 與 `import qa_register` 同樣排在 guard 之前。兩者都改成 guard 呼叫在前。
+  **還有 loader 沒統一：**我先前說「28 個 suite 已統一使用同一 guard loader」—— **那句不準確**。`coop-e2e.py`、`coop-loot-e2e.py`、`multiplayer-e2e.py`、`trade-e2e.py`、`test-coop-pets.py`、`test-second-jobs.py` 還在用 `_sf`／`spec_from_file_location` 這類舊式寫法。其中 `test-coop-pets.py` 尤其麻煩：它的 `ROOT` 是用 `Path(__file__).resolve().parents[1]` 推導的（複製到別處就指向錯的目錄），而且 `EGG = {... RULES ...}` 排在 `RULES` 定義**之前** → `NameError`。六個檔案全部換成同一 loader。
+  **實測：**host 端（無 aiohttp／psycopg）對 5 個 suite 多傳 base → 全部明確拒絕，無 `ModuleNotFoundError`／`NameError` 掩蓋。container 內 `test-pets` 15/15、`test-authority` 4/4、`test-story` 7/7、`test-arena` 10/10、`test-backend` 9/9、`test-second-jobs` 7/7、`test-loot` 5/5、`test-starter-entry` 4/4、`test-equipment-http` 1/1、`test-large-import-login` 1/1、`test-native-pipe` 4/4 全部 PASS；host 端 `test-bodyless-post`、`test-loot-timer`、`test-gearscore` 通過。QA stack 已 `down -v`，正式庫 `235|913|177|2037` 未變。
+  **版本：**`72f488f`（websocket client 改在使用處 import，container 內沒有該模組時仍能明確拒絕）、`ac98633`（register／login 一律走 `qa_register` 等速率視窗）、`377c2c4`（拒絕 suite 不接受的參數 + 延後載入 server 模組）。僅測試基礎設施，正式環境未重新部署、正式庫未讀寫。
 - 2026-12-07：**把 28 個 suite 的守衛收斂成一個載入器，並讓「拒絕」在缺少模組時也站得住。**
   **起因：**第三則延遲送達的舊 exec 通知，內容是 `pathlib.py line 1013, in open` 的 `FileNotFoundError` —— 把 `test-pets.py` 複製到 container 的 `/tmp` 再執行，於是 `ROOT = Path(__file__).resolve().parents[1]` 推導成 `/tmp`，讀不到 `client/rules.json`。**這是舊的臨時操作，repo 裡沒有這種流程**（git 歷史也沒有），通知本身不是現行缺陷。
   **但它指向兩個真問題：**
