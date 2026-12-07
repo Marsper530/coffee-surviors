@@ -11,6 +11,7 @@ from urllib.error import HTTPError
 from urllib.request import Request,urlopen
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0,str(Path(__file__).resolve().parent))
+ROOT=Path(__file__).resolve().parents[1]
 
 # The guard runs before the modules it protects are imported: it has to
 # refuse the production deployment before anything else can fail, because
@@ -34,15 +35,39 @@ def _load_guard(suite_file):
 _guard=_load_guard(__file__)
 _guard.require_isolated_env()
 
+# This suite takes no argument: it runs against the deployment it is
+# started in.  An argument is a mistake, and `unittest` would read it
+# as the name of a test to run, which hides the mistake behind a run of
+# a single failing test.  The guard refuses it instead.
+_guard.base_url(__file__, accepts_base=False)
+
 import qa_register
-from standalone import connect
 from psycopg.types.json import Jsonb
+
+
+_SERVER=[None]
+
+
+def _server():
+    """The server module, imported when it is first needed.
+
+    It pulls in aiohttp, which the host does not have, so a module
+    level import would fail there -- and the failure would hide the
+    refusal of the production deployment behind a missing module.
+    """
+    if _SERVER[0] is None:
+        from standalone import connect
+        _SERVER[0]=connect
+    return _SERVER[0]
 
 class Authority(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         assert os.environ.get('COFFEE_ISOLATED_TEST')=='1'
-        cls.f=json.loads(Path('var/authority-fixtures.json').read_text('utf8'))
+        # The fixture is read from the repository root, not from the
+        # working directory: the suite runs inside a container, where the
+        # working directory is not the directory the repository sits in.
+        cls.f=json.loads((ROOT/'var/authority-fixtures.json').read_text('utf8'))
 
     def call(self,action,body=None,token=None,method=None):
         request=Request('http://127.0.0.1:8786/api/'+action,data=None if body is None else json.dumps(body).encode(),headers={'Content-Type':'application/json',**({'x-session':token} if token else {})},method=method)
@@ -57,7 +82,7 @@ class Authority(unittest.TestCase):
         # has to wait for the window instead of failing.
         status,a=qa_register.register(self.call,login|{'doc':{}})
         self.assertEqual(status,200)
-        with connect() as con:
+        with _server()() as con:
             con.execute('UPDATE localro.accounts SET doc=%s WHERE id=%s',(Jsonb(doc or self.f['doc']),a['id']))
         status,a=qa_register.login(self.call,login)
         self.assertEqual(status,200)
@@ -81,7 +106,7 @@ class Authority(unittest.TestCase):
                 status,saved=self.call('login',login);self.assertEqual(status,200)
                 self.assertEqual(saved['doc'],target)
                 if op=='wipe':
-                    with connect() as con:self.assertEqual(con.execute("SELECT count(*) AS n FROM localro.migrations WHERE account=%s AND version LIKE 'wipe:%%'",(a['id'],)).fetchone()['n'],1)
+                    with _server()() as con:self.assertEqual(con.execute("SELECT count(*) AS n FROM localro.migrations WHERE account=%s AND version LIKE 'wipe:%%'",(a['id'],)).fetchone()['n'],1)
 
     def test_02_unproven_mutations_rejected_atomically(self):
         a,_=self.account()
@@ -118,7 +143,7 @@ class Authority(unittest.TestCase):
         item=next(i for i in inventory if i['uid']=='authority-legacy');self.assertTrue(item['tier']);self.assertTrue(item['affixes'])
         self.assertEqual(self.save(a,a['doc'])[0],200)
         second=self.call('login',login)[1];self.assertEqual(second['doc'],a['doc'])
-        with connect() as con:
+        with _server()() as con:
             rows=con.execute("SELECT before_doc FROM localro.migrations WHERE account=%s AND version='projection-normalize-1'",(a['id'],)).fetchall()
             self.assertEqual(len(rows),1);self.assertEqual(rows[0]['before_doc'],self.f['raw'])
 

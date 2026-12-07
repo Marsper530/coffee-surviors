@@ -33,15 +33,13 @@ _guard=_load_guard(__file__)
 # deployment, never against the production one.
 if os.environ.get('COFFEE_ISOLATED_TEST')!='1':
     raise RuntimeError('Disposable deployment required: set COFFEE_ISOLATED_TEST=1')
-from standalone import connect
-from psycopg.types.json import Jsonb
 import qa_register
 
 # The suite is meant to run *inside* the container it tests: the API port
 # (8786) and the database are only reachable there.  Both are
 # overridable so the same file can also be run against a stack that
 # publishes them on the host.
-BASE=os.environ.get('COFFEE_API_BASE','http://127.0.0.1:8786/api/')
+BASE=_guard.base_url(__file__)
 # The suite writes into the database it talks to, so it must not be aimed
 # at the production deployment.
 _guard.require_isolated_http(BASE)
@@ -59,13 +57,30 @@ def call(action,body=None,token=None,method=None):
         with urlopen(req,timeout=30) as r:return r.status,json.load(r)
     except HTTPError as e:return e.code,json.load(e)
 
+
+def _server():
+    """The server module, imported when it is first needed."""
+    from standalone import connect
+    return connect
+
+
+def _jsonb():
+    """The JSON type of the database driver, imported when it is needed.
+
+    The driver is not installed on the host, so a module level import
+    would fail there -- and the failure would hide the refusal of the
+    production deployment behind a missing module.
+    """
+    from psycopg.types.json import Jsonb
+    return Jsonb
+
 class Contracts(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         status,account=qa_register.register(call,{'name':'qa'+secrets.token_hex(5),'password':'LocalQA123!','doc':{}})
         assert status==200
         cls.token=account['token'];cls.aid=account['id']
-        with connect() as con:
+        with _server()() as con:
             row=con.execute("SELECT doc FROM localro.accounts WHERE name=%s",(FIXTURE_ACCOUNT,)).fetchone()
             if row is None:
                 raise unittest.SkipTest(
@@ -78,7 +93,7 @@ class Contracts(unittest.TestCase):
             a['inventory'].append({'uid':'contract-dagger','itemId':1202,'cards':[],'quality':0,'affixes':[],'tier':1,'ilvl':8,'owner':cls.cid})
             a['inventory'].append({'uid':'contract-gemgear','itemId':1202,'cards':[],'quality':3,'affixes':[],'tier':3,'ilvl':35})
             cls.doc['account.v1']=json.dumps(a)
-            con.execute('UPDATE localro.accounts SET doc=%s WHERE id=%s',(Jsonb(cls.doc),cls.aid))
+            con.execute('UPDATE localro.accounts SET doc=%s WHERE id=%s',(_jsonb()(cls.doc),cls.aid))
 
     def snapshot(self):
         status,value=call('save',token=self.token);self.assertEqual(status,200);return value

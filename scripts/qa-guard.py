@@ -156,3 +156,36 @@ def find_root(suite_file):
         'were not found next to it.  Copying a suite somewhere else '
         'breaks it, because it reads the rules and the fixtures from '
         'the repository it belongs to.')
+
+
+def base_url(suite_file, argv=None, env_var='COFFEE_API_BASE',
+             default='http://127.0.0.1:8786/api/', accepts_base=True):
+    """The address a suite runs against, and the arguments it accepts.
+
+    A suite takes the address as its first argument, so it can be
+    pointed at a throwaway stack; the environment variable is the way
+    to say the same thing to a suite that runs inside a container.
+
+    Any argument that the suite does not take is a mistake, and it has
+    to be reported as one.  A suite that runs under `unittest.main()`
+    reads the leftover arguments as the names of the tests to run, so
+    an address that was handed to a suite which does not take one turns
+    into a run of a single test that fails with a message about a
+    missing attribute -- or, when the class setup fails as well, into
+    a handful of errors that all say the same thing.  None of that
+    says anything about the product, so the argument is refused here.
+    """
+    argv=list(sys.argv[1:] if argv is None else argv)
+    extra=[a for a in argv if not a.startswith('-')]
+    if extra and not accepts_base:
+        raise RuntimeError(
+            'This suite takes no argument: it runs against the deployment '
+            'it is started in.  It was given: %s.' % ', '.join(extra))
+    if len(extra)>1:
+        raise RuntimeError(
+            'This suite takes one argument, the address to run against; '
+            'it was given %d.  Extra arguments were: %s.'
+            % (len(extra), ', '.join(extra)))
+    if extra:
+        return extra[0]
+    return os.environ.get(env_var, default)

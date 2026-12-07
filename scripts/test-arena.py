@@ -66,20 +66,24 @@ _guard=_load_guard(__file__)
 ROOT = Path(_guard.find_root(__file__))
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'scripts'))
-import qa_register
 
+BASE = os.environ.get('COFFEE_API_BASE', 'http://127.0.0.1:8786/api/')
+
+# The suite registers accounts and writes into the database it runs
+# against, so it must not be aimed at the production deployment.  The
+# check is by port, so 'localhost:8787' is refused as well.
+#
+# The check comes before the rules are read and before the modules are
+# imported: a missing file or a missing module would otherwise hide the
+# refusal behind an error of its own.
+_guard.require_isolated_http(BASE)
+
+import qa_register
 
 RULES = json.loads((ROOT / 'client/rules.json').read_text('utf8'))
 ARENA = RULES['stages']['mvp_arena']
 BOSSES = [b['id'] for b in ARENA['bosses']]
 PRIZE_CARD = 94147
-
-BASE = os.environ.get('COFFEE_API_BASE', 'http://127.0.0.1:8799/api/')
-
-# The suite registers accounts and writes into the database it runs
-# against, so it must not be aimed at the production deployment.  The
-# check is by port, so 'localhost:8787' is refused as well.
-_guard.require_isolated_http(BASE)
 
 
 def call(action, body=None, token=None, method=None):

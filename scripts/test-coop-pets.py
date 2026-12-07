@@ -27,16 +27,29 @@ import time
 import urllib.error
 import urllib.request
 
-from importlib.util import spec_from_file_location as _sf,module_from_spec as _ms
-_spec=_sf('qa_guard',str(Path(__file__).with_name('qa-guard.py')))
-_guard=_ms(_spec);_spec.loader.exec_module(_guard)
+def _load_guard(suite_file):
+    import importlib.util
+    import os
+    here=os.path.dirname(os.path.abspath(suite_file))
+    for candidate in (here,os.path.dirname(here),os.path.dirname(os.path.dirname(here))):
+        path=os.path.join(candidate,'qa-guard.py')
+        if os.path.isfile(path):
+            spec=importlib.util.spec_from_file_location('qa_guard',path)
+            module=importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            return module
+    raise RuntimeError(
+        "qa-guard.py is not next to this suite.  A suite has to be run from "
+        "the repository's scripts/ directory (or from a container that has "
+        "it in scripts/), not copied somewhere else.")
+_guard=_load_guard(__file__)
 
 
-ROOT = Path(__file__).resolve().parents[1]
+# The root is found by looking for the repository the suite belongs to,
+# not by counting the levels above this file: a suite that was copied
+# somewhere else would otherwise read the wrong directory.
+ROOT = Path(_guard.find_root(__file__))
 sys.path.insert(0, str(ROOT))
-RULES = json.loads((ROOT / "client/rules.json").read_text("utf8"))
-
-import pets as pets_mod
 
 # The database of the disposable stack.  The suite reads the salt of an
 # account and the id of its run so it can work out the exact kill at
@@ -45,7 +58,6 @@ import pets as pets_mod
 # drop is certain rather than probable.
 QA_DSN = os.environ.get(
     "COFFEE_QA_DSN", "postgresql://coffee:petsQaLocalPass@127.0.0.1:15432/coffee")
-EGG = {pet: entry["egg"] for pet, entry in RULES["petDrops"].items()}
 MAX_MULT = 2.5
 
 HOST = (sys.argv[1] if len(sys.argv) > 1
@@ -53,7 +65,16 @@ HOST = (sys.argv[1] if len(sys.argv) > 1
 HOST = HOST.split("://", 1)[-1].split("/", 1)[0]
 # The suite writes into the database it runs against, so it must not be
 # aimed at the production deployment.
+#
+# The check comes before the rules are read and before the modules are
+# imported: a missing file or a missing module would otherwise hide the
+# refusal behind an error of its own.
 _guard.require_isolated_http("http://%s" % HOST)
+
+RULES = json.loads((ROOT / "client/rules.json").read_text("utf8"))
+EGG = {pet: entry["egg"] for pet, entry in RULES["petDrops"].items()}
+
+import pets as pets_mod
 
 import psycopg
 import psycopg.rows

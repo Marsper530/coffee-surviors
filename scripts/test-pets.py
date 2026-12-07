@@ -74,13 +74,25 @@ _guard=_load_guard(__file__)
 # somewhere else would otherwise read the wrong directory.
 ROOT = Path(_guard.find_root(__file__))
 sys.path.insert(0, str(ROOT))
-RULES = json.loads((ROOT / 'client/rules.json').read_text('utf8'))
+sys.path.insert(0, str(ROOT / 'scripts'))
 
+# The guard runs before the rules are read and before the modules are
+# imported: a missing file or a missing module would otherwise hide the
+# refusal of the production deployment behind an error of its own.
 _guard.require_isolated_env()
 
+# This suite runs against the deployment it is started in, so it takes
+# no argument.  An argument would be read by `unittest` as the name of
+# a test to run, which hides the mistake behind a run of a single
+# failing test.  The guard refuses it instead.
+_guard.base_url(__file__, accepts_base=False)
+
+# The address of the server inside the container.
+BASE = os.environ.get('COFFEE_UI_URL', 'http://127.0.0.1:8786').rstrip('/') + '/api/'
+
+RULES = json.loads((ROOT / 'client/rules.json').read_text('utf8'))
+
 import pets as pets_mod
-from standalone import connect
-sys.path.insert(0, str(ROOT / 'scripts'))
 import qa_register
 
 EGG = {pet: entry['egg'] for pet, entry in RULES['petDrops'].items()}
@@ -105,12 +117,28 @@ def droppable(stage):
             if pets_mod.eligible_pet(RULES, monster) is not None]
 
 
+
+_SERVER=[None]
+
+
+def _server():
+    """The server module, imported when it is first needed.
+
+    It pulls in aiohttp, which the host does not have, so a module
+    level import would fail there -- and the failure would hide the
+    refusal of the production deployment behind a missing module.
+    """
+    if _SERVER[0] is None:
+        from standalone import connect
+        _SERVER[0]=connect
+    return _SERVER[0]
+
 class PetCase(unittest.TestCase):
     """One account per case: nothing is shared between the cases."""
 
     def setUp(self):
         assert os.environ.get('COFFEE_ISOLATED_TEST') == '1'
-        self.base = os.environ.get('COFFEE_UI_URL', 'http://127.0.0.1:8786').rstrip('/') + '/api/'
+        self.base = BASE
         doc = {
             'characters.v1': json.dumps([dict(
                 id='petqa-' + secrets.token_hex(4), name='Pet QA', job='swordsman',
@@ -157,7 +185,7 @@ class PetCase(unittest.TestCase):
 
     def salt(self):
         """The account's own salt: the seed of its egg rolls."""
-        with connect() as con:
+        with _server()() as con:
             row = con.execute('SELECT password_hash FROM localro.accounts WHERE name=%s',
                               (self.name,)).fetchone()
         return row['password_hash'].split(':')[0]
@@ -171,7 +199,7 @@ class PetCase(unittest.TestCase):
         seeded with the state those runs would have left behind, which
         is the state the client mirrors.
         """
-        with connect() as con:
+        with _server()() as con:
             con.execute('UPDATE localro.accounts SET doc=jsonb_set(doc,%s,%s) WHERE name=%s',
                         ('{pets.v1}', json.dumps(json.dumps({'pets': pets}, separators=(',', ':'))),
                          self.name))

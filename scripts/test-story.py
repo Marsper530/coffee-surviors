@@ -36,9 +36,40 @@ def _load_guard(suite_file):
 _guard=_load_guard(__file__)
 _guard.require_isolated_env()
 
-import qa_register
-from standalone import connect,native,Reject
+# This suite takes no argument: it runs against the deployment it is
+# started in.  An argument is a mistake, and `unittest` would read it
+# as the name of a test to run, which hides the mistake behind a run of
+# a single failing test.  The guard refuses it instead.
+_guard.base_url(__file__, accepts_base=False)
 
+import qa_register
+
+
+
+_SERVER=[None]
+
+
+def _server():
+    """The server module, imported when it is first needed.
+
+    It pulls in aiohttp, which the host does not have, so a module
+    level import would fail there -- and the failure would hide the
+    refusal of the production deployment behind a missing module.
+    """
+    if _SERVER[0] is None:
+        from standalone import connect, native, Reject
+        _SERVER[0]=(connect, native, Reject)
+    return _SERVER[0]
+
+
+def _native():
+    """The native call of the server, imported when it is first needed."""
+    return _server()[1]
+
+
+def _reject():
+    """The refusal of the server, imported when it is first needed."""
+    return _server()[2]
 
 class Story(unittest.TestCase):
     @classmethod
@@ -83,7 +114,7 @@ class Story(unittest.TestCase):
                 status,state=qa_register.login(self.call,login);self.assertEqual(status,200)
                 self.assertEqual(state['rev'],1);self.assertEqual(state['doc'],doc)
                 self.assertEqual(self.call('op',dict(op='runstate',key='unused'),a['token'])[1]['s'],'open')
-                with connect() as con:self.assertTrue(con.execute('SELECT result FROM localro.runs WHERE id=%s',(run['run'],)).fetchone()['result']['settled'])
+                with _server()[0]() as con:self.assertTrue(con.execute('SELECT result FROM localro.runs WHERE id=%s',(run['run'],)).fetchone()['result']['settled'])
 
     def test_02_reject_forged_reward_and_internal_rule_calls(self):
         a,run,original,_,fixture=self.setup_case()
@@ -130,13 +161,13 @@ class Story(unittest.TestCase):
 
     def test_05_legacy_pending_claim_keeps_uid_and_uses_server_attributes(self):
         a,run,doc,_,_=self.setup_case()
-        with connect() as con:
+        with _server()[0]() as con:
             con.execute('DELETE FROM localro.services WHERE account=%s AND key=%s',(a['id'],'story-offer:'+run['run']))
         inventory=json.loads(doc['account.v1']);old={i['uid'] for i in json.loads(a['doc']['account.v1'])['inventory']};item=next(i for i in inventory['inventory'] if i['uid'] not in old);uid=item['uid'];item['affixes']=[{'legacy':'old-client-roll'}];doc['account.v1']=json.dumps(inventory)
         status,saved=self.save(a,run,doc);self.assertEqual(status,200,saved)
         self.assertEqual(saved['storyItems'][0]['uid'],uid);self.assertEqual(saved['storyItems'][0]['affixes'],[])
         state=self.snapshot(a);self.assertEqual(next(i for i in json.loads(state['doc']['account.v1'])['inventory'] if i['uid']==uid),saved['storyItems'][0])
-        with connect() as con:
+        with _server()[0]() as con:
             archived=con.execute('SELECT before_doc FROM localro.migrations WHERE account=%s AND version=%s',(a['id'],'story-claim:'+run['run'])).fetchone()
             self.assertEqual(archived['before_doc'],doc)
 
@@ -146,7 +177,7 @@ class Story(unittest.TestCase):
         for version in [None,True,2]:
             reply={'storyGrantsVersion':version,'doc':{},'items':[]}
             with patch('standalone.subprocess.run',return_value=subprocess.CompletedProcess([],0,json.dumps(reply),'')):
-                with self.assertRaises(Reject) as caught:native({},dict(op='storyValidate'))
+                with self.assertRaises(_reject()) as caught:_native()({},dict(op='storyValidate'))
             self.assertEqual(caught.exception.status,503)
 
     def test_07_loss_and_unchanged_exit_close_without_grant(self):

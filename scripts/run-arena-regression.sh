@@ -19,7 +19,14 @@ SUITES="$WITH_BASE test-second-jobs.py test-bodyless-post.py"
 HOST_SUITES="test-transfer.py"
 
 for suite in $SUITES $HOST_SUITES; do
-  $COMPOSE cp "scripts/$suite" "web:/app/scripts/$suite" >/dev/null 2>&1
+  # The copy has to be checked: a suite that did not make it into the
+  # container would otherwise be run from a path that is not there, and
+  # the failure would say nothing about the reason.
+  if ! $COMPOSE cp "scripts/$suite" "web:/app/scripts/$suite" >/dev/null 2>&1; then
+    echo "===== $suite ====="
+    echo "COULD NOT COPY scripts/$suite INTO THE CONTAINER; STOPPING."
+    exit 1
+  fi
   echo "===== $suite ====="
   case " $HOST_SUITES " in
     *" $suite "*)

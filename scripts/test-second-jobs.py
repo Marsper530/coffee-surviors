@@ -25,19 +25,50 @@ def _load_guard(suite_file):
         "it in scripts/), not copied somewhere else.")
 _guard=_load_guard(__file__)
 _guard.require_isolated_env()
-from standalone import connect,native,password_hash
-from psycopg.types.json import Jsonb
+
+# This suite runs against the deployment it is started in, so it takes
+# no argument.  An argument would be read by `unittest` as the name of
+# a test to run, which hides the mistake behind a run of a single
+# failing test.  The guard refuses it instead.
+_guard.base_url(__file__, accepts_base=False)
 import qa_register
 from importlib.util import spec_from_file_location,module_from_spec
 spec=spec_from_file_location('contracts',Path(__file__).with_name('test-backend.py'));http=module_from_spec(spec);spec.loader.exec_module(http)
 call=http.call
 JOBS={'knight':'swordsman','crusader':'swordsman','wizard':'mage','sage':'mage','hunter':'archer','bard':'archer','priest':'acolyte','monk':'acolyte','assassin':'thief','rogue':'thief','blacksmith':'merchant','alchemist':'merchant','star_gladiator':'taekwon','soul_linker':'taekwon'}
 
+
+_SERVER=[None]
+
+
+def _server():
+    """The server module, imported when it is first needed.
+
+    It pulls in aiohttp, which the host does not have, so a module
+    level import would fail there -- and the failure would hide the
+    refusal of the production deployment behind a missing module.
+    """
+    if _SERVER[0] is None:
+        from standalone import connect, native, password_hash
+        _SERVER[0]=(connect, native, password_hash)
+    return _SERVER[0]
+
+
+def _jsonb():
+    """The JSON type of the database driver, imported when it is needed.
+
+    The driver is not installed on the host, so a module level import
+    would fail there -- and the failure would hide the refusal of the
+    production deployment behind a missing module.
+    """
+    from psycopg.types.json import Jsonb
+    return Jsonb
+
 class SecondJobs(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.name='sjqa'+secrets.token_hex(4)
-        with connect() as con:
+        with _server()[0]() as con:
             cls.original=copy.deepcopy(con.execute("SELECT doc FROM localro.accounts WHERE name='coffeeqa1202'").fetchone()['doc'])
             base=json.loads(cls.original['characters.v1'])[0]
             cls.chars=[]
@@ -48,7 +79,7 @@ class SecondJobs(unittest.TestCase):
                 cls.chars.append(c)
             cls.original['characters.v1']=json.dumps(cls.chars)
             account=json.loads(cls.original['account.v1']);account['kafra']=1000;cls.original['account.v1']=json.dumps(account)
-            cls.aid=con.execute('INSERT INTO localro.accounts(name,password_hash,doc) VALUES(%s,%s,%s) RETURNING id',(cls.name,password_hash('SecondQA1202!'),Jsonb(cls.original))).fetchone()['id']
+            cls.aid=con.execute('INSERT INTO localro.accounts(name,password_hash,doc) VALUES(%s,%s,%s) RETURNING id',(cls.name,_server()[2]('SecondQA1202!'),_jsonb()(cls.original))).fetchone()['id']
         status,cls.login=qa_register.login(call,{'name':cls.name,'password':'SecondQA1202!'});assert status==200,cls.login
         cls.token=cls.login['token']
 
@@ -67,7 +98,7 @@ class SecondJobs(unittest.TestCase):
                 if key not in ('job','promotion','jobLevel','jobExp'):self.assertEqual(new[key],value,key)
         self.assertEqual({k:v for k,v in self.original.items() if k!='characters.v1'},{k:v for k,v in after['doc'].items() if k!='characters.v1'})
         self.assertEqual(self.snapshot()['rev'],after['rev'])
-        with connect() as con:
+        with _server()[0]() as con:
             rows=con.execute('SELECT before_doc FROM localro.migrations WHERE account=%s',(self.aid,)).fetchall()
             self.assertEqual(len(rows),1);self.assertEqual(rows[0]['before_doc'],self.original)
 
@@ -109,11 +140,11 @@ class SecondJobs(unittest.TestCase):
         doc=copy.deepcopy(self.original);c=copy.deepcopy(next(c for c in self.chars if c['promotion']=='wizard'))
         c.pop('promotion');c['stagesCleared']=[];doc['characters.v1']=json.dumps([c])
         name='sjcastle'+secrets.token_hex(3)
-        with connect() as con:
-            aid=con.execute('INSERT INTO localro.accounts(name,password_hash,doc) VALUES(%s,%s,%s) RETURNING id',(name,password_hash('SecondQA1202!'),Jsonb(doc))).fetchone()['id']
+        with _server()[0]() as con:
+            aid=con.execute('INSERT INTO localro.accounts(name,password_hash,doc) VALUES(%s,%s,%s) RETURNING id',(name,_server()[2]('SecondQA1202!'),_jsonb()(doc))).fetchone()['id']
         status,s=qa_register.login(call,{'name':name,'password':'SecondQA1202!'});self.assertEqual(status,200,s);token=s['token']
         promoted=copy.deepcopy(doc);pending=copy.deepcopy(c);pending['promotion']='wizard';pending['stagesCleared']=['prt_castle'];promoted['characters.v1']=json.dumps([pending])
-        migrated=native(promoted,{'op':'secondJobsMigrate'})['doc']
+        migrated=_server()[1](promoted,{'op':'secondJobsMigrate'})['doc']
         body={'rev':s['rev'],'doc':migrated,'wid':'second-castle-gate'}
         self.assertEqual(call('save',body,token,'PUT')[0],400)
         self.assertEqual(call('save',body|{'run':self.login['id']},token,'PUT')[0],400)
@@ -135,7 +166,7 @@ class SecondJobs(unittest.TestCase):
         self.assertEqual(call('save',{'rev':current['rev'],'doc':stale,'wid':'second-stale-job'},token,'PUT')[0],400)
         dropped=copy.deepcopy(current['doc']);account=json.loads(dropped['account.v1']);account['inventory']=[i for i in account['inventory'] if i['uid']!=saved['storyItems'][0]['uid']];dropped['account.v1']=json.dumps(account)
         self.assertEqual(call('save',{'rev':current['rev'],'doc':dropped,'wid':'second-drop-reward'},token,'PUT')[0],403)
-        with connect() as con:
+        with _server()[0]() as con:
             rows=con.execute('SELECT version,before_doc FROM localro.migrations WHERE account=%s',(aid,)).fetchall()
         self.assertTrue(any(r['before_doc']==doc for r in rows),rows)
 
@@ -163,7 +194,7 @@ class SecondJobs(unittest.TestCase):
         # The shape is the one a player really has: the `promotion`
         # field is gone (the job itself is the rank-2 one) and the
         # second job is recorded in `localSecondJob`.
-        with connect() as con:
+        with _server()[0]() as con:
             base=copy.deepcopy(con.execute("SELECT doc FROM localro.accounts WHERE name='coffeeqa1202'").fetchone()['doc'])
         character=json.loads(base['characters.v1'])[0]
         character.update(id='party-rank-two',name='QA Party',slot=0,job='assassin',
@@ -176,9 +207,9 @@ class SecondJobs(unittest.TestCase):
         base['characters.v1']=json.dumps([character])
         account=json.loads(base['account.v1']);account['kafra']=1000;base['account.v1']=json.dumps(account)
         name='partyqa'+secrets.token_hex(4)
-        with connect() as con:
+        with _server()[0]() as con:
             aid=con.execute('INSERT INTO localro.accounts(name,password_hash,doc) VALUES(%s,%s,%s) RETURNING id',
-                            (name,password_hash('PartyQA1202!'),Jsonb(base))).fetchone()['id']
+                            (name,_server()[2]('PartyQA1202!'),_jsonb()(base))).fetchone()['id']
         status,s=call('login',{'name':name,'password':'PartyQA1202!'});self.assertEqual(status,200,s);token=s['token']
 
         # The member opens a party run.
@@ -199,18 +230,18 @@ class SecondJobs(unittest.TestCase):
         self.assertEqual(refused.get('error'),'bad')
         # The refused save left no row behind, and the run of the player
         # stays unsettled: this is what a player sees as a lost run.
-        with connect() as con:
+        with _server()[0]() as con:
             row=con.execute('SELECT result FROM localro.runs WHERE account=%s AND key=%s',(aid,'party-run-0001')).fetchone()
         self.assertIsNone(row['result'],'a refused save must leave the run unsettled')
 
         # With the proof of the run, the same save is accepted.
         status,saved=call('save',{'rev':s['rev'],'doc':grown,'wid':'party-with-proof','run':run['run']},token,'PUT')
         self.assertEqual(status,200,saved)
-        with connect() as con:
+        with _server()[0]() as con:
             row=con.execute('SELECT result FROM localro.runs WHERE account=%s AND key=%s',(aid,'party-run-0001')).fetchone()
         self.assertIsNotNone(row['result'],'the run has to be marked as settled')
         # The cleanup: the account and everything that points at it.
-        with connect() as con:
+        with _server()[0]() as con:
             for table in ('migrations','services','writes','names','runs','sessions'):
                 con.execute(f'DELETE FROM localro.{table} WHERE account=%s',(aid,))
             con.execute('DELETE FROM localro.accounts WHERE id=%s',(aid,))
