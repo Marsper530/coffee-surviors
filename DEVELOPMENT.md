@@ -50,6 +50,19 @@
 **整理命令：**開發環境需 Python＋Pillow、Node.js 及 curl。執行 `python -X utf8 scripts/mirror-official.py --check` 只檢查依賴、圖片解析與不可變檔案雜湊；缺漏時退出非零、不更新鎖檔。執行不帶 `--check` 的同一腳本才補抓缺漏／修復損壞檔，下載先存暫存檔，驗證成功才替換；全部通過才更新 assets-lock。不能把 HTTP 200 的 HTML 錯誤頁、截斷資料或錯版雜湊當作成功。允許原版鎖檔已明訂為空的 walls.bin，不把合法空牆資料當成缺圖。`build/main-B5fPZH1M.js`、index.html、sw.js、status.json 是本機產生物，不以歷史原版雜湊驗證或覆寫；缺少時先執行 prepare-client。
 **最小案例與發布：**`python -X utf8 scripts/test-asset-mirror.py` 驗路徑越界拒絕、HTML 不覆蓋既有檔、失敗不發布半檔、合法空 binary 與 immutable hash；`node scripts/test-assets-ui.cjs` 以原版動態定義列出 32 張實際 HTTP 圖，逐張確認 200、PNG、鎖檔 hash、24×24 解碼，截圖於私人 `var/runitems-assets-preview.png`。新增動態資產路徑、改素材 manifest 或發布下載包時觸發同集合，尚未接入 CI。玩家使用提交後的完整 ZIP 即含圖檔，無需在玩家電腦執行素材下載器。發布／回復須同批處理圖檔、鎖檔與工具；本次只 commit，依使用者要求等確認後才 push。
 ## 修改紀錄
+- 2026-12-07：**把 28 個 suite 的守衛收斂成一個載入器，並讓「拒絕」在缺少模組時也站得住。**
+  **起因：**第三則延遲送達的舊 exec 通知，內容是 `pathlib.py line 1013, in open` 的 `FileNotFoundError` —— 把 `test-pets.py` 複製到 container 的 `/tmp` 再執行，於是 `ROOT = Path(__file__).resolve().parents[1]` 推導成 `/tmp`，讀不到 `client/rules.json`。**這是舊的臨時操作，repo 裡沒有這種流程**（git 歷史也沒有），通知本身不是現行缺陷。
+  **但它指向兩個真問題：**
+  1. **錯誤訊息會被誤讀成產品缺陷。** 讀不到規則檔時報的是 `FileNotFoundError: '/private/tmp/client/rules.json'` —— 一個對讀者毫無意義的路徑，看起來像環境壞掉或產品有問題，而不是「這個 suite 要在 repository 裡跑」。
+  2. **守衛的載入有 9 種不同寫法**（`_sf`／`spec_from_file_location`、`Path`／`os.path`／`HERE`／`ROOT` 各自為政），每寫一次就可能把呼叫放在錯誤的位置。
+  **修法：**`qa-guard.py` 新增兩個 helper：
+  - `load_guard(suite_file)`：在 suite 目錄、一層上、兩層上找 `qa-guard.py`；找不到就明確說「這個 suite 要在 repository 的 `scripts/` 目錄（或有它的 container）裡跑，不是複製到別處」。
+  - `find_root(suite_file)`：**用 repository 的標記（`client/rules.json`）找根目錄**，而不是數檔案層級。於是被複製到別處的 suite 會得到「它讀的規則與 fixture 來自它所屬的 repository」這種能行動的訊息。
+  28 個 suite 全部改用同一個載入器。
+  **一個更隱蔽的缺口：**`coop-e2e.py`、`coop-loot-e2e.py`、`multiplayer-e2e.py`、`trade-e2e.py`、`test-coop-pets.py` 的 `import websocket`／`import psycopg` 排在 guard **呼叫之前** —— 所以缺模組時報的是 `ModuleNotFoundError`，「這是正式部署」的拒絕訊息一樣看不到。已把第三方 import 移到 guard 呼叫之後。
+  **中間踩過的坑（記下來，因為它差點讓成果全毀）：**先用批次正則重寫載入區塊，正則誤吃了程式碼，27 個檔案 syntax error；`git checkout` 全數回退重做。第二次用精確字串替換時，`replace` 又吃掉了換行，產生 `import websocketWS = ...` 這種黏在一起的可執行錯誤。**改 suite 這種多檔案、大量重複的結構，批次正則的風險遠高於逐檔精確替換。**
+  **實測：**17 個 host 端 suite 指向 `127.0.0.1:8787` 與 `localhost:8787` **全部明確拒絕**，沒有任何一個被 `ModuleNotFoundError` 蓋掉；6 個 UI e2e suite 以 `COFFEE_UI_URL=8787` 同樣全部明確拒絕。container 回歸 `test-pets` 15/15、`test-large-import-login` 1/1、`test-loot` 5/5、`test-story` 7/7、`test-second-jobs` 7/7、`test-authority` 4/4、`test-starter-entry` 4/4、`test-equipment-http` 1/1、`test-backend` 9/9、`test-arena` 10/10 全 PASS；host 端 6 個 suite 全數通過。QA stack 已 `down -v`，正式庫未讀寫。
+  **版本：**`6a7aa6f`。僅測試基礎設施，正式環境未重新部署。
 - 2026-12-07：**讓 guard 真的進到 container —— 找到並修掉一個會讓所有保護失效的缺口。**
   **起因：**又一個延遲送達的舊 exec 通知，內容是把 `test-pets.py` 複製到 container 的 `/tmp` 再執行，於是 `ROOT = Path(__file__).resolve().parents[1]` 推導成 `/tmp`，讀不到 `client/rules.json`。**這是舊的臨時操作，repo 裡沒有這種流程**（git 歷史也沒有），所以通知本身不是現行缺陷 —— 但它指向一個真的問題。
   **真缺口：**`scripts/qa-fixtures.py` 的 `SUITES` 清單**沒有包含 `scripts/qa-guard.py`**。而 `qa-guard.py` 不在 Dockerfile 的 `COPY scripts/...` 清單裡（這是對的 —— 測試基礎設施不該進正式 image），所以 container 內**根本沒有這個檔案**，只有 `qa-fixtures.py` 複製進去才會有。結果是：上一輪加上的所有 guard，在 container 內一個都載入不了 —— suite 會因為缺模組而在 import 階段就掛掉，而不是明確拒絕正式部署。**保護看起來寫了，實際上在 container 裡從未生效。**
