@@ -39,13 +39,33 @@ from urllib.request import Request, urlopen
 # refuse the production deployment before anything else can fail, because
 # a missing module would otherwise hide the refusal behind an
 # ImportError.
-from importlib.util import spec_from_file_location as _sf,module_from_spec as _ms
-import os as _os
-_spec=_sf('qa_guard',_os.path.join(_os.path.dirname(__file__),'qa-guard.py'))
-_guard=_ms(_spec);_spec.loader.exec_module(_guard)
+# The guard runs before the modules it protects are imported: it has to
+# refuse the production deployment before anything else can fail, because
+# a missing module would otherwise hide the refusal behind an
+# ImportError.
+def _load_guard(suite_file):
+    import importlib.util
+    import os
+    here=os.path.dirname(os.path.abspath(suite_file))
+    for candidate in (here,os.path.dirname(here),os.path.dirname(os.path.dirname(here))):
+        path=os.path.join(candidate,'qa-guard.py')
+        if os.path.isfile(path):
+            spec=importlib.util.spec_from_file_location('qa_guard',path)
+            module=importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            return module
+    raise RuntimeError(
+        "qa-guard.py is not next to this suite.  A suite has to be run from "
+        "the repository's scripts/ directory (or from a container that has "
+        "it in scripts/), not copied somewhere else.")
+_guard=_load_guard(__file__)
 
-ROOT = Path(__file__).resolve().parents[1]
+# The root is found by looking for the repository the suite belongs to,
+# not by counting the levels above this file: a suite that was copied
+# somewhere else would otherwise read the wrong directory.
+ROOT = Path(_guard.find_root(__file__))
 sys.path.insert(0, str(ROOT))
+
 
 RULES = json.loads((ROOT / 'client/rules.json').read_text('utf8'))
 ARENA = RULES['stages']['mvp_arena']

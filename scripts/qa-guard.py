@@ -22,8 +22,14 @@ So the guard has two halves:
 The point is to fail loudly, before a single row is written, rather
 than to leave a test account and a run behind in the database of the
 players.
+
+A suite loads this module before it imports anything else, so that a
+missing dependency cannot hide the refusal behind an ImportError.  The
+loader is `load_guard()`, below; it looks for this file next to the
+suite and says so plainly when it is not there.
 """
 import os
+import sys
 
 # The port the production deployment publishes on.  The QA stack uses
 # 8799 and 8800 for the same container.
@@ -100,3 +106,53 @@ def require_isolated_compose():
             'COMPOSE_PROJECT_NAME=%r is the production deployment.  Point it '
             'at a throwaway Compose project instead.' % project)
     return project
+
+
+def load_guard(suite_file=None):
+    """Load this module for a suite and return it.
+
+    The suite calls this before it imports anything else, so that a
+    missing dependency cannot hide the refusal behind an ImportError.
+    The file is looked for next to the suite, one level up and two
+    levels up: the suite may live in `scripts/` or be copied into a
+    container's `scripts/` directory.
+
+    When the file cannot be found the error says so, because the
+    alternative is a bare ImportError that looks like a broken
+    environment rather than a suite that was run from the wrong place.
+    """
+    import importlib.util
+    here=os.path.dirname(os.path.abspath(suite_file or __file__))
+    for candidate in (here,os.path.dirname(here),os.path.dirname(os.path.dirname(here))):
+        path=os.path.join(candidate,'qa-guard.py')
+        if os.path.isfile(path):
+            spec=importlib.util.spec_from_file_location('qa_guard',path)
+            module=importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            return module
+    raise RuntimeError(
+        'qa-guard.py is not next to this suite.  A suite has to be run '
+        'from the repository\'s scripts/ directory (or from a container '
+        'that has it in scripts/), not copied somewhere else.')
+
+
+def find_root(suite_file):
+    """The root of the repository a suite belongs to.
+
+    A suite derives its root from its own path, which breaks when the
+    file is copied somewhere else: the root then points at the wrong
+    directory and every file the suite reads -- the rules, the
+    fixtures -- is missing.  The error that follows names a path that
+    makes no sense to the reader, so the root is found by looking for
+    the marker of the repository instead.
+    """
+    here=os.path.dirname(os.path.abspath(suite_file))
+    for candidate in (here,os.path.dirname(here),os.path.dirname(os.path.dirname(here)),
+                      os.path.dirname(os.path.dirname(os.path.dirname(here)))):
+        if os.path.isfile(os.path.join(candidate,'client','rules.json')):
+            return candidate
+    raise RuntimeError(
+        'This suite has to be run from the repository: the client rules '
+        'were not found next to it.  Copying a suite somewhere else '
+        'breaks it, because it reads the rules and the fixtures from '
+        'the repository it belongs to.')

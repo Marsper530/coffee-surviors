@@ -32,7 +32,6 @@ from importlib.util import spec_from_file_location as _sf,module_from_spec as _m
 import os as _os
 _spec=_sf('qa_guard',_os.path.join(_os.path.dirname(__file__),'qa-guard.py'))
 _guard=_ms(_spec);_spec.loader.exec_module(_guard)
-import websocket
 
 # The host may be given on the command line or in COFFEE_UI_URL.  It
 # defaults to the QA stack, never to the production one: this test
@@ -43,6 +42,8 @@ HOST = (sys.argv[1] if len(sys.argv) > 1
 HOST = HOST.split("://", 1)[-1].split("/", 1)[0]
 # The check is by port, so 'localhost:8787' is refused as well.
 _guard.require_isolated_http("http://%s" % HOST)
+
+import websocket
 WS = "ws://%s/ws?l=1" % HOST
 RUN_WS = "ws://%s/ws-run?l=1" % HOST
 API = "http://%s/api/" % HOST

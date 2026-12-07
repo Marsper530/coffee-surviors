@@ -11,9 +11,22 @@ from urllib.error import HTTPError
 from urllib.request import Request,urlopen
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 os.environ.setdefault('DATABASE_URL',os.environ.get('COFFEE_DATABASE_URL',''))
-from importlib.util import spec_from_file_location,module_from_spec
-_spec=spec_from_file_location('qa_guard',str(Path(__file__).with_name('qa-guard.py')))
-_guard=module_from_spec(_spec);_spec.loader.exec_module(_guard)
+def _load_guard(suite_file):
+    import importlib.util
+    import os
+    here=os.path.dirname(os.path.abspath(suite_file))
+    for candidate in (here,os.path.dirname(here),os.path.dirname(os.path.dirname(here))):
+        path=os.path.join(candidate,'qa-guard.py')
+        if os.path.isfile(path):
+            spec=importlib.util.spec_from_file_location('qa_guard',path)
+            module=importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            return module
+    raise RuntimeError(
+        "qa-guard.py is not next to this suite.  A suite has to be run from "
+        "the repository's scripts/ directory (or from a container that has "
+        "it in scripts/), not copied somewhere else.")
+_guard=_load_guard(__file__)
 # These contracts register accounts, settle runs and write into the
 # database they run against.  They are meant to run inside a disposable
 # deployment, never against the production one.

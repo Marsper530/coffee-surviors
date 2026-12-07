@@ -31,9 +31,6 @@ from importlib.util import spec_from_file_location as _sf,module_from_spec as _m
 _spec=_sf('qa_guard',str(Path(__file__).with_name('qa-guard.py')))
 _guard=_ms(_spec);_spec.loader.exec_module(_guard)
 
-import psycopg
-import psycopg.rows
-import websocket
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -57,6 +54,10 @@ HOST = HOST.split("://", 1)[-1].split("/", 1)[0]
 # The suite writes into the database it runs against, so it must not be
 # aimed at the production deployment.
 _guard.require_isolated_http("http://%s" % HOST)
+
+import psycopg
+import psycopg.rows
+import websocket
 WS = "ws://%s/ws?l=1" % HOST
 API = "http://%s/api/" % HOST
 
