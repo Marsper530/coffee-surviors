@@ -109,7 +109,11 @@ export function nativeTransaction(doc, b, run=null) {
     const before=new Map(JSON.parse(doc['characters.v1']??'[]').map(c=>[c.id,c]));
     const canonical=v=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):Array.isArray(v)?v.map(canonical):v;
     const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
-    const fail=()=>{throw new Error('bad')};
+    // Every refusal names the field that caused it, so a run the server
+    // turned down can be traced instead of guessed at.  The player still
+    // only ever sees "bad": the reason is written to the server log.
+    let field='character.inventory';
+    const fail=(reason=field)=>{throw new Error('bad|'+reason)};
     // Generic starter armor has no jobs restriction. The authority for grants is
     // the shipped per-class starter list, not a client-supplied item or owner.
     const oldInventory=JSON.parse(doc['account.v1']??'{}').inventory??[];
@@ -136,6 +140,7 @@ export function nativeTransaction(doc, b, run=null) {
       allowance.set(item.itemId,allowance.get(item.itemId)-1);
     }
     for(const c of JSON.parse(b.next['characters.v1']??'[]')) {
+      field='character.job';
       const old=before.get(c.id),definition=Ie(c.job);
       if(definition.id!==c.job)fail();
       if(!old){if(definition.rank>=2||c.promotion||c.localSecondJob)fail();continue;}
@@ -152,10 +157,12 @@ export function nativeTransaction(doc, b, run=null) {
       if(c.promotion!==old.promotion&&c.promotion)fail();
       if(definition.rank>=2) {
         if(c.promotion||!Number.isInteger(c.jobLevel)||c.jobLevel<1||c.jobLevel>Wi(c.job)||!Number.isFinite(c.jobExp)||c.jobExp<0)fail();
-        if(c.job===old.job&&!b.growth&&(c.jobLevel!==old.jobLevel||c.jobExp!==old.jobExp))fail();
+        if(c.job===old.job&&!b.growth&&(c.jobLevel!==old.jobLevel||c.jobExp!==old.jobExp)){field='character.growth';fail();}
+        field='character.specialization';
         if(c.spec!==undefined&&(!Number.isInteger(c.spec)||c.spec<0||c.spec>2))fail();
         // Changing a selected specialization requires the paid authoritative op.
         if(old.spec!==undefined&&c.spec!==old.spec)fail();
+        field='character.talents';
         for(const [id,rank] of Object.entries(c.talents??{})) {
           const t=It[id];
           if(!t||!ao(c.job).includes(t.job)||!Number.isInteger(rank)||rank<1||rank>t.maxRank||(t.job===c.job&&(c.spec===undefined||c.spec!==t.branch)))fail();
