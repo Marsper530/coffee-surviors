@@ -1,0 +1,11 @@
+{
+  "doc": {
+    "pets.v1": "{\"pets\":{}}",
+    "account.v1": "{\"inventory\":[{\"uid\":\"287dg99tmx6c9h5j\",\"itemId\":1101,\"cards\":[],\"owner\":\"2zy9xooamx6c9h4w\"},{\"uid\":\"a6z5jn2qmx6c9h5j\",\"itemId\":2101,\"cards\":[],\"owner\":\"2zy9xooamx6c9h4w\"},{\"uid\":\"36zcpnsumx6c9h5j\",\"itemId\":2301,\"cards\":[],\"owner\":\"2zy9xooamx6c9h4w\"}],\"cards\":{},\"kafra\":0,\"materials\":{},\"unlocks\":[]}",
+    "characters.v1": "[{\"id\": \"2zy9xooamx6c9h4w\", \"exp\": 0, \"job\": \"swordsman\", \"look\": {\"hair\": 1, \"cloth\": 0, \"gender\": \"m\", \"hairColor\": 0}, \"name\": \"QA228791\", \"slot\": 0, \"level\": 1, \"stats\": {\"agi\": 1, \"dex\": 1, \"int\": 1, \"luk\": 1, \"str\": 1, \"vit\": 1}, \"jobExp\": 0, \"record\": {\"runs\": 1, \"wins\": 0, \"bestTime\": 65, \"bestKills\": 82, \"bestLevel\": 16, \"totalTime\": 65, \"totalKills\": 82}, \"talents\": {}, \"equipped\": {\"armor\": \"36zcpnsumx6c9h5j\", \"shield\": \"a6z5jn2qmx6c9h5j\", \"weapon\": \"287dg99tmx6c9h5j\"}, \"jobLevel\": 1, \"createdAt\": 1796228821760, \"levelRules\": 5, \"starterGiven\": true}]",
+    "achievements.v1": "{\"kills\":{\"poring\":79,\"bon_gun\":3},\"totalKills\":82,\"runs\":1,\"wins\":0,\"stages\":[],\"promotions\":[],\"jobs\":[\"swordsman\"],\"maxLevel\":200,\"maxJobLevel\":200,\"perks\":{},\"perksOff\":[],\"seen\":[],\"dyes\":[]}"
+  },
+  "password_hash": "2d4c5e9da3e891a24cb52dab818301d3:aa10e7ecfe828afd9398bb5cef11190ded85258298d44ac3e55c15a4e7ca5a0c5607a2d0f68675024cde6ee91e385f510d02d0752c6f4308f9e707bf6011877f",
+  "password": "LocalQA123!",
+  "_note": "The suites copy the state of this account from its doc; they never log in as it.  The password hash here is a QA one, not the one the production account has, so that no production credential is kept in the repository."
+}

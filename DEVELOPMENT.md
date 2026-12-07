@@ -50,6 +50,15 @@
 **整理命令：**開發環境需 Python＋Pillow、Node.js 及 curl。執行 `python -X utf8 scripts/mirror-official.py --check` 只檢查依賴、圖片解析與不可變檔案雜湊；缺漏時退出非零、不更新鎖檔。執行不帶 `--check` 的同一腳本才補抓缺漏／修復損壞檔，下載先存暫存檔，驗證成功才替換；全部通過才更新 assets-lock。不能把 HTTP 200 的 HTML 錯誤頁、截斷資料或錯版雜湊當作成功。允許原版鎖檔已明訂為空的 walls.bin，不把合法空牆資料當成缺圖。`build/main-B5fPZH1M.js`、index.html、sw.js、status.json 是本機產生物，不以歷史原版雜湊驗證或覆寫；缺少時先執行 prepare-client。
 **最小案例與發布：**`python -X utf8 scripts/test-asset-mirror.py` 驗路徑越界拒絕、HTML 不覆蓋既有檔、失敗不發布半檔、合法空 binary 與 immutable hash；`node scripts/test-assets-ui.cjs` 以原版動態定義列出 32 張實際 HTTP 圖，逐張確認 200、PNG、鎖檔 hash、24×24 解碼，截圖於私人 `var/runitems-assets-preview.png`。新增動態資產路徑、改素材 manifest 或發布下載包時觸發同集合，尚未接入 CI。玩家使用提交後的完整 ZIP 即含圖檔，無需在玩家電腦執行素材下載器。發布／回復須同批處理圖檔、鎖檔與工具；本次只 commit，依使用者要求等確認後才 push。
 ## 修改紀錄
+- 2026-12-07：修好 QA fixture 帳號「每次重建 volume 就消失」的老毛病，並移除 repository 裡的正式密碼雜湊。
+  **問題：**`test-second-jobs.py`、`test-backend.py`、`test-transfer.py`、`sell-ui-e2e.py` 都以帳號 `coffeeqa1202` 的 **doc** 為狀態來源。那個帳號存在於「被測部署」的資料庫；正式庫有它，但一次性的隔離 QA volume 沒有，於是 `down -v` 之後這些 suite 在還沒測到任何東西之前就先掛掉（`TypeError`／找不到 fixture 帳號），看起來像產品缺陷而不是環境問題。
+  **修法：**`scripts/qa-fixtures.py` 現在會把 `scripts/fixtures/qa-account-coffeeqa1202.json` 種進該部署的資料庫。種之前會先刪掉指向該帳號的各表資料列（`migrations`／`services`／`writes`／`names`／`runs`／`sessions`），否則 foreign key 會擋下帳號刪除，而帳號每次都會拿到新的 id。
+  **順手修掉兩個 bug：**
+  1. `compose()` 輔助函式原本對**每個** service 都加 `-w /app`，但 db 容器沒有 `/app`，`chdir` 失敗 → 指令根本沒啟動（錯誤訊息是 `chdir to cwd ("/app") failed`）。現在 workdir 只對有 `/app` 的 service 生效。
+  2. `qa-fixtures.py` 原本只複製檔案，沒有種帳號，所以「複製成功、suite 仍失敗」的情形很容易被誤判成 fixture 沒複製。
+  **憑證處理：**fixture 內的 `password_hash` 已換成 QA 專用的（密碼 `LocalQA123!`），**不再是正式帳號的雜湊**。這些 suite 只讀該帳號的 doc，不會以它登入，所以沒有理由在 repo 裡留正式憑證。doc 本身（角色、進度）仍取自正式庫，只讀匯出。
+  **實測：**清空 QA volume 後重新 `qa-fixtures.py` → 帳號重建成功（id 66），`test-second-jobs` OK、`test-backend` OK、`test-loot` OK、`test-authority` OK，其餘 suite 亦全數通過。
+  **版本：**`scripts/qa-fixtures.py`、`scripts/fixtures/qa-account-coffeeqa1202.json`。僅 QA 基礎設施與測試，不影響產品程式，正式環境未重新部署、正式庫未讀寫。
 - 2026-12-07：補上「二轉角色結算」的**真實角色**回歸。原先只有 race 版的 focused regression（`scripts/test-run-open-race-ui.cjs`），而它驅動的是 synthetic 角色：tree 頂端的 mage ＋ 請 server 接受的 promotion。synthetic 角色可能掩蓋兩種 rank-2 形狀的差別——真實的二轉角色帶著二轉技能（talents），而 server 在角色成長時會檢查那些技能。
   **fixture：**`scripts/fixtures/second-job-assassin.json` 是一位真的轉過二轉的玩家的角色副本，保留其真實的 talents（34 筆）、jobLevel／jobExp、record、spec 與二轉記錄 `localSecondJob`；其餘一律不留：裝備與金錢會被 server 視為 forged（forged non-starter gear 回 `403 authority`），故 `inventory` 為空、`kafra` 給固定小額。fixture 已 commit，不依賴 `/tmp`（重開機會消失）。正式庫全程唯讀。
   **新增 `scripts/test-second-job-settlement-ui.cjs`：**以真實 client、真實 server 與一次性隔離 QA 帳號，讓真實角色進場、死掉、結算。它原本只印出結果，現在改為斷言：rank-2 角色的 save 必須被接受（200）、必須攜帶 run 證明、loot 必須被接受（200）、頁面零錯誤、玩家不得看到拒絕字樣。server log 只讀**本次執行**的區間——整個容器的 log 含有先前那幾次 unguarded 執行的拒絕，會看起來像本次失敗（實測：本次執行前後拒絕數 2 → 2，本測試未新增任何拒絕）。清理也修正為先刪指向帳號的各表資料列（`migrations`／`services`／`writes`／`names`／`runs`／`sessions`），否則 foreign key 會擋下帳號刪除。

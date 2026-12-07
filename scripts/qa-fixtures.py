@@ -7,6 +7,15 @@ freshly built container -- and it fails in a way that looks like a
 product defect, because the missing file only turns the expected
 refusal into a different refusal.
 
+The suites also need a fixture *account*.  `test-second-jobs.py` and
+`test-backend.py` copy their state from the account `coffeeqa1202`,
+which lives in the database of the deployment they run against.  In the
+production database that account is one of many; in a disposable QA
+volume it does not exist at all, and the suites fail with a
+`TypeError` that says nothing about the product.  The account is
+therefore seeded from `scripts/fixtures/qa-account-coffeeqa1202.json`,
+a copy taken from the production database.
+
 `test-starter-entry.py` is the sharpest example.  Its fourth case
 checks that a half-deployed server refuses a settlement.  It runs the
 previous rules through `var/starter-compat-bridge.mjs`; when that file
@@ -21,6 +30,7 @@ The fixtures are regenerated from the client by
 from the host rather than invented here.
 """
 import argparse
+import json
 import shutil
 import subprocess
 import sys
@@ -67,12 +77,69 @@ SUITES=[
 ]
 
 
-def compose(project,compose_file,service):
-    """The compose command for one project, as a list."""
+# The account the suites copy their state from.  It has to exist in the
+# database they run against, or they fail before they test anything.
+FIXTURE_ACCOUNT='coffeeqa1202'
+ACCOUNT_FIXTURE='scripts/fixtures/qa-account-coffeeqa1202.json'
+
+
+def seed_account(project,compose_file,service):
+    """Put the fixture account into the database of the deployment."""
+    path=ROOT/ACCOUNT_FIXTURE
+    if not path.exists():
+        print(f'FAILED  {ACCOUNT_FIXTURE} is missing',file=sys.stderr)
+        return 1
+    fixture=json.loads(path.read_text('utf8'))
+    doc=json.dumps(fixture['doc'],ensure_ascii=False)
+    password_hash=fixture['password_hash'].replace("'","''")
+    # The rows that point at the account go first: the foreign keys
+    # refuse the delete of the account while they are there, and the
+    # account is recreated with a new id on every seed.
+    sql=("DELETE FROM localro.migrations WHERE account IN "
+         "(SELECT id FROM localro.accounts WHERE name='%s');\n"
+         "DELETE FROM localro.services WHERE account IN "
+         "(SELECT id FROM localro.accounts WHERE name='%s');\n"
+         "DELETE FROM localro.writes WHERE account IN "
+         "(SELECT id FROM localro.accounts WHERE name='%s');\n"
+         "DELETE FROM localro.names WHERE account IN "
+         "(SELECT id FROM localro.accounts WHERE name='%s');\n"
+         "DELETE FROM localro.runs WHERE account IN "
+         "(SELECT id FROM localro.accounts WHERE name='%s');\n"
+         "DELETE FROM localro.sessions WHERE account IN "
+         "(SELECT id FROM localro.accounts WHERE name='%s');\n"
+         "DELETE FROM localro.accounts WHERE name='%s';\n"
+         "INSERT INTO localro.accounts(name,password_hash,doc) "
+         "VALUES('%s','%s',$body$%s$body$::jsonb);\n"
+         %(FIXTURE_ACCOUNT,FIXTURE_ACCOUNT,FIXTURE_ACCOUNT,FIXTURE_ACCOUNT,
+           FIXTURE_ACCOUNT,FIXTURE_ACCOUNT,FIXTURE_ACCOUNT,
+           FIXTURE_ACCOUNT,password_hash,doc))
+    # The statement goes in over stdin: the document's own quotes cannot
+    # break the command line.
+    result=subprocess.run(compose(project,compose_file,'db',workdir=None)
+                          +['psql','-U','coffee','-d','coffee','-f','-'],
+                          input=sql,capture_output=True,text=True)
+    if result.returncode:
+        print(f'FAILED  could not seed {FIXTURE_ACCOUNT}: '
+              f'{(result.stderr or result.stdout).strip()}',file=sys.stderr)
+        return 1
+    print(f'seeded: {FIXTURE_ACCOUNT}')
+    return 0
+
+
+def compose(project,compose_file,service,workdir='/app'):
+    """The compose command for one project, as a list.
+
+    The work directory is set only for the services that have one: the
+    database container has no `/app`, so `chdir` to it fails and the
+    command never starts.
+    """
     cmd=['docker','compose','-p',project]
     if compose_file:
         cmd+=['-f',compose_file]
-    return cmd+['exec','-T','-w','/app',service]
+    cmd+=['exec','-T']
+    if workdir:
+        cmd+=['-w',workdir]
+    return cmd+[service]
 
 
 def copy_in(project,compose_file,service,source,destination):
@@ -119,6 +186,9 @@ def main():
             return 1
         print(f'copied: {fixture}')
 
+    if args.check:
+        print(f'present: {ACCOUNT_FIXTURE}')
+
     for suite in SUITES:
         path=ROOT/suite
         if not path.exists():
@@ -131,6 +201,11 @@ def main():
             print(f'FAILED  {suite}: {error}',file=sys.stderr)
             return 1
         print(f'copied: {suite}')
+
+    if not args.check:
+        # The account goes in after the files: the suites need both.
+        if seed_account(args.project,args.compose_file,args.service):
+            return 1
 
     if missing:
         print(file=sys.stderr)
