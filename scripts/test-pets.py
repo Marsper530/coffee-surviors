@@ -134,7 +134,19 @@ def _server():
     return _SERVER[0]
 
 class PetCase(unittest.TestCase):
+    # The number of cases of this suite, used to plan the wait for the rate limit.
+    cases=15
     """One account per case: nothing is shared between the cases."""
+
+    @classmethod
+    def setUpClass(cls):
+        # Every case registers an account and logs it in again, and the
+        # server allows 24 of those a minute from one address.  The
+        # suite therefore has to wait for the window to move, and it
+        # says so up front instead of the reader wondering why the run
+        # takes a minute.
+        wait=qa_register.plan(cls.cases*2)
+        if wait:print(f'  this suite needs {cls.cases*2} registrations and logins, so it waits about {wait} seconds for the rate limit',flush=True)
 
     def setUp(self):
         assert os.environ.get('COFFEE_ISOLATED_TEST') == '1'

@@ -69,6 +69,13 @@ class StarterEntry(unittest.TestCase):
         if os.environ.get('COFFEE_ISOLATED_TEST')!='1':raise RuntimeError('Disposable deployment required')
         cls.fixtures=json.loads((ROOT/'var/starter-projections.json').read_text('utf8'))
         assert len(cls.fixtures)==18
+        # Every case registers an account and logs it in again, and the
+        # server allows 24 of those a minute from one address.  The
+        # suite therefore has to wait for the window to move, and it
+        # says so up front instead of the reader wondering why the run
+        # takes a minute.
+        wait=qa_register.plan(len(cls.fixtures)*2)
+        if wait:print(f'  this suite needs {len(cls.fixtures)*2} registrations and logins, so it waits about {wait} seconds for the rate limit',flush=True)
 
     def save(self,doc,token,wid=None,rev=0):
         return self.call('save',dict(doc=doc,rev=rev,wid=wid or 'starter-'+secrets.token_hex(12)),token,'PUT')
