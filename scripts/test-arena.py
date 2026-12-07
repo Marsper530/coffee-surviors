@@ -35,6 +35,15 @@ import unittest
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
+# The guard runs before the modules it protects are imported: it has to
+# refuse the production deployment before anything else can fail, because
+# a missing module would otherwise hide the refusal behind an
+# ImportError.
+from importlib.util import spec_from_file_location as _sf,module_from_spec as _ms
+import os as _os
+_spec=_sf('qa_guard',_os.path.join(_os.path.dirname(__file__),'qa-guard.py'))
+_guard=_ms(_spec);_spec.loader.exec_module(_guard)
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
@@ -44,6 +53,11 @@ BOSSES = [b['id'] for b in ARENA['bosses']]
 PRIZE_CARD = 94147
 
 BASE = os.environ.get('COFFEE_API_BASE', 'http://127.0.0.1:8799/api/')
+
+# The suite registers accounts and writes into the database it runs
+# against, so it must not be aimed at the production deployment.  The
+# check is by port, so 'localhost:8787' is refused as well.
+_guard.require_isolated_http(BASE)
 
 
 def call(action, body=None, token=None, method=None):

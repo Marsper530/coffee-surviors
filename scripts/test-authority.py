@@ -11,6 +11,16 @@ from urllib.error import HTTPError
 from urllib.request import Request,urlopen
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0,str(Path(__file__).resolve().parent))
+
+# The guard runs before the modules it protects are imported: it has to
+# refuse the production deployment before anything else can fail, because
+# a missing module would otherwise hide the refusal behind an
+# ImportError.
+from importlib.util import spec_from_file_location as _sf,module_from_spec as _ms
+_spec=_sf('qa_guard',str(Path(__file__).with_name('qa-guard.py')))
+_guard=_ms(_spec);_spec.loader.exec_module(_guard)
+_guard.require_isolated_env()
+
 import qa_register
 from standalone import connect
 from psycopg.types.json import Jsonb

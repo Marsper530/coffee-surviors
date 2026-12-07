@@ -27,6 +27,10 @@ import time
 import urllib.error
 import urllib.request
 
+from importlib.util import spec_from_file_location as _sf,module_from_spec as _ms
+_spec=_sf('qa_guard',str(Path(__file__).with_name('qa-guard.py')))
+_guard=_ms(_spec);_spec.loader.exec_module(_guard)
+
 import psycopg
 import psycopg.rows
 import websocket
@@ -50,10 +54,9 @@ MAX_MULT = 2.5
 HOST = (sys.argv[1] if len(sys.argv) > 1
         else os.environ.get("COFFEE_UI_URL", "http://127.0.0.1:8799/"))
 HOST = HOST.split("://", 1)[-1].split("/", 1)[0]
-if HOST == "127.0.0.1:8787":
-    raise SystemExit(
-        "refusing to run against the production stack (127.0.0.1:8787): "
-        "pass a host:port for the QA stack, e.g. 127.0.0.1:8799")
+# The suite writes into the database it runs against, so it must not be
+# aimed at the production deployment.
+_guard.require_isolated_http("http://%s" % HOST)
 WS = "ws://%s/ws?l=1" % HOST
 API = "http://%s/api/" % HOST
 

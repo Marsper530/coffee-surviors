@@ -32,12 +32,20 @@ import time
 import urllib.error
 import urllib.request
 
+# The guard runs before the modules it protects are imported: it has to
+# refuse the production deployment before anything else can fail, because
+# a missing module would otherwise hide the refusal behind an
+# ImportError.
+from importlib.util import spec_from_file_location as _sf,module_from_spec as _ms
+import os as _os
+_spec=_sf('qa_guard',_os.path.join(_os.path.dirname(__file__),'qa-guard.py'))
+_guard=_ms(_spec);_spec.loader.exec_module(_guard)
 import websocket
 
 BASE = (sys.argv[1] if len(sys.argv) > 1
         else os.environ.get("COFFEE_UI_URL", "http://127.0.0.1:8799")).rstrip("/")
-if "127.0.0.1:8787" in BASE:
-    raise SystemExit("refusing to run against the production stack (127.0.0.1:8787)")
+# The check is by port, so 'localhost:8787' is refused as well.
+_guard.require_isolated_http(BASE)
 WS = BASE.replace("http://", "ws://").replace("https://", "wss://") + "/ws?l=1"
 API = BASE + "/api/"
 CONTAINER = os.environ.get("COFFEE_QA_DB", "coffee-survivors-qa-db-1")

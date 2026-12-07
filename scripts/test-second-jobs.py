@@ -4,9 +4,13 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 # These contracts write into the database they run against: they register
 # accounts, settle runs and delete what they own.  They are meant to run
-# inside a disposable deployment, never against the production one.
-if os.environ.get('COFFEE_ISOLATED_TEST')!='1':
-    raise RuntimeError('Disposable deployment required: set COFFEE_ISOLATED_TEST=1')
+# inside a disposable deployment, never against the production one.  The
+# guard runs before the modules it protects are imported, because a
+# missing module would otherwise hide the refusal behind an ImportError.
+from importlib.util import spec_from_file_location as _sf,module_from_spec as _ms
+_spec=_sf('qa_guard',str(Path(__file__).with_name('qa-guard.py')))
+_guard=_ms(_spec);_spec.loader.exec_module(_guard)
+_guard.require_isolated_env()
 from standalone import connect,native,password_hash
 from psycopg.types.json import Jsonb
 from importlib.util import spec_from_file_location,module_from_spec
