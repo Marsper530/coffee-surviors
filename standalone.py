@@ -144,6 +144,22 @@ async def trade_sweeper():
             pass
 
 
+async def coop_sweeper():
+    """Drop the group sessions that outlived their hard timeout.
+
+    A cooperative session is created when the leader proposes the trip.
+    If nobody ever reports -- every member interrupts the game before
+    the run even starts -- the session would stay in memory forever, so
+    it has to be swept on its own.
+    """
+    while True:
+        await asyncio.sleep(30.0)
+        try:
+            coops.sweep()
+        except Exception:
+            pass
+
+
 def client_reply(value):
     # The equipment UI reads uids even when no trading is available
     # locally.  A reply that already carries the real projection keeps
@@ -1214,6 +1230,11 @@ def main():
     async def start_trade_sweeper(app):
         app['trade_sweeper']=asyncio.ensure_future(trade_sweeper())
     app.on_startup.append(start_trade_sweeper)
+    # The same for the cooperative loot sessions: nothing in the client
+    # protocol asks the server to drop them.
+    async def start_coop_sweeper(app):
+        app['coop_sweeper']=asyncio.ensure_future(coop_sweeper())
+    app.on_startup.append(start_coop_sweeper)
     web.run_app(app,host='0.0.0.0',port=8786,access_log=None)
 
 if __name__=='__main__':main()
