@@ -104,4 +104,12 @@ console.log('=== the forged value next to a discovery build ===');
 for (const t3 of [15, 1000]) {
   report(`geffen, forged t3=${t3}, discovery=30`, 'geffen', t3, 30);
 }
+console.log();
+console.log('=== the screenshot case: goblin_camp, four checks on, GS 879 (needs 558) ===');
+// The client shows "Legendario x2" (1 + 0.25 * 4 checks) and the run request
+// carries the bitmask 15, which the server reads as the number of checks.
+report('goblin_camp, honest client (bitmask 15)', 'goblin_camp', 15);
+report('goblin_camp, server reading it as count 4', 'goblin_camp', 4);
+report('goblin_camp, honest client, discovery 30', 'goblin_camp', 15, 30);
+report('goblin_camp, forged t3=1000', 'goblin_camp', 1000);
 process.exit(0);
