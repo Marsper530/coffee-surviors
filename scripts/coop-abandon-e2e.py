@@ -216,15 +216,16 @@ def run_frames(client, timeout=6):
     return out
 
 
-def main():
-    print("=== 1. 兩個帳號與一個隊伍 ===", flush=True)
+def scenario_host_quits():
+    print()
+    print("=== 情境一：隊長中斷遊戲 ===", flush=True)
+    print("--- 1. 兩個帳號與一個隊伍 ---", flush=True)
     a = make_account("a")
     b = make_account("b")
     print("  A:", a["id"], a["char"], flush=True)
     print("  B:", b["id"], b["char"], flush=True)
 
-    print()
-    print("=== 2. 隊長開團，隊友 ready ===", flush=True)
+    print("--- 2. 隊長開團，隊友 ready ---", flush=True)
     ca, cb = open_party(a, b)
     ca.drain(); cb.drain()
     ca.send({"t": "partyGo", "trip": {"stage": "prontera",
@@ -240,8 +241,7 @@ def main():
     assert ca.wait("partyStart", 12), "no partyStart"
     cb.wait("partyStart", 12)
 
-    print()
-    print("=== 3. 兩人都進入 run 房間 ===", flush=True)
+    print("--- 3. 兩人都進入 run 房間 ---", flush=True)
     ra, welcome_a = open_run(a, gk)
     rb, welcome_b = open_run(b, gk)
     host = welcome_a.get("host")
@@ -250,8 +250,7 @@ def main():
           "%s vs %s" % (welcome_a.get("host"), welcome_b.get("host")))
     ra.drain(); rb.drain()
 
-    print()
-    print("=== 4. 隊長中斷遊戲（送 bye）===", flush=True)
+    print("--- 4. 隊長中斷（送 bye）---", flush=True)
     # This is exactly what the official client sends when the host presses
     # "abandon": `{k:"bye"}` and then it closes the socket.
     ra.send({"t": "run", "d": {"k": "bye"}})
@@ -275,8 +274,7 @@ def main():
     check("隊長離開後仍沒有 runHost", not host_after,
           json.dumps(host_after)[:200])
 
-    print()
-    print("=== 5. 結算必須能完成，即使沒有人回報 ===", flush=True)
+    print("--- 5. 結算必須能完成，即使沒有人回報 ---", flush=True)
     # Nobody reported: the interruption happened before the run ended.
     # The report window has to exist anyway, or the settlement waits for a
     # deadline that never arrives.
@@ -290,8 +288,7 @@ def main():
     check("result 此刻為 None（還沒仲裁）", v.get("result") is None,
           json.dumps(v.get("result"))[:160])
 
-    print()
-    print("=== 6. 真的回報時，結算可以走完 ===", flush=True)
+    print("--- 6. 真的回報時，結算可以走完 ---", flush=True)
     # A member that plays on and reports its drops has to be able to finish
     # the settlement: the window exists, so the pool completes.
     key = "abandon-run-%d-%s" % (int(time.time() * 1000), a["id"])
@@ -310,6 +307,133 @@ def main():
     cb.close()
     ca.close()
 
+
+def scenario_member_quits():
+    print()
+    print("=== 情境二：非隊長中斷遊戲（玩家回報的原始症狀）===", flush=True)
+    # The official client only says goodbye when it is the host:
+    #     abandon(){this.isHost&&!this.over&&this.link.send({k:"bye"}),
+    #               this.over=!0,this.link.close()}
+    # A member that is not the host sends nothing at all: it just closes
+    # the socket.  The server cannot tell that apart from a crash, so it
+    # gives the member a grace period -- but the host role must stay put,
+    # and the settlement must still be able to finish.
+    print("--- 1. 兩個帳號與一個隊伍 ---", flush=True)
+    c = make_account("c")
+    d = make_account("d")
+    print("  C:", c["id"], c["char"], flush=True)
+    print("  D:", d["id"], d["char"], flush=True)
+
+    print("--- 2. C 開團，兩人進入 run 房間 ---", flush=True)
+    cc, cd = open_party(c, d)
+    cc.drain(); cd.drain()
+    cc.send({"t": "partyGo", "trip": {"stage": "prontera",
+                                      "diff": {"count": 1, "damage": 1, "hp": 1,
+                                               "speed": 1, "events": 1, "bank": 0}}})
+    check_c = cc.wait("partyCheck", 8)
+    assert check_c, "no partyCheck"
+    gk = (check_c.get("trip") or {}).get("gk")
+    assert gk, "the trip carries no gk"
+    print("  gk:", gk, flush=True)
+    cc.send({"t": "partyReady", "ok": True})
+    cd.send({"t": "partyReady", "ok": True})
+    assert cc.wait("partyStart", 12), "no partyStart"
+    cd.wait("partyStart", 12)
+
+    rc, welcome_c = open_run(c, gk)
+    rd, welcome_d = open_run(d, gk)
+    check("C 是隊長", welcome_c.get("host") == welcome_c.get("me"),
+          "host=%s me=%s" % (welcome_c.get("host"), welcome_c.get("me")))
+    check("D 不是隊長", welcome_d.get("host") != welcome_d.get("me"),
+          "host=%s me=%s" % (welcome_d.get("host"), welcome_d.get("me")))
+    d_mid = welcome_d.get("me")
+    rc.drain(); rd.drain()
+
+    print("--- 3. 非隊長中斷：只關 socket，不送 bye ---", flush=True)
+    rd.close()
+    time.sleep(1.5)
+
+    leave = rc.wait("runLeave", 6)
+    check("隊長收到 runLeave", bool(leave), json.dumps(leave)[:200])
+    check("runLeave 帶的是離開者的 mid",
+          bool(leave) and leave.get("mid") == d_mid,
+          json.dumps(leave)[:200])
+
+    host_frames = [m for m in rc.inbox if m.get("t") == "runHost"]
+    check("隊長仍在原位，沒有收到 runHost", not host_frames,
+          json.dumps(host_frames)[:200])
+
+    print("--- 4. 結算不會卡死，而且隊友的掉落不會遺失 ---", flush=True)
+    # The member that left keeps a grace period (the report is a plain
+    # HTTP call, so it can still hand in its drops).  Until then the
+    # settlement waits; it must not freeze forever.
+    status, view = http("op", {"op": "gview", "gk": gk}, c["token"])
+    check("gview 成功", status == 200, json.dumps(view)[:220])
+    v = (view or {}).get("view") or {}
+    check("離開的成員仍在名單裡", len(v.get("members") or []) == 2,
+          json.dumps(v.get("members"))[:200])
+    check("寬限期內結算尚未 ready（離開者仍可能回報）",
+          v.get("ready") is False, str(v.get("ready")))
+    check("寬限期內結算尚未仲裁", v.get("result") is None,
+          json.dumps(v.get("result"))[:160])
+
+    # The member that left reports afterwards: its drops must be in the
+    # pool, not swallowed.
+    key_d = "abandon-member-%d-%s" % (int(time.time() * 1000), d["id"])
+    status, _ = http("run", {"stage": "prontera", "char": d["cid"], "key": key_d,
+                             "mult": 1, "party": gk}, d["token"])
+    assert status == 200, status
+    status, view = http("op", {"op": "gloot", "key": key_d, "secs": 1,
+                               "disc": 1.0, "kills": {"poring": 3},
+                               "dr": {"poring": [1, 0]}}, d["token"])
+    check("離開者仍可回報", status == 200, json.dumps(view)[:220])
+    v = (view or {}).get("view") or {}
+    check("離開者的掉落進了池子", len(v.get("drops") or []) >= 1,
+          json.dumps(v.get("drops"))[:200])
+
+    # The host reports too: now everybody is done and the settlement can
+    # be arbitrated.
+    key_c = "abandon-host-%d-%s" % (int(time.time() * 1000), c["id"])
+    status, _ = http("run", {"stage": "prontera", "char": c["cid"], "key": key_c,
+                             "mult": 1, "party": gk}, c["token"])
+    assert status == 200, status
+    status, view = http("op", {"op": "gloot", "key": key_c, "secs": 1,
+                               "disc": 1.0, "kills": {"poring": 3},
+                               "dr": {"poring": [1, 0]}}, c["token"])
+    check("隊長回報成功", status == 200, json.dumps(view)[:220])
+    v = (view or {}).get("view") or {}
+    check("兩人都回報後結算 ready", v.get("ready") is True, str(v.get("ready")))
+    check("兩人的掉落都在池子裡", len(v.get("drops") or []) >= 2,
+          json.dumps(v.get("drops"))[:200])
+
+    # And the pick phase can run: the interrupted member does not block
+    # the arbitration any more.  Everybody who reported has to pick, so
+    # the member that left picks as well -- it is still in the roster and
+    # it may still take a share.
+    picks = {str(i): "greed" for i in range(len(v.get("drops") or []))}
+    status, view = http("op", {"op": "gpick", "gk": gk, "picks": picks}, c["token"])
+    check("隊長 gpick 成功", status == 200, json.dumps(view)[:220])
+    v = (view or {}).get("view") or {}
+    check("只有隊長挑選時尚未仲裁（其他人還沒挑）",
+          v.get("result") is None, json.dumps(v.get("result"))[:160])
+
+    status, view = http("op", {"op": "gpick", "gk": gk, "picks": picks}, d["token"])
+    check("中斷的成員仍可 gpick", status == 200, json.dumps(view)[:220])
+    v = (view or {}).get("view") or {}
+    check("兩人都挑選後結算已仲裁（result 不是 None）", v.get("result") is not None,
+          json.dumps(v.get("result"))[:160])
+
+    # And the awards can be handed out.
+    status, claim = http("op", {"op": "gclaim", "gk": gk}, c["token"])
+    check("gclaim 成功", status == 200, json.dumps(claim)[:220])
+
+    cd.close()
+    cc.close()
+
+
+def main():
+    scenario_host_quits()
+    scenario_member_quits()
     print()
     print("=== 結果 ===", flush=True)
     failed = [i for i, ok in enumerate(RESULTS) if not ok]
