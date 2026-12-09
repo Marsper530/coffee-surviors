@@ -174,21 +174,32 @@ quality = BE(boss==='mvp' ? Fr : boss==='mini' ? iy : 0, !!run.request.easy, run
 5. `all_done()` 卻要求 gone 成員的 `report_deadline` 已到期。
 6. → 若沒有人回報掉落，狀態永久停在 `ready=False` / `result=None` / `report_deadline=None`，客戶端結算畫面永遠只顯示「等待其他成員」。
 
-**第二個競態（隊長專屬，��觀測證實）：** Server 收到 `bye` 後仍在 `leave()` 裡立即交接 host 並送 `runHost`；客戶端 `hostChanged()` 收到 `runHost` 會**清除 `hostGone`**，抵銷掉 `bye` 啟動的 3 秒結束流程（`LU=3`）。
+**第二個競態（隊長專屬，已實測證實）：** Server 收到 `bye` 後仍在 `leave()` 裡立即交接 host 並送 `runHost`；客戶端 `hostChanged()` 收到 `runHost` 會**清除 `hostGone`**，抵銷掉 `bye` 啟動的 3 秒結束流程（`LU=3`）。
 
-**修法：**
+**修法（三個 commit）：**
 
-- `/ws-run` 明確攔截 `{k:"bye"}` → `quit_run()`：**不交接 host、不送 `runHost`**，並把 `bye` 轉發給其他成員。
-- `leave(room, member, quit=True)`：中斷者離開時不交接 host。
-- `GroupLoot.quit(account)`：中斷者**立即**算離開，不等回報視窗（它不會再回報）；`all_done()` 直接把 `quit` 成員算完成。
-- `open_report_window()`：回報視窗在**第一次回報**或**有人中斷**時開啟，不再只在 `contribute()` 裡。
-- `room.quit` 在 `join()` 時清除（同一個 mid 重新連線不算中斷），房間空掉時也清除。
+- `a34beb7` —— `/ws-run` 明確攔截 `{k:"bye"}` → `quit_run()`：**不交接 host、不送 `runHost`**，並把 `bye` 轉發給其他成員。`leave(room, member, quit=True)`：中斷者離開時不交接 host。`GroupLoot.quit(account)`：中斷者**立即**算離開。`room.quit` 在 `join()` 時清除。
+- `a63168d` —— `CoopRegistry.sweep()` **原本定義了但沒有任何地方呼叫**；接到背景 task（與 `trade_sweeper` 同一模式）。逾時的 group session 本來永遠不會被回收。
+- `060b5ca` —— **回報期限改成每個成員各自計算**（見下）。
 
-**順手修掉的一個既有缺陷：** `GROUP_HARD_TIMEOUT` 原本是 600 秒（10 分鐘），但**最長的關卡是 17 分鐘**（payon／payon_cave／louyang，`runLength=1020`）→ 一局還在跑，group session 就被回收，該局的結算永遠完不成。已改為 2400 秒。
+**順手修掉的三個既有缺陷：**
 
-**驗收（已執行）：** `scripts/coop-abandon-e2e.py` 12/12 通過。**關鍵驗證**：把修補 stash 掉重跑，測試在「隊長離開後仍沒有 runHost」一項失敗，收到 `{"t":"runHost","mid":3}` —— 正是取消倒數那一幀。既有 `coop-e2e.py` 與 `coop-loot-e2e.py` 全過，無迴歸。
+1. `GROUP_HARD_TIMEOUT` 原本是 600 秒（10 分鐘），但**最長的關卡是 17 分鐘**（payon／payon_cave／louyang，`runLength=1020`）→ 一局還在跑，group session 就被回收，該局的結算永遠完不成。已改為 2400 秒。
+2. **回報期限原本是全域的** —— 第一個回報的人開了 90 秒視窗，視窗一過就把**還在打關卡的人**（最長 17 分鐘）標成 gone；他的掉落在他回報時已經被仲裁／領取 → **掉落永久遺失**。現在改成**每個成員各自的寬限期**：離開者 90 秒（回報是純 HTTP 呼叫，連線小斷還能補報）；仍在連線者給 `GROUP_RUN_SECONDS=1200`（最長關卡 + ready 檢查）；明確說 goodbye 者不等（它不會回報）。
+3. **舊 socket 關閉會誤標 gone** —— 官方 client 會用新連線取代舊連線；舊 socket 事後關閉時原本無條件 `abandon()`，把**還在打的人**標成離開。`leave()` 現在回報是否真的把人踢掉，只有真的離開才通知結算。
 
-**尚未做：** 真實 Chrome 的 UI 層 E2E（client 端 `hostGone` 倒數是否真的走完、結算畫面是否真的出現 `result`）。
+另外：不在 roster 裡的成員（動態加入）的記錄原本**漏了 `quit` 欄位**，`all_done()` 讀 `m['quit']` 會 KeyError → 整個結算 500。現在每個成員記錄的欄位一致。
+
+**驗收（已執行）：**
+
+- `scripts/coop-abandon-e2e.py` **31/31 通過**，涵蓋兩種情境：
+  - **隊長中斷**：隊友收到 `bye`、**沒有**收到 `runHost`、收到 `runLeave`、結算不卡死、回報後能走完。
+  - **非隊長中斷**（玩家回報的原始症狀）：client 只關 socket 不送 bye → 隊長收到 `runLeave`、**host 角色不動**、離開者仍可補報且**掉落沒有遺失**、兩人都挑選後能仲裁、`gclaim` 成功。
+- **關鍵驗證**：把 `a34beb7` 的修補 stash 掉重跑，測試在「隊長離開後仍沒有 runHost」一項失敗，收到 `{"t":"runHost","mid":3}` —— 正是取消倒數那一幀。
+- `scripts/coop-loot-edge.py` 從 28 檢查長到 **52 檢查**（新增：欄位一致、還在打的成員、明確中斷、舊連線不踢新連線）。
+- 既有 `coop-e2e.py`（59 PASS）與 `coop-loot-e2e.py`（51 PASS）全過，無迴歸。
+
+**正式部署（2026-12-09）：** 三個 commit 都已 rebuild 正式 image 並上線，`coop.py` / `standalone.py` 的 SHA-256 與 host 相符，web 正常，正式庫唯讀核對無異常。
 
 ---
 
