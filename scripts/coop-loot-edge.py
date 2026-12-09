@@ -242,6 +242,177 @@ def test_need_limit():
         pass
 
 
+def test_member_records_have_the_same_fields():
+    print()
+    print('=== 7. 每個成員記錄的欄位一致 ===', flush=True)
+    session = make_session()
+    try:
+        # A member that was not in the roster when the trip started still
+        # gets a slot, so their loot is not silently lost.  That record
+        # must carry the same fields as the roster members: `all_done()`
+        # reads `quit` on every member, and a missing key would turn the
+        # whole settlement into a 500.
+        session.contribute(3, 'Carol', [drop(ref=3102)])
+        for account in (1, 2, 3):
+            member = session.members[account]
+            missing = [f for f in ('idx', 'account', 'name', 'done', 'gone',
+                                   'picks', 'awarded', 'report', 'quit', 'gone_at')
+                       if f not in member]
+            check('成員 %d 的記錄欄位齊全' % account, not missing,
+                  '缺: %s' % missing)
+        # The roster members carry the fields too.
+        for account in (1, 2):
+            member = session.members[account]
+            check('roster 成員 %d 有 quit 欄位' % account, 'quit' in member,
+                  str(sorted(member.keys())))
+        check('all_done() 不會因為缺欄位而爆', isinstance(session.all_done(), bool))
+    finally:
+        pass
+
+
+def test_still_playing_member_is_not_given_up_on():
+    print()
+    print('=== 8. 還在打的成員不會被別人回報拖掉 ===', flush=True)
+    # This is the bug that lost loot: the report window was global.  The
+    # first member to report opened a window, and when it closed every
+    # member that was still playing was dropped from the settlement --
+    # even though a stage lasts 17 minutes.
+    session = make_session()
+    clock = FakeClock(session)
+    try:
+        # Alice dies early and reports.
+        session.contribute(1, 'Alice', [drop(ref=1202)])
+        # Bob is still playing.  He never left, so his record has no
+        # grace period running.
+        check('Bob 還沒回報', session.members[2]['done'] is False)
+
+        # The old global window (90 s) closes.
+        clock.advance(coop.GROUP_REPORT_SECONDS + 1)
+        check('90 秒後 Bob 仍被視為可回報',
+              session.member_expired(session.members[2]) is False,
+              'deadline=%s' % session.member_deadline(session.members[2]))
+        view = session.view(1)
+        check('90 秒後結算仍未 ready（Bob 還在打）', view['ready'] is False,
+              str(view['ready']))
+        check('90 秒後結算仍未仲裁', view['result'] is None,
+              json_dumps(view['result']))
+
+        # Bob keeps playing and reports 10 minutes later: his loot must
+        # not be lost.
+        clock.advance(600)
+        session.contribute(2, 'Bob', [drop(ref=2102)])
+        view = session.view(1)
+        check('Bob 晚回報後池子裡有兩件掉落', len(view['drops']) == 2,
+              json_dumps(view['drops']))
+        check('Bob 晚回報後結算 ready', view['ready'] is True, str(view['ready']))
+
+        # Both pick, and the pool is arbitrated with both drops.
+        session.pick(1, {'0': 'greed', '1': 'greed'})
+        session.pick(2, {'0': 'greed', '1': 'greed'})
+        view = session.view(1)
+        check('兩件掉落都被仲裁', bool(view['result']) and
+              '0' in view['result'] and '1' in view['result'],
+              json_dumps(view['result']))
+        total = 0
+        for member in (1, 2):
+            total += len(session.award(member))
+        check('兩件掉落都被發放（沒有遺失）', total == 2, str(total))
+    finally:
+        clock.restore()
+
+
+def test_quit_does_not_wait_for_the_grace_period():
+    print()
+    print('=== 9. 明確中斷的成員不等寬限期 ===', flush=True)
+    session = make_session()
+    clock = FakeClock(session)
+    try:
+        session.contribute(1, 'Alice', [drop(ref=1202)])
+        # Bob interrupts the game: it said goodbye, so it will never
+        # report.  The settlement must not wait for it.
+        session.quit(2)
+        check('Bob 被標記為中斷', session.members[2]['quit'] is True)
+        check('Bob 不需要等寬限期',
+              session.member_expired(session.members[2]) is False)
+        view = session.view(1)
+        check('中斷的成員不阻擋結算 ready', view['ready'] is True,
+              str(view['ready']))
+        check('結算已進入挑選階段（result 還是 None）',
+              view['result'] is None, json_dumps(view['result']))
+        # The pick phase can run without Bob.
+        session.pick(1, {'0': 'greed'})
+        view = session.view(1)
+        check('中斷的成員不阻擋仲裁', bool(view['result']),
+              json_dumps(view['result']))
+    finally:
+        clock.restore()
+
+
+def test_quit_member_never_reports():
+    print()
+    print('=== 10. 明確中斷的成員永遠不回報 ===', flush=True)
+    session = make_session()
+    clock = FakeClock(session)
+    try:
+        session.quit(1)
+        session.quit(2)
+        check('全員中斷：結算視為 ready', session.all_done() is True)
+        check('全員中斷：結算被仲裁', bool(session.view(1)['result']),
+              json_dumps(session.view(1)['result']))
+        # The session does not wait forever for a report that is never
+        # coming.
+        check('中斷的成員不需要回報期限',
+              session.report_expired() is True)
+    finally:
+        clock.restore()
+
+
+def test_leave_does_not_evict_a_newer_connection():
+    print()
+    print('=== 11. 舊連線關閉不會踢掉新連線 ===', flush=True)
+    # The official client replaces the plaza session with the run session.
+    # When the old run socket dies after the new one arrived, the member
+    # is still playing: it must not be marked as gone, or the settlement
+    # gives up on a member that is still in the game.
+    import asyncio
+
+    class FakeMember:
+        def __init__(self, mid, ws):
+            self.mid = mid
+            self.ws = ws
+            self.pid = mid
+            self.name = 'M%d' % mid
+            self.look = {}
+
+    class FakeRoom:
+        def __init__(self):
+            self.members = {}
+            self.host = 1
+            self.quit = set()
+            self.party = None
+
+        def promote(self):
+            for mid in sorted(self.members):
+                self.host = mid
+                return mid
+            return self.host
+
+    async def run_it():
+        room = FakeRoom()
+        old_ws = object()
+        new_ws = object()
+        old = FakeMember(1, old_ws)
+        new = FakeMember(1, new_ws)
+        room.members[1] = new
+        # The stale socket closes now.
+        evicted = await coop.leave(room, old)
+        return evicted, room
+
+    evicted, room = asyncio.run(run_it())
+    check('舊連線關閉時不會踢掉新連線', evicted is False, str(evicted))
+    check('新連線仍在房間裡', 1 in room.members, str(sorted(room.members)))
+
+
 def main():
     test_abandon_keeps_report_window_open()
     test_report_window_expiry()
@@ -249,6 +420,11 @@ def main():
     test_claim_freezes_awards()
     test_hard_timeout()
     test_need_limit()
+    test_member_records_have_the_same_fields()
+    test_still_playing_member_is_not_given_up_on()
+    test_quit_does_not_wait_for_the_grace_period()
+    test_quit_member_never_reports()
+    test_leave_does_not_evict_a_newer_connection()
     print()
     failed = [i for i, ok in enumerate(RESULTS) if not ok]
     print('%d/%d 通過' % (len(RESULTS) - len(failed), len(RESULTS)), flush=True)

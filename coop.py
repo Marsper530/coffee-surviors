@@ -74,6 +74,12 @@ from lobby import drop_member_if_gone
 MAX_ROOM_MEMBERS = 4
 MAX_NEEDS = 2                  # the client shows at most two Need buttons
 GROUP_REPORT_SECONDS = 90      # how long we wait for every member to report
+# The upper bound for a member that never reported and never left the
+# run.  It is only a safety net: a member that is still connected may be
+# playing a stage that lasts 17 minutes, and its loot must not be lost
+# while it is still playing.  The longest stage is 17 minutes (payon,
+# 1020 s) plus the 30 s ready check, so 20 minutes is a safe ceiling.
+GROUP_RUN_SECONDS = 1200
 GROUP_PICK_SECONDS = 30        # how long the pick phase stays open
 # The absolute lifetime of a group session.  It has to be longer than the
 # longest run plus the settlement windows: the longest stage is 17 minutes
@@ -239,16 +245,19 @@ async def leave(room, member, quit=False):
     current = room.members.get(member.mid)
     if current is not None and current.ws is not member.ws:
         # A newer connection took this slot already; do not evict it.
-        return
+        # The caller must not treat this member as gone either: it is
+        # still playing, on the other connection.
+        return False
     room.members.pop(member.mid, None)
     await relay(room, member.mid, {'t': 'runLeave', 'mid': member.mid})
     if not room.members:
         # The room is empty: the next trip starts from scratch.
         room.quit.clear()
-        return
+        return True
     if member.mid == room.host and not quit:
         room.promote()
         await relay(room, member.mid, {'t': 'runHost', 'mid': room.host})
+    return True
 
 
 async def quit_run(room, member, registry):
@@ -408,20 +417,33 @@ async def websocket(request, lobbies, registry, bounded, authenticate, Reject):
             # host role was not handed over, because the run is over for
             # everybody.
             quitting = member.mid in room.quit
-            await leave(room, member, quit=quitting)
-            # The member lost its run connection.  If the plaza connection
-            # is gone too, the member is dropped after a grace period.
-            party = room.party
-            party.leave_run(member.pid)
-            # The official client only reports its drops when it dies (or
-            # wins); a player that leaves the run early never calls gloot.
-            # Mark it as gone so the settlement does not wait for a report
-            # that is never coming.
-            gk = getattr(party, 'gk', None)
-            session = registry.group(gk) if gk else None
-            if session is not None:
-                session.abandon(member.pid)
-            asyncio.create_task(drop_member_if_gone(lobby, party, member.pid))
+            evicted = await leave(room, member, quit=quitting)
+            if not evicted:
+                # A newer connection took this slot over: this socket is
+                # the stale one.  The member is still playing, so it must
+                # not be marked as gone -- otherwise the settlement would
+                # give up on a member that is still in the game.
+                pass
+            else:
+                # The member lost its run connection.  If the plaza
+                # connection is gone too, the member is dropped after a
+                # grace period.
+                party = room.party
+                party.leave_run(member.pid)
+                # The official client only reports its drops when it dies
+                # (or wins); a player that leaves the run early never calls
+                # gloot.  Mark it as gone so the settlement does not wait
+                # for a report that is never coming -- but it keeps a grace
+                # period, because the report is a plain HTTP call: a player
+                # whose connection hiccuped can still report its drops.
+                #
+                # A member that said goodbye already told the settlement
+                # that it will never report, so it is not marked again.
+                gk = getattr(party, 'gk', None)
+                session = registry.group(gk) if gk else None
+                if session is not None and not quitting:
+                    session.abandon(member.pid)
+                asyncio.create_task(drop_member_if_gone(lobby, party, member.pid))
     return ws
 
 
@@ -445,16 +467,18 @@ class GroupLoot:
                 # goodbye first, so it will never report its drops and
                 # it must not hold the settlement back.
                 'quit': False,
+                # When the member left the run.  Every member has its own
+                # grace period, counted from the moment *it* left: the
+                # members that are still playing must not be given up on
+                # just because somebody else reported first.
+                'gone_at': None,
             }
         self.drops = []           # [{kind, ref, quality, item?}]
         self.results = {}         # drop index -> {win, r}
         self.created = time.time()
-        # When the last report is expected.  It is *not* set when the
-        # trip is proposed: a run lasts several minutes, so a window
-        # that opened then would give up on the members that are still
-        # fighting.  It opens with the first report, or when the run is
-        # over and nobody is left to report.
-        self.report_deadline = None
+        # There is no global report deadline.  Every member has its own
+        # grace period (see `member_deadline`), because a single global
+        # window would give up on the members that are still playing.
         self.pick_deadline = None     # when the pick phase closes
         self.claimed = set()      # accounts that already took their share
         self.finalized = False    # the awards are frozen
@@ -480,8 +504,11 @@ class GroupLoot:
         if member is None:
             # A member that was not in the roster when the trip started
             # still gets a slot, so their loot is not silently lost.
+            # Every member record carries the same fields, so `all_done()`
+            # never trips over a missing key.
             member = {'idx': len(self.members), 'account': account, 'name': name,
-                      'done': False, 'gone': False, 'picks': {}, 'awarded': []}
+                      'done': False, 'gone': False, 'picks': {}, 'awarded': [],
+                      'report': None, 'quit': False, 'gone_at': None}
             self.members[account] = member
         elif name and not member['name']:
             member['name'] = name
@@ -490,6 +517,8 @@ class GroupLoot:
         late = member['gone']
         member['done'] = True
         member['gone'] = False
+        # The member is back: its own grace period no longer runs.
+        member['gone_at'] = None
         if report:
             member['report'] = report
         for drop in drops:
@@ -501,24 +530,8 @@ class GroupLoot:
             # joined the pool after the settlement may have started, so the
             # arbitration is reopened as long as nobody claimed yet.
             self.reopen()
-        # The report window starts with the first report: every member has
-        # to hand in its own drops before the pool can be arbitrated.
-        self.open_report_window()
         self.resolve()
         return member
-
-    def open_report_window(self):
-        """Start the window in which the missing reports are expected.
-
-        The window opens with the first report, or when the run is over
-        and nobody is left to report.  Before this, it was only created
-        by `contribute()`, so a party in which *everybody* left without
-        reporting had no deadline at all: `all_done()` waited for a
-        deadline that did not exist, and the settlement never finished.
-        """
-        if self.report_deadline is None:
-            self.report_deadline = time.time() + GROUP_REPORT_SECONDS
-        return self.report_deadline
 
     def reopen(self):
         """Undo a premature settlement so a late report is not lost."""
@@ -545,54 +558,76 @@ class GroupLoot:
 
         The member is only *counted* as gone for the pick phase; the
         report phase still waits for it, because a member that reconnects
-        can still report its drops and its loot must not be lost.
+        can still report its drops (the report is a plain HTTP call, it
+        does not need the run socket) and its loot must not be lost.
         """
         member = self.members.get(account)
         if member is None or member['done']:
             return None
         member['gone'] = True
+        # The grace period of *this* member starts now.  It is counted
+        # per member, not for the whole group: a member that reports
+        # first must not give up on the members that are still playing.
+        member['gone_at'] = time.time()
         self.resolve()
         return member
 
     def quit(self, account):
         """A member interrupted the game on purpose.
 
-        It said goodbye, so it will never report its drops: the report
-        window can be closed for it right away.  The other members still
-        get the window -- they may still be playing and may still report
-        their own drops.
-
-        The member is not given up on while it could still report: a
-        client that reconnects after a hiccup reports its drops then,
-        and its loot must not be lost.
+        It said goodbye, so it will never report its drops: it does not
+        have to wait for the grace period.  The other members keep their
+        own grace periods -- they may still be playing and may still
+        report their own drops.
         """
         member = self.members.get(account)
         if member is None or member['done']:
             return None
         member['quit'] = True
         member['gone'] = True
-        # Somebody reported, or somebody left for good: the window for
-        # the members that are still playing is open now.
-        self.open_report_window()
+        member['gone_at'] = time.time()
         self.resolve()
         return member
 
     def all_done(self):
         if not self.members:
             return False
-        # A member that abandoned the run is only counted as gone once the
-        # report window closed: until then it may still report its drops.
-        # A member that said goodbye is never coming back with a report,
-        # so it does not have to wait for the window.
-        return all(m['done'] or m['quit']
-                   or (m['gone'] and self.report_expired())
+        # A member that abandoned the run is only counted as gone once its
+        # own grace period closed: until then it may still report its
+        # drops.  A member that said goodbye is never coming back with a
+        # report, so it does not have to wait at all.
+        return all(m['done'] or m['quit'] or self.member_expired(m)
                    for m in self.members.values())
 
+    def member_deadline(self, member):
+        """When this member's report is expected at the latest.
+
+        The grace period is counted per member, from the moment *that*
+        member left the run.  A single global deadline would give up on
+        the members that are still playing: the first member to report
+        opens a window, and a stage can last 17 minutes, so everybody
+        else would be dropped from the settlement while they were still
+        fighting -- and their loot would be lost.
+        """
+        gone_at = member.get('gone_at')
+        if gone_at is not None:
+            return gone_at + GROUP_REPORT_SECONDS
+        # The member never left: it may still be playing.  The ceiling is
+        # the length of the longest stage plus the ready check.
+        return self.created + GROUP_RUN_SECONDS
+
+    def member_expired(self, member):
+        """This member will never report its drops any more."""
+        return time.time() >= self.member_deadline(member)
+
     def report_expired(self):
-        """The report window closed: the stragglers will never report."""
-        if self.report_deadline is None:
-            return False
-        return time.time() >= self.report_deadline
+        """No member can still report: the stragglers are gone."""
+        if not self.members:
+            return True
+        # A member that said goodbye will never report, so it does not
+        # hold the window open.
+        return all(m['quit'] or self.member_expired(m)
+                   for m in self.members.values())
 
     def expire_stragglers(self):
         """Give up on the members that did not report in time.
@@ -601,13 +636,14 @@ class GroupLoot:
         wins), so a player that quits the run, loses its connection or
         simply stalls would otherwise block the settlement forever.
         """
-        if not self.report_expired():
-            return False
         changed = False
         for member in self.members.values():
-            if not member['done'] and not member['gone']:
-                member['gone'] = True
-                changed = True
+            if member['done'] or member['gone']:
+                continue
+            if not self.member_expired(member):
+                continue
+            member['gone'] = True
+            changed = True
         return changed
 
     def pick_expired(self):
