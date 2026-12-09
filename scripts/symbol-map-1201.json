@@ -11,6 +11,7 @@
   "Eh": "Lh",
   "Ep": "Lp",
   "Ew": "Aw",
+  "F5": "K5",
   "Fu": "Uu",
   "Hd": "Kd",
   "Hl": "Ul",
@@ -54,6 +55,7 @@
   "io": "io",
   "it": "st",
   "js": "js",
+  "kj": "Mj",
   "l_": "h_",
   "lb": "ub",
   "mb": "yb",
@@ -200,6 +202,7 @@
   "grants": "no module-scope declaration found",
   "group": "no module-scope declaration found",
   "groups": "no module-scope declaration found",
+  "hatch": "no module-scope declaration found",
   "heightAt": "no module-scope declaration found",
   "hole": "no module-scope declaration found",
   "holes": "no module-scope declaration found",
@@ -235,6 +238,7 @@
   "mob": "no module-scope declaration found",
   "n": "no module-scope declaration found",
   "name": "no module-scope declaration found",
+  "nativeDiscoveryStat": "no module-scope declaration found",
   "nativeRunMonsterPool": "no module-scope declaration found",
   "nativeSecondJobCastleSettlement": "no module-scope declaration found",
   "nativeSecondJobLoadout": "no module-scope declaration found",
@@ -272,6 +276,7 @@
   "qw": "function body not found in 12-01",
   "rank": "no module-scope declaration found",
   "re": "linker export \"cK\": ambiguous",
+  "reason": "no module-scope declaration found",
   "remaining": "no module-scope declaration found",
   "remove": "no module-scope declaration found",
   "replace": "no module-scope declaration found",
@@ -293,6 +298,7 @@
   "slots": "no module-scope declaration found",
   "stage": "no module-scope declaration found",
   "stageId": "no module-scope declaration found",
+  "stats": "no module-scope declaration found",
   "status": "no module-scope declaration found",
   "storyGrants": "no module-scope declaration found",
   "submitted": "no module-scope declaration found",
@@ -321,12 +327,6 @@
   "y": "no module-scope declaration found"
  },
  "used": {
-  "et": [
-   "scripts/second-jobs.js"
-  ],
-  "Qo": [
-   "scripts/second-jobs.js"
-  ],
   "it": [
    "scripts/native-api.js",
    "scripts/native-simulation-api.js",
@@ -335,21 +335,36 @@
   "Ys": [
    "scripts/second-jobs.js"
   ],
-  "za": [
+  "Ie": [
+   "scripts/native-api.js",
    "scripts/second-jobs.js"
   ],
   "reply": [
    "scripts/second-jobs.js",
    "scripts/story-save.js"
   ],
+  "za": [
+   "scripts/second-jobs.js"
+  ],
   "se": [
    "scripts/second-jobs.js",
    "scripts/story-save.js"
   ],
-  "next": [
+  "localResetSpecialization": [
+   "scripts/second-jobs.js"
+  ],
+  "et": [
+   "scripts/second-jobs.js"
+  ],
+  "localSecondJobs": [
+   "scripts/second-jobs.js"
+  ],
+  "Qo": [
+   "scripts/second-jobs.js"
+  ],
+  "Wi": [
    "scripts/native-api.js",
-   "scripts/second-jobs.js",
-   "scripts/story-save.js"
+   "scripts/second-jobs.js"
   ],
   "localActivateSecond": [
    "scripts/native-api.js",
@@ -358,372 +373,164 @@
   "fresh": [
    "scripts/second-jobs.js"
   ],
-  "localResetSpecialization": [
+  "localSecondJobId": [
    "scripts/second-jobs.js"
   ],
   "c": [
    "scripts/native-api.js",
    "scripts/second-jobs.js"
   ],
-  "Wi": [
+  "next": [
    "scripts/native-api.js",
-   "scripts/second-jobs.js"
-  ],
-  "localSecondJobId": [
-   "scripts/second-jobs.js"
-  ],
-  "Ie": [
-   "scripts/native-api.js",
-   "scripts/second-jobs.js"
-  ],
-  "localSecondJobs": [
-   "scripts/second-jobs.js"
-  ],
-  "target": [
-   "scripts/native-api.js"
-  ],
-  "NE": [
-   "scripts/native-api.js"
-  ],
-  "Bc": [
-   "scripts/native-api.js"
-  ],
-  "drop": [
-   "scripts/native-api.js"
-  ],
-  "before": [
-   "scripts/native-api.js",
+   "scripts/second-jobs.js",
    "scripts/story-save.js"
-  ],
-  "l_": [
-   "scripts/native-api.js"
-  ],
-  "_": [
-   "scripts/native-api.js"
-  ],
-  "cost": [
-   "scripts/native-api.js"
-  ],
-  "ox": [
-   "scripts/native-api.js"
-  ],
-  "y": [
-   "scripts/native-api.js",
-   "scripts/native-simulation-api.js"
-  ],
-  "Gd": [
-   "scripts/native-api.js"
-  ],
-  "code": [
-   "scripts/native-api.js"
-  ],
-  "bu": [
-   "scripts/native-api.js"
-  ],
-  "q3": [
-   "scripts/native-api.js"
-  ],
-  "value": [
-   "scripts/native-api.js"
-  ],
-  "v": [
-   "scripts/native-api.js"
-  ],
-  "quality": [
-   "scripts/native-api.js"
-  ],
-  "stageId": [
-   "scripts/native-api.js"
-  ],
-  "_h": [
-   "scripts/native-api.js"
-  ],
-  "remaining": [
-   "scripts/native-api.js"
-  ],
-  "js": [
-   "scripts/native-api.js"
-  ],
-  "ball": [
-   "scripts/native-api.js"
-  ],
-  "Tr": [
-   "scripts/native-api.js"
-  ],
-  "Ew": [
-   "scripts/native-api.js"
-  ],
-  "N_": [
-   "scripts/native-api.js"
-  ],
-  "canonical": [
-   "scripts/native-api.js"
-  ],
-  "getKafra": [
-   "scripts/native-api.js"
-  ],
-  "itemId": [
-   "scripts/native-api.js"
-  ],
-  "qL": [
-   "scripts/native-api.js"
-  ],
-  "Xn": [
-   "scripts/native-api.js",
-   "scripts/native-simulation-api.js"
-  ],
-  "jf": [
-   "scripts/native-api.js"
-  ],
-  "xl": [
-   "scripts/native-api.js"
-  ],
-  "equipped": [
-   "scripts/native-api.js"
-  ],
-  "storyGrants": [
-   "scripts/native-api.js"
-  ],
-  "Ep": [
-   "scripts/native-api.js"
-  ],
-  "Ao": [
-   "scripts/native-api.js"
-  ],
-  "oldIds": [
-   "scripts/native-api.js"
-  ],
-  "def": [
-   "scripts/native-api.js",
-   "scripts/native-simulation-api.js"
-  ],
-  "xn": [
-   "scripts/native-api.js"
-  ],
-  "same": [
-   "scripts/native-api.js"
-  ],
-  "Au": [
-   "scripts/native-api.js",
-   "scripts/native-simulation-api.js"
-  ],
-  "currency": [
-   "scripts/native-api.js"
-  ],
-  "drops": [
-   "scripts/native-api.js"
-  ],
-  "cb": [
-   "scripts/native-api.js"
-  ],
-  "material": [
-   "scripts/native-api.js"
-  ],
-  "kafra": [
-   "scripts/native-api.js"
-  ],
-  "added": [
-   "scripts/native-api.js"
-  ],
-  "dup": [
-   "scripts/native-api.js"
-  ],
-  "authoritative": [
-   "scripts/native-api.js"
-  ],
-  "ZI": [
-   "scripts/native-api.js"
-  ],
-  "won": [
-   "scripts/native-api.js"
-  ],
-  "db": [
-   "scripts/native-api.js"
-  ],
-  "Pt": [
-   "scripts/native-api.js"
-  ],
-  "nativeTransaction": [
-   "scripts/native-api.js"
-  ],
-  "ao": [
-   "scripts/native-api.js"
-  ],
-  "It": [
-   "scripts/native-api.js"
-  ],
-  "ok": [
-   "scripts/native-api.js"
-  ],
-  "k": [
-   "scripts/native-api.js",
-   "scripts/native-simulation-api.js"
-  ],
-  "j": [
-   "scripts/native-api.js"
-  ],
-  "granted": [
-   "scripts/native-api.js"
-  ],
-  "tier": [
-   "scripts/native-api.js"
-  ],
-  "og": [
-   "scripts/native-api.js"
-  ],
-  "duration": [
-   "scripts/native-api.js",
-   "scripts/native-simulation-api.js"
-  ],
-  "group": [
-   "scripts/native-api.js"
-  ],
-  "i": [
-   "scripts/native-api.js"
-  ],
-  "gear": [
-   "scripts/native-api.js"
-  ],
-  "cards": [
-   "scripts/native-api.js"
-  ],
-  "integer": [
-   "scripts/native-api.js"
-  ],
-  "St": [
-   "scripts/native-api.js",
-   "scripts/story-save.js"
-  ],
-  "WF": [
-   "scripts/native-api.js"
-  ],
-  "Wc": [
-   "scripts/native-api.js",
-   "scripts/native-simulation-api.js",
-   "scripts/story-save.js"
-  ],
-  "counts": [
-   "scripts/native-api.js"
-  ],
-  "old": [
-   "scripts/native-api.js"
-  ],
-  "nativeSecondJobCastleSettlement": [
-   "scripts/native-api.js"
-  ],
-  "fields": [
-   "scripts/native-api.js"
-  ],
-  "mob": [
-   "scripts/native-api.js"
-  ],
-  "boss": [
-   "scripts/native-api.js"
-  ],
-  "hg": [
-   "scripts/native-api.js"
-  ],
-  "x": [
-   "scripts/native-api.js",
-   "scripts/native-simulation-api.js"
-  ],
-  "zE": [
-   "scripts/native-api.js"
-  ],
-  "__": [
-   "scripts/native-api.js"
-  ],
-  "b": [
-   "scripts/native-api.js"
-  ],
-  "result": [
-   "scripts/native-api.js"
-  ],
-  "Xe": [
-   "scripts/native-api.js"
-  ],
-  "fixed": [
-   "scripts/native-api.js"
-  ],
-  "zs": [
-   "scripts/native-api.js"
-  ],
-  "qi": [
-   "scripts/native-api.js"
-  ],
-  "Or": [
-   "scripts/native-api.js"
-  ],
-  "nativeSecondJobLoadout": [
-   "scripts/native-api.js"
-  ],
-  "changed": [
-   "scripts/native-api.js"
-  ],
-  "ul": [
-   "scripts/native-api.js"
-  ],
-  "pair": [
-   "scripts/native-api.js"
-  ],
-  "Eh": [
-   "scripts/native-api.js",
-   "scripts/native-simulation-api.js"
   ],
   "id": [
    "scripts/native-api.js"
   ],
-  "seen": [
-   "scripts/native-api.js"
-  ],
-  "kills": [
-   "scripts/native-api.js"
+  "action": [
+   "scripts/native-api.js",
+   "scripts/native-simulation-api.js"
   ],
   "ay": [
    "scripts/native-api.js"
   ],
-  "a": [
+  "got": [
    "scripts/native-api.js"
   ],
   "stage": [
    "scripts/native-api.js",
    "scripts/story-save.js"
   ],
-  "Uc": [
+  "group": [
+   "scripts/native-api.js"
+  ],
+  "name": [
    "scripts/native-api.js",
    "scripts/native-simulation-api.js"
   ],
-  "baseTalents": [
+  "Wv": [
    "scripts/native-api.js"
   ],
-  "tR": [
+  "F5": [
    "scripts/native-api.js"
   ],
-  "getCards": [
+  "count": [
    "scripts/native-api.js"
   ],
-  "Xm": [
+  "Iu": [
    "scripts/native-api.js"
   ],
-  "cosmetic": [
+  "ore": [
    "scripts/native-api.js"
   ],
-  "allowance": [
+  "nativeRunMonsterPool": [
    "scripts/native-api.js"
   ],
-  "p": [
+  "PE": [
    "scripts/native-api.js"
   ],
-  "values": [
+  "beforeRecord": [
    "scripts/native-api.js"
   ],
-  "w1": [
+  "og": [
+   "scripts/native-api.js"
+  ],
+  "expected": [
+   "scripts/native-api.js"
+  ],
+  "uid": [
+   "scripts/native-api.js"
+  ],
+  "qw": [
+   "scripts/native-api.js"
+  ],
+  "Ao": [
+   "scripts/native-api.js"
+  ],
+  "Or": [
+   "scripts/native-api.js"
+  ],
+  "level": [
+   "scripts/native-api.js"
+  ],
+  "boss": [
+   "scripts/native-api.js"
+  ],
+  "loadout": [
+   "scripts/native-api.js"
+  ],
+  "mb": [
+   "scripts/native-api.js"
+  ],
+  "lb": [
+   "scripts/native-api.js"
+  ],
+  "won": [
+   "scripts/native-api.js"
+  ],
+  "pool": [
+   "scripts/native-api.js"
+  ],
+  "hole": [
+   "scripts/native-api.js"
+  ],
+  "material": [
+   "scripts/native-api.js"
+  ],
+  "Tr": [
+   "scripts/native-api.js"
+  ],
+  "hg": [
    "scripts/native-api.js"
   ],
   "We": [
    "scripts/native-api.js"
   ],
-  "nextInventory": [
+  "N_": [
+   "scripts/native-api.js"
+  ],
+  "index": [
+   "scripts/native-api.js"
+  ],
+  "tier": [
+   "scripts/native-api.js"
+  ],
+  "js": [
+   "scripts/native-api.js"
+  ],
+  "tS": [
+   "scripts/native-api.js"
+  ],
+  "j": [
+   "scripts/native-api.js"
+  ],
+  "getKafra": [
+   "scripts/native-api.js"
+  ],
+  "fields": [
+   "scripts/native-api.js"
+  ],
+  "q3": [
+   "scripts/native-api.js"
+  ],
+  "ao": [
+   "scripts/native-api.js"
+  ],
+  "mv": [
+   "scripts/native-api.js"
+  ],
+  "def": [
+   "scripts/native-api.js",
+   "scripts/native-simulation-api.js"
+  ],
+  "dependencies": [
+   "scripts/native-api.js"
+  ],
+  "granted": [
+   "scripts/native-api.js"
+  ],
+  "targets": [
    "scripts/native-api.js"
   ],
   "doc": [
@@ -731,60 +538,109 @@
    "scripts/native-simulation-api.js",
    "scripts/story-save.js"
   ],
-  "normalized": [
+  "ZI": [
    "scripts/native-api.js"
   ],
-  "A3": [
+  "Hl": [
    "scripts/native-api.js"
   ],
-  "character": [
+  "Eh": [
    "scripts/native-api.js",
-   "scripts/story-save.js"
+   "scripts/native-simulation-api.js"
   ],
-  "beforeRecord": [
+  "giveGear": [
    "scripts/native-api.js"
   ],
-  "afterRecord": [
+  "itemId": [
    "scripts/native-api.js"
   ],
-  "Zd": [
-   "scripts/native-api.js"
-  ],
-  "owned": [
-   "scripts/native-api.js"
-  ],
-  "selected": [
+  "candidate": [
    "scripts/native-api.js"
   ],
   "field": [
    "scripts/native-api.js",
    "scripts/story-save.js"
   ],
-  "s": [
+  "Zd": [
    "scripts/native-api.js"
   ],
-  "qw": [
+  "St": [
+   "scripts/native-api.js",
+   "scripts/story-save.js"
+  ],
+  "nextChars": [
    "scripts/native-api.js"
   ],
-  "Km": [
+  "cap": [
    "scripts/native-api.js"
   ],
-  "status": [
+  "drop": [
    "scripts/native-api.js"
   ],
-  "xb": [
+  "fail": [
    "scripts/native-api.js"
   ],
-  "chars": [
+  "zE": [
    "scripts/native-api.js"
   ],
-  "M5": [
+  "Bc": [
    "scripts/native-api.js"
   ],
-  "offered": [
+  "v": [
    "scripts/native-api.js"
   ],
-  "uid": [
+  "ng": [
+   "scripts/native-api.js",
+   "scripts/native-simulation-api.js"
+  ],
+  "nativeSecondJobCastleSettlement": [
+   "scripts/native-api.js"
+  ],
+  "run": [
+   "scripts/native-api.js"
+  ],
+  "slot": [
+   "scripts/native-api.js"
+  ],
+  "key": [
+   "scripts/native-api.js",
+   "scripts/native-simulation-api.js"
+  ],
+  "p": [
+   "scripts/native-api.js"
+  ],
+  "uids": [
+   "scripts/native-api.js"
+  ],
+  "definition": [
+   "scripts/native-api.js"
+  ],
+  "a": [
+   "scripts/native-api.js"
+  ],
+  "qi": [
+   "scripts/native-api.js"
+  ],
+  "Wn": [
+   "scripts/native-api.js"
+  ],
+  "account": [
+   "scripts/native-api.js",
+   "scripts/story-save.js"
+  ],
+  "canonical": [
+   "scripts/native-api.js"
+  ],
+  "slots": [
+   "scripts/native-api.js"
+  ],
+  "oldIds": [
+   "scripts/native-api.js"
+  ],
+  "byUid": [
+   "scripts/native-api.js"
+  ],
+  "jf": [
    "scripts/native-api.js"
   ],
   "Fu": [
@@ -792,373 +648,531 @@
    "scripts/native-simulation-api.js",
    "scripts/story-save.js"
   ],
-  "max": [
+  "Xm": [
    "scripts/native-api.js"
   ],
-  "amount": [
+  "ul": [
    "scripts/native-api.js"
   ],
-  "Ae": [
+  "i": [
    "scripts/native-api.js"
   ],
-  "giveKafra": [
-   "scripts/native-api.js"
-  ],
-  "roll": [
-   "scripts/native-api.js"
-  ],
-  "run": [
-   "scripts/native-api.js"
-  ],
-  "Hl": [
-   "scripts/native-api.js"
-  ],
-  "job": [
-   "scripts/native-api.js"
-  ],
-  "vi": [
-   "scripts/native-api.js"
-  ],
-  "normal": [
-   "scripts/native-api.js"
-  ],
-  "grants": [
-   "scripts/native-api.js"
-  ],
-  "candidates": [
-   "scripts/native-api.js"
-  ],
-  "getGear": [
-   "scripts/native-api.js"
-  ],
-  "xa": [
-   "scripts/native-api.js"
-  ],
-  "Yo": [
-   "scripts/native-api.js"
-  ],
-  "Sc": [
-   "scripts/native-api.js"
-  ],
-  "rank": [
-   "scripts/native-api.js"
-  ],
-  "fail": [
-   "scripts/native-api.js"
-  ],
-  "dust": [
-   "scripts/native-api.js"
-  ],
-  "mb": [
-   "scripts/native-api.js"
-  ],
-  "n": [
-   "scripts/native-api.js"
-  ],
-  "got": [
-   "scripts/native-api.js"
-  ],
-  "ncard": [
-   "scripts/native-api.js"
-  ],
-  "w": [
-   "scripts/native-api.js"
-  ],
-  "t": [
-   "scripts/native-api.js"
-  ],
-  "count": [
-   "scripts/native-api.js"
-  ],
-  "Mh": [
-   "scripts/native-api.js"
-  ],
-  "loadout": [
-   "scripts/native-api.js"
-  ],
-  "ore": [
-   "scripts/native-api.js"
-  ],
-  "Cl": [
-   "scripts/native-api.js"
-  ],
-  "oldInventory": [
-   "scripts/native-api.js"
-  ],
-  "lb": [
-   "scripts/native-api.js"
-  ],
-  "dependencies": [
-   "scripts/native-api.js"
-  ],
-  "wh": [
-   "scripts/native-api.js"
-  ],
-  "item": [
-   "scripts/native-api.js",
-   "scripts/story-save.js"
-  ],
-  "index": [
-   "scripts/native-api.js"
-  ],
-  "cap": [
-   "scripts/native-api.js"
-  ],
-  "byUid": [
-   "scripts/native-api.js"
-  ],
-  "expected": [
-   "scripts/native-api.js"
-  ],
-  "na": [
-   "scripts/native-api.js"
-  ],
-  "nextChars": [
-   "scripts/native-api.js"
-  ],
-  "slot": [
-   "scripts/native-api.js"
-  ],
-  "give": [
-   "scripts/native-api.js"
-  ],
-  "oldChars": [
-   "scripts/native-api.js"
-  ],
-  "weights": [
-   "scripts/native-api.js"
-  ],
-  "Hd": [
-   "scripts/native-api.js"
-  ],
-  "slots": [
-   "scripts/native-api.js"
-  ],
-  "account": [
-   "scripts/native-api.js",
-   "scripts/story-save.js"
-  ],
-  "talents": [
-   "scripts/native-api.js"
-  ],
-  "action": [
-   "scripts/native-api.js",
-   "scripts/native-simulation-api.js"
-  ],
-  "tg": [
-   "scripts/native-api.js",
-   "scripts/native-simulation-api.js"
-  ],
-  "candidate": [
-   "scripts/native-api.js"
-  ],
-  "level": [
-   "scripts/native-api.js"
-  ],
-  "ng": [
-   "scripts/native-api.js",
-   "scripts/native-simulation-api.js"
-  ],
-  "pay": [
+  "values": [
    "scripts/native-api.js"
   ],
   "sy": [
    "scripts/native-api.js"
   ],
-  "Ar": [
+  "Mh": [
    "scripts/native-api.js"
   ],
-  "Wn": [
+  "changed": [
    "scripts/native-api.js"
   ],
-  "nativeRunMonsterPool": [
+  "giveKafra": [
+   "scripts/native-api.js"
+  ],
+  "offered": [
+   "scripts/native-api.js"
+  ],
+  "character": [
+   "scripts/native-api.js",
+   "scripts/story-save.js"
+  ],
+  "selected": [
+   "scripts/native-api.js"
+  ],
+  "Gd": [
+   "scripts/native-api.js"
+  ],
+  "oldUids": [
+   "scripts/native-api.js"
+  ],
+  "Ep": [
+   "scripts/native-api.js"
+  ],
+  "xb": [
+   "scripts/native-api.js"
+  ],
+  "Hd": [
+   "scripts/native-api.js"
+  ],
+  "getCards": [
+   "scripts/native-api.js"
+  ],
+  "grants": [
    "scripts/native-api.js"
   ],
   "worth": [
    "scripts/native-api.js"
   ],
+  "Ar": [
+   "scripts/native-api.js"
+  ],
+  "kj": [
+   "scripts/native-api.js"
+  ],
+  "Yo": [
+   "scripts/native-api.js"
+  ],
+  "w": [
+   "scripts/native-api.js"
+  ],
+  "nativeSecondJobLoadout": [
+   "scripts/native-api.js"
+  ],
+  "dup": [
+   "scripts/native-api.js"
+  ],
+  "ox": [
+   "scripts/native-api.js"
+  ],
+  "e6": [
+   "scripts/native-api.js"
+  ],
+  "kafra": [
+   "scripts/native-api.js"
+  ],
+  "t": [
+   "scripts/native-api.js"
+  ],
+  "wb": [
+   "scripts/native-api.js"
+  ],
+  "l_": [
+   "scripts/native-api.js"
+  ],
+  "ds": [
+   "scripts/native-api.js"
+  ],
+  "candidates": [
+   "scripts/native-api.js"
+  ],
+  "oldChars": [
+   "scripts/native-api.js"
+  ],
+  "chars": [
+   "scripts/native-api.js"
+  ],
+  "remaining": [
+   "scripts/native-api.js"
+  ],
+  "xa": [
+   "scripts/native-api.js"
+  ],
+  "holes": [
+   "scripts/native-api.js"
+  ],
+  "n": [
+   "scripts/native-api.js"
+  ],
+  "added": [
+   "scripts/native-api.js"
+  ],
+  "Du": [
+   "scripts/native-api.js"
+  ],
+  "Uc": [
+   "scripts/native-api.js",
+   "scripts/native-simulation-api.js"
+  ],
+  "A3": [
+   "scripts/native-api.js"
+  ],
+  "Km": [
+   "scripts/native-api.js"
+  ],
+  "_": [
+   "scripts/native-api.js"
+  ],
+  "rank": [
+   "scripts/native-api.js"
+  ],
+  "b": [
+   "scripts/native-api.js"
+  ],
+  "na": [
+   "scripts/native-api.js"
+  ],
+  "drops": [
+   "scripts/native-api.js"
+  ],
+  "qL": [
+   "scripts/native-api.js"
+  ],
+  "__": [
+   "scripts/native-api.js"
+  ],
+  "giveCards": [
+   "scripts/native-api.js"
+  ],
+  "It": [
+   "scripts/native-api.js"
+  ],
+  "NE": [
+   "scripts/native-api.js"
+  ],
+  "ncard": [
+   "scripts/native-api.js"
+  ],
+  "duration": [
+   "scripts/native-api.js",
+   "scripts/native-simulation-api.js"
+  ],
+  "normalized": [
+   "scripts/native-api.js"
+  ],
+  "authoritative": [
+   "scripts/native-api.js"
+  ],
+  "stageId": [
+   "scripts/native-api.js"
+  ],
+  "fixed": [
+   "scripts/native-api.js"
+  ],
+  "y": [
+   "scripts/native-api.js",
+   "scripts/native-simulation-api.js"
+  ],
+  "target": [
+   "scripts/native-api.js"
+  ],
+  "gained": [
+   "scripts/native-api.js"
+  ],
+  "seen": [
+   "scripts/native-api.js"
+  ],
+  "normal": [
+   "scripts/native-api.js"
+  ],
+  "Wc": [
+   "scripts/native-api.js",
+   "scripts/native-simulation-api.js",
+   "scripts/story-save.js"
+  ],
+  "min": [
+   "scripts/native-api.js"
+  ],
+  "same": [
+   "scripts/native-api.js"
+  ],
+  "ok": [
+   "scripts/native-api.js"
+  ],
+  "equipped": [
+   "scripts/native-api.js"
+  ],
+  "w1": [
+   "scripts/native-api.js"
+  ],
+  "max": [
+   "scripts/native-api.js"
+  ],
+  "groups": [
+   "scripts/native-api.js"
+  ],
   "balls": [
    "scripts/native-api.js"
   ],
-  "pool": [
+  "oldInventory": [
+   "scripts/native-api.js"
+  ],
+  "talents": [
+   "scripts/native-api.js"
+  ],
+  "Cl": [
+   "scripts/native-api.js"
+  ],
+  "cards": [
+   "scripts/native-api.js"
+  ],
+  "nativeTransaction": [
+   "scripts/native-api.js"
+  ],
+  "Xn": [
+   "scripts/native-api.js",
+   "scripts/native-simulation-api.js"
+  ],
+  "s": [
+   "scripts/native-api.js"
+  ],
+  "allowance": [
+   "scripts/native-api.js"
+  ],
+  "db": [
+   "scripts/native-api.js"
+  ],
+  "nextInventory": [
+   "scripts/native-api.js"
+  ],
+  "counts": [
+   "scripts/native-api.js"
+  ],
+  "body": [
+   "scripts/native-api.js",
+   "scripts/story-save.js"
+  ],
+  "job": [
+   "scripts/native-api.js"
+  ],
+  "_h": [
+   "scripts/native-api.js"
+  ],
+  "kills": [
+   "scripts/native-api.js"
+  ],
+  "integer": [
+   "scripts/native-api.js"
+  ],
+  "hatch": [
+   "scripts/native-api.js"
+  ],
+  "tg": [
+   "scripts/native-api.js",
+   "scripts/native-simulation-api.js"
+  ],
+  "M5": [
+   "scripts/native-api.js"
+  ],
+  "currency": [
+   "scripts/native-api.js"
+  ],
+  "storyGrants": [
+   "scripts/native-api.js"
+  ],
+  "k": [
+   "scripts/native-api.js",
+   "scripts/native-simulation-api.js"
+  ],
+  "items": [
+   "scripts/native-api.js",
+   "scripts/story-save.js"
+  ],
+  "Ew": [
+   "scripts/native-api.js"
+  ],
+  "xl": [
+   "scripts/native-api.js"
+  ],
+  "result": [
+   "scripts/native-api.js"
+  ],
+  "quality": [
+   "scripts/native-api.js"
+  ],
+  "vi": [
+   "scripts/native-api.js"
+  ],
+  "afterRecord": [
+   "scripts/native-api.js"
+  ],
+  "owned": [
+   "scripts/native-api.js"
+  ],
+  "code": [
+   "scripts/native-api.js"
+  ],
+  "Dc": [
+   "scripts/native-api.js"
+  ],
+  "amount": [
+   "scripts/native-api.js"
+  ],
+  "give": [
+   "scripts/native-api.js"
+  ],
+  "old": [
+   "scripts/native-api.js"
+  ],
+  "tR": [
+   "scripts/native-api.js"
+  ],
+  "ball": [
+   "scripts/native-api.js"
+  ],
+  "PL": [
+   "scripts/native-api.js"
+  ],
+  "mob": [
    "scripts/native-api.js"
   ],
   "io": [
    "scripts/native-api.js",
    "scripts/native-simulation-api.js"
   ],
-  "min": [
+  "x": [
+   "scripts/native-api.js",
+   "scripts/native-simulation-api.js"
+  ],
+  "weights": [
    "scripts/native-api.js"
   ],
-  "definition": [
+  "Xe": [
    "scripts/native-api.js"
   ],
-  "PE": [
+  "wh": [
    "scripts/native-api.js"
   ],
-  "Du": [
+  "pay": [
    "scripts/native-api.js"
   ],
-  "wb": [
+  "Au": [
+   "scripts/native-api.js",
+   "scripts/native-simulation-api.js"
+  ],
+  "cost": [
    "scripts/native-api.js"
   ],
-  "PL": [
+  "bu": [
    "scripts/native-api.js"
   ],
-  "tS": [
+  "before": [
+   "scripts/native-api.js",
+   "scripts/story-save.js"
+  ],
+  "Pt": [
    "scripts/native-api.js"
   ],
-  "gained": [
+  "xn": [
    "scripts/native-api.js"
   ],
-  "giveGear": [
+  "reason": [
    "scripts/native-api.js"
   ],
-  "giveCards": [
+  "baseTalents": [
    "scripts/native-api.js"
   ],
-  "ds": [
+  "getGear": [
    "scripts/native-api.js"
   ],
-  "targets": [
+  "zs": [
    "scripts/native-api.js"
   ],
-  "groups": [
+  "roll": [
    "scripts/native-api.js"
   ],
-  "oldUids": [
+  "gear": [
    "scripts/native-api.js"
   ],
-  "type": [
+  "Sc": [
    "scripts/native-api.js"
   ],
-  "Dc": [
-   "scripts/native-api.js"
-  ],
-  "uids": [
+  "cb": [
    "scripts/native-api.js"
   ],
   "card": [
    "scripts/native-api.js",
    "scripts/native-simulation-api.js"
   ],
-  "key": [
-   "scripts/native-api.js",
-   "scripts/native-simulation-api.js"
-  ],
-  "e6": [
+  "cosmetic": [
    "scripts/native-api.js"
   ],
-  "items": [
+  "stats": [
+   "scripts/native-api.js"
+  ],
+  "status": [
+   "scripts/native-api.js"
+  ],
+  "WF": [
+   "scripts/native-api.js"
+  ],
+  "type": [
+   "scripts/native-api.js"
+  ],
+  "dust": [
+   "scripts/native-api.js"
+  ],
+  "item": [
    "scripts/native-api.js",
    "scripts/story-save.js"
   ],
-  "hole": [
+  "pair": [
    "scripts/native-api.js"
   ],
-  "Wv": [
+  "Ae": [
    "scripts/native-api.js"
   ],
-  "holes": [
+  "value": [
    "scripts/native-api.js"
   ],
-  "Iu": [
-   "scripts/native-api.js"
-  ],
-  "mv": [
+  "nativeDiscoveryStat": [
    "scripts/native-api.js"
   ],
   "texture": [
    "scripts/native-simulation-api.js"
   ],
-  "app": [
-   "scripts/native-simulation-api.js"
-  ],
-  "cid": [
-   "scripts/native-simulation-api.js"
-  ],
-  "cache": [
-   "scripts/native-simulation-api.js"
-  ],
-  "game": [
-   "scripts/native-simulation-api.js"
-  ],
-  "Is": [
-   "scripts/native-simulation-api.js"
-  ],
-  "args": [
-   "scripts/native-simulation-api.js"
-  ],
-  "o": [
-   "scripts/native-simulation-api.js"
-  ],
-  "die": [
-   "scripts/native-simulation-api.js"
-  ],
-  "re": [
-   "scripts/native-simulation-api.js"
-  ],
-  "destroy": [
-   "scripts/native-simulation-api.js"
-  ],
-  "nativeTowerFinish": [
-   "scripts/native-simulation-api.js"
-  ],
-  "NativeWorld": [
-   "scripts/native-simulation-api.js"
-  ],
-  "rush": [
-   "scripts/native-simulation-api.js"
-  ],
-  "dt": [
-   "scripts/native-simulation-api.js"
-  ],
-  "name": [
-   "scripts/native-simulation-api.js"
-  ],
-  "nativeTowerClaim": [
-   "scripts/native-simulation-api.js"
-  ],
-  "nativeTowerInfo": [
-   "scripts/native-simulation-api.js"
-  ],
-  "cast": [
-   "scripts/native-simulation-api.js"
-  ],
-  "events": [
-   "scripts/native-simulation-api.js"
-  ],
-  "Mn": [
-   "scripts/native-simulation-api.js"
-  ],
-  "e9": [
-   "scripts/native-simulation-api.js"
-  ],
-  "constructor": [
-   "scripts/native-simulation-api.js"
-  ],
   "remove": [
-   "scripts/native-simulation-api.js"
-  ],
-  "claim": [
    "scripts/native-simulation-api.js"
   ],
   "wave": [
    "scripts/native-simulation-api.js"
   ],
-  "map": [
+  "nativeTowerClaim": [
    "scripts/native-simulation-api.js"
   ],
-  "data": [
+  "pose": [
+   "scripts/native-simulation-api.js"
+  ],
+  "Is": [
    "scripts/native-simulation-api.js"
   ],
   "update": [
    "scripts/native-simulation-api.js"
   ],
+  "die": [
+   "scripts/native-simulation-api.js"
+  ],
+  "cid": [
+   "scripts/native-simulation-api.js"
+  ],
+  "o": [
+   "scripts/native-simulation-api.js"
+  ],
+  "rush": [
+   "scripts/native-simulation-api.js"
+  ],
+  "NativeAvatar": [
+   "scripts/native-simulation-api.js"
+  ],
+  "sheet": [
+   "scripts/native-simulation-api.js"
+  ],
+  "game": [
+   "scripts/native-simulation-api.js"
+  ],
+  "progress": [
+   "scripts/native-simulation-api.js"
+  ],
+  "revive": [
+   "scripts/native-simulation-api.js"
+  ],
+  "NativeWorld": [
+   "scripts/native-simulation-api.js"
+  ],
+  "seed": [
+   "scripts/native-simulation-api.js"
+  ],
+  "sheets": [
+   "scripts/native-simulation-api.js"
+  ],
+  "nativeTowerFinish": [
+   "scripts/native-simulation-api.js"
+  ],
   "be": [
    "scripts/native-simulation-api.js"
   ],
-  "project": [
+  "heightAt": [
+   "scripts/native-simulation-api.js"
+  ],
+  "nativeTower": [
+   "scripts/native-simulation-api.js"
+  ],
+  "attack": [
+   "scripts/native-simulation-api.js"
+  ],
+  "map": [
    "scripts/native-simulation-api.js"
   ],
   "loot": [
@@ -1167,61 +1181,70 @@
   "fallback": [
    "scripts/native-simulation-api.js"
   ],
-  "nativeTower": [
+  "destroy": [
    "scripts/native-simulation-api.js"
   ],
-  "revive": [
+  "claim": [
    "scripts/native-simulation-api.js"
   ],
   "char": [
    "scripts/native-simulation-api.js"
   ],
-  "pose": [
+  "dir": [
    "scripts/native-simulation-api.js"
   ],
-  "sheet": [
-   "scripts/native-simulation-api.js"
-  ],
-  "progress": [
+  "cast": [
    "scripts/native-simulation-api.js"
   ],
   "actions": [
    "scripts/native-simulation-api.js"
   ],
-  "heightAt": [
+  "add": [
    "scripts/native-simulation-api.js"
   ],
-  "attack": [
+  "constructor": [
    "scripts/native-simulation-api.js"
   ],
-  "dir": [
+  "data": [
    "scripts/native-simulation-api.js"
   ],
-  "NativeAvatar": [
+  "app": [
    "scripts/native-simulation-api.js"
   ],
-  "sheets": [
+  "e9": [
    "scripts/native-simulation-api.js"
   ],
-  "seed": [
+  "Mn": [
+   "scripts/native-simulation-api.js"
+  ],
+  "nativeTowerInfo": [
+   "scripts/native-simulation-api.js"
+  ],
+  "dt": [
+   "scripts/native-simulation-api.js"
+  ],
+  "args": [
+   "scripts/native-simulation-api.js"
+  ],
+  "re": [
+   "scripts/native-simulation-api.js"
+  ],
+  "events": [
+   "scripts/native-simulation-api.js"
+  ],
+  "cache": [
    "scripts/native-simulation-api.js"
   ],
   "Og": [
    "scripts/native-simulation-api.js"
   ],
-  "add": [
+  "project": [
    "scripts/native-simulation-api.js"
   ],
-  "localStorySent": [
-   "scripts/story-save.js"
-  ],
-  "Ua": [
-   "scripts/story-save.js"
-  ],
-  "meta": [
-   "scripts/story-save.js"
-  ],
   "Ot": [
+   "scripts/story-save.js"
+  ],
+  "Wt": [
    "scripts/story-save.js"
   ],
   "offer": [
@@ -1230,13 +1253,10 @@
   "Tt": [
    "scripts/story-save.js"
   ],
-  "confirmed": [
+  "preserveEdits": [
    "scripts/story-save.js"
   ],
-  "original": [
-   "scripts/story-save.js"
-  ],
-  "localCaptureStoryOffer": [
+  "meta": [
    "scripts/story-save.js"
   ],
   "submitted": [
@@ -1245,16 +1265,22 @@
   "replace": [
    "scripts/story-save.js"
   ],
-  "Wt": [
+  "Ua": [
+   "scripts/story-save.js"
+  ],
+  "localStorySent": [
+   "scripts/story-save.js"
+  ],
+  "confirmed": [
+   "scripts/story-save.js"
+  ],
+  "original": [
    "scripts/story-save.js"
   ],
   "localStoryRewards": [
    "scripts/story-save.js"
   ],
-  "body": [
-   "scripts/story-save.js"
-  ],
-  "preserveEdits": [
+  "localCaptureStoryOffer": [
    "scripts/story-save.js"
   ]
  }

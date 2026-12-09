@@ -1,0 +1,351 @@
+# 咖啡 RO 本機版 — 工程知識庫（萃取版）
+
+**這份文件是什麼：** 從 128 天、11,875 回合的開發對話中萃取出「會被摘要磨掉、但下次一定還會用到」的知識。
+`DEVELOPMENT.md` 記的是**修改紀錄**（做過什麼、驗了什麼）；這份記的是**不重做就會再犯的坑**與**必須維持的形狀**。
+
+**怎麼用：** 新 session 開始前讀這份 + `DEVELOPMENT.md` 的修改紀錄。改完東西把新事實補回對應段落，不要只在修改紀錄裡寫「改了什麼」——那裡沒有上下文就沒有意義。
+
+**萃取原則：** 只寫「驗過的當下事實」，不寫推測。帶日期與 commit 的敘述若已過時，本文件會標明需重新確認。
+
+---
+
+## 1. 環境與部署
+
+### 1.1 Port 與 compose project
+
+| 用途 | 對外 port | compose project | 啟動指令 |
+|---|---|---|---|
+| 正式 | `127.0.0.1:8787` → 8786 | `coffee-survivors`（預設） | `docker compose up -d` |
+| 一般 QA（一次性） | `127.0.0.1:8799` / `8800` → 8786 | `coffee-survivors-qa` | `docker compose -p coffee-survivors-qa -f compose.qa.yaml up -d` |
+| Arena QA（一次性） | `127.0.0.1:8797` → 8786 | `coffee-arena-qa` | `docker compose -p coffee-arena-qa -f compose.arena-qa.yaml up -d` |
+| Arena QA DB | `127.0.0.1:15433` → 5432 | 同上 | 同上 |
+| Pets QA | — | `coffee-pets-qa` | `compose.pets-qa.yaml` |
+
+- **正式 port 是 8787；QA 是 8799/8800；container 內部一律 8786。** 這三個數字在腳本、compose、文件裡反覆出現，改任何一個都要全庫搜。
+- 正式 stack 只綁 loopback，同機瀏覽器可玩，其他機器連不到（走 Tailscale Serve 是另一件事）。
+- **一次性 QA stack 測完必須 `down -v`**，volume 一起清掉；重建 image 會清 `/app/var`，裡面的 `var/*.mjs`、`var/*.json` 是 fixture，要重新 `docker cp` 進去。
+
+### 1.2 正式資料庫
+
+- PostgreSQL `18.7 (Debian 18.7-1.pgdg13+5)`。
+- 正式庫 **唯讀**。任何會寫入的測試只能在一次性隔離 volume 上跑。
+- 已知筆數基準（2026-12-07 驗證）：`235|913|177|2037`（accounts / names / runs / writes 順序）。**正式庫不得建立測試帳號**。
+- `compose.yaml` 的 `coffee-data` 是資料庫權威來源，**不得刪除此 volume**；既有 `var/pg` 保留。
+
+---
+
+## 2. 產生鏈與產生物
+
+```
+reference/official-2026.12.01/  (官方 build 9742f92f6 的已保存瀏覽器程式與資產)
+        │
+        ├─ scripts/prepare-client.py ──► client/build/main-B5fPZH1M.js
+        │                              └─► native-engine.mjs
+        │                              └─► scripts/native-api.js  (後端原生規則橋接)
+        └─ scripts/mirror-official.py ──► client/assets/ + assets-lock
+```
+
+- **不得只修改產生物。** 改了 `prepare-client.py` 或 `native-engine.mjs` 要重新產生並 rebuild。
+- `client/build/main-B5fPZH1M.js` 目前 1,812,154 bytes；`reference/official-2026.12.01/build/main-B5fPZH1M.js` 是 1,806,935 bytes。**兩者不是同一份** —— client 端多了 `prepare-client.py` 的本機 patch：`Zc()` 的 host 白名單從原版的 `c_.includes(...)` 改成先檢查 `["127.0.0.1","localhost","[::1]","100.122.233.2","chenmac-mini.tail600973.ts.net"]`。第一個差異在 byte 50073。
+  → **比對客戶端行為時以 reference（未 patch）為準**；要看本機部署的實際行為才看 client。
+- `standalone.py`、`arena.py`、`coop.py`、`trade.py`、`pets.py` 與 native engine 是 `COPY` 進 image 的，**不是 volume** → 改完必須 rebuild 並重啟 web。
+- `compose.yaml` 用 `./client:/app/client:ro` bind mount；部署重建時要確認 host bundle 與 container 內一致。
+- `client/rules.json` 是 repository 的根目錄標記 —— QA suite 用它判斷「自己在不在 repository 裡」。
+
+---
+
+## 3. 客戶端 bundle 的定位方式
+
+### 3.1 用「搜尋樣式」定位，不要用行號／位移
+
+bundle 是 minified 的單行檔，行號無意義，位移也會隨每次 rebuild 漂移。**用搜尋樣式**：
+
+```bash
+python3 - <<'EOF'
+import re
+s=open('client/build/main-B5fPZH1M.js',encoding='utf-8',errors='replace').read()
+for kw in ['class GG{','class qM{','abandon(){','k==="bye"','function DC(','function yB(']:
+    print(kw, s.find(kw))
+EOF
+```
+
+### 3.2 已知的關鍵元件
+
+| 元件 | 搜尋樣式 | 角色 |
+|---|---|---|
+| `GG` | `class GG{` | run 連線封裝。`onmessage` 分派 `runWelcome`/`runJoin`/`runLeave`/`runHost`/`run`/`chat`/`chatErr`。`send()` 送 `{t:"run",d:e}`；`close()` 送 code 1000 |
+| 協作層 | `hostGone` / `leaderLeft` / `abandon(){` | 隊伍狀態機。`abandon()` 只在 `isHost` 時送 `{k:"bye"}` |
+| `qM` | `class qM{` | 結算 UI。`begin()`→`apply()`→`render()`→`claim()`；`render()` 在 `!e.ready` 時顯示「等待其他成員」 |
+| 結算提交 | `function DC(` | 結算畫面。`DC(r,a,s,l,cb, n?.gk?"group":"wait")` —— `gk` 決定走 group 結算 |
+| 掉落請求 | `function yB(` | 組出 `{key,stage,kills,secs,disc,dr?,gk?,mh?,sk?}` |
+| 客戶端常數 | `PV=12e4`, `u0=3e3`, `LU=3`, `S$=10`, `jU=1.5` | `PV`=12萬：group 結算等待上限；`u0`=3秒：輪詢間隔；`LU`=3：`bye` 後的 hostGone 秒數；`S$`=10：host 失聯倒數；`jU`=1.5：倒數警告提前量 |
+
+### 3.3 原版 loot 協議的形狀（容易被參考 repo 帶偏）
+
+- `dr` 來自 `W.dropsOut()`：**每隻怪最多兩個值**（裝備數、卡片數）。
+- `disc` 是**獨立的 discovery 統計欄位**，不是 `dr[2]`。
+- 原版送出的請求形狀：`{op:"loot", key, kills, secs, disc, dr, sk}`。
+- Server 只讀 `kills` 與 `dr`、忽略 `disc` —— 這是安全的，`disc` 不是掉落授權。
+- **拒絕 `values.length!==2` 符合原版行為**，不要因為參考 repo 允許 length-3 就放寬。
+- **2026-12-09 起 server 自己算 discovery**：仍**不讀** client 送的 `disc`，改由 server 持有的角色存檔算出（見 §3.4）。`disc` 依然被忽略。
+
+### 3.4 掉落品質機率（實測，2026-12-09）
+
+權重來自 `client/rules.json` 的 `qualities`，引擎端是 `soul_linker` 的 `cm` 陣列：`[55, 25, 13, 6.6, 1.5, 0]`，總權重 101.1。下表是把抽樣器原樣抽出跑 30 萬次蒙地卡洛的結果。
+
+**基礎（tier 1/2 一般怪）**：普通 54.36% / 優良 24.84% / 稀有 12.85% / 史詩 6.47% / 傳說 1.49% / 聖物 0%。
+
+**四個會改變比率的條件**：
+
+| 條件 | 效果 |
+|---|---|
+| `easy` | 史詩／傳說被壓縮：普通 56.16% / 優良 25.46% / 稀有 13.27% / 史詩 4.60% / 傳說 0.51% |
+| boss 品質下限 | mini boss 下限=優良、mvp boss 下限=稀有；一般 boss（`boss` 但非 mvp/mini）**沒有下限** |
+| discovery | 權重乘 `(1+d)^品級序位`，稀有以上越吃紅利（見下表） |
+| tier 3 | **不是保底聖物**，見下 |
+
+**tier 3 裝備 100% 聖物是錯的**（2026-12-09 更正）。`Jb()` 裡的 `if(t3Loot) return cm.length-1` 只在第四參數 `t3Loot=true` 時走；正式 server 的呼叫是
+
+```js
+quality = BE(boss==='mvp' ? Fr : boss==='mini' ? iy : 0, !!run.request.easy, run.request.t3 ?? 0, false)
+```
+
+第四參數固定 `false`，那條分支正式 server 走不到。**聖物是四項難度檢查全開後額外 ~1% 的機率**（官方 changelog：with all four checks on, 1% of tier 3 gear drops as Relic），一般怪 1% / mini boss 2% / mvp boss 3%。
+
+| 情境（tier 3，四項全開） | 普通 | 稀有 | 史詩 | 傳說 | 聖物 |
+|---|---|---|---|---|---|
+| 一般怪 | 48.04% | 12.80% | 6.47% | 7.06% | 1.01% |
+| mini boss | — | 28.35% | 14.30% | 15.38% | 2.03% |
+| mvp boss | — | 32.04% | 31.21% | 33.70% | 3.05% |
+
+**為什麼整局常常看不到聖物**：`client/rules.json` 的 `gearCap: 4`，一局約 4 件裝備 → 1% × 4 ≈ **4% 機率看到一件聖物**（期望約 25 局）。
+
+**t3 bitmask 落差（刻意保留）**：client 送 `kN(difficulty)` bitmask（`bossUp=1`、`revenge=2`、`totem=4`、`caster=8`），server 直接把 `run.request.t3` 當成「開了幾項」餵進抽樣器第三參數。因此只開 Totem（`4`）或 Caster（`8`）就足以通過 `AU=4` 門檻，四項全開的 `15` 會把傳說倍率放大成 ×4.75（官方規格是 ×2.0）。Reference 官方 bundle 與 deployed client 的 `kN` 定義相同 —— **這是官方 bundle 自身的不一致，本專案刻意不修**，避免蓋掉 client bundle 的本機 patch 且與官方分歧更大。
+
+**Discovery 的套用（2026-12-09 修正）**：server 原本**完全沒有**設定 discovery store，全檔 0 處賦值 → 正式 server 的聖物機率是固定的 1%/2%/3%，發掘率不生效。修正後 server 用 server-owned 的角色存檔算 discovery（`F5(character).discovery` → 12-01 別名 `K5`），在 `case 'loot'` 與 `case 'groupLoot'` 抽品質前寫入品質 store（`kj` → 12-01 別名 `Mj`，即 `soul_linker` 的 `eU`/`LJ`）。**不讀 client 上報的 `disc`**；不套用 300% 上限（那是 seeded jewel roll 的夾制，不是品質抽樣的）；每次結算都重設，避免前一角色／前一請求殘留。
+
+---
+
+## 4. 團隊協作（coop）協議與狀態機
+
+### 4.1 常數
+
+| 名稱 | 值 | 位置 |
+|---|---|---|
+| `PARTY_MAX` | 4 | `lobby.py:84` |
+| `MAX_ROOM_MEMBERS` | 4 | `coop.py:74` |
+| `MAX_NEEDS` | 2 | `coop.py:75` |
+| `GROUP_REPORT_SECONDS` | 90 | `coop.py:76` |
+| `GROUP_PICK_SECONDS` | 30 | `coop.py:77` |
+| `GROUP_HARD_TIMEOUT` | 600 | `coop.py:78` |
+| `GROUP_DROP_LIMIT` | 200 | `coop.py:79` |
+| `PARTY_OFFLINE_GRACE` | 30.0 | `lobby.py:92` |
+
+### 4.2 兩條 WebSocket，兩套角色
+
+- `/ws` —— 廣場。`{t:"hello", v, cn, chl, lang, key, token?}` 等。`broadcast_party()` **只送給仍有廣場連線的成員** → run 中的成員收不到 party 狀態更新。
+- `/ws-run` —— 協作 run。`{t:"hello", v, name, look, x, y, f, key, run:true, hm:true, token?}`。room 身分是 **party** 不是 group key；group key (`gk`) 是每次 trip 鑄造的，用來索引結算。
+- 客戶端**會在開 run 前先關掉廣場 socket**。所以 party 必須靠「任一連線還活著」維持成員存在 —— `party.in_run` 就是這個用途。`drop_member_if_gone()` 給 30 秒 grace。
+
+### 4.3 結算狀態機（`GroupLoot`）
+
+兩個階段：
+
+1. **回報階段** —— 每個成員交出自己的掉落（`contribute()`）。pool 只有在大家都回報後才完整。
+2. **挑選階段** —— `pick_deadline` 開啟後，每人對每個 drop 選 need/greed/pass。`MAX_NEEDS=2`（need 上限，超出的自動降為 greed）。時間到或全選完就仲裁。
+
+- `need` 有優先權：先在 need 池裡比骰，need 池為空才用 greed 池。
+- `resolve()` 一定在 `finalized` 前呼叫 `expire_stragglers()`。
+- `reopen()`：晚到的回報若在有人 claim 之前，可以重開仲裁。**一旦有人 claim，獎勵就凍結**。
+- `view()` 的 `result` 若是空 dict，在 JavaScript 是 falsy → 客戶端不會 claim。用哨兵鍵 `'-1'` 讓它變成 truthy。
+
+### 4.4 ⚠️ 未修的缺陷：組隊中斷後非隊長卡死
+
+**狀態：根因已定位，程式碼尚未修改。**（2026-12-07 確認，HEAD `824a71d`）
+
+玩家回報：「組隊如果直接中斷遊戲，除了隊長以外的玩家都會無法正常中斷」。
+
+**根因鏈：**
+
+1. 客戶端按「中斷」→ `Pc(false, true)` → `Ot.abandon()`。
+2. `abandon()` 只在 `isHost` 時送 `{k:"bye"}`；**非隊長不送任何明確訊號**，只關 run WebSocket。
+3. Server 在 WebSocket 關閉後呼叫 `session.abandon(account)`，但它只把成員標成 `gone`。
+4. `report_deadline` **只有在有人呼叫 `contribute()` 時才建立**。
+5. `all_done()` 卻要求 gone 成員的 `report_deadline` 已到期。
+6. → 若沒有人回報掉落，狀態永久停在 `ready=False` / `result=None` / `report_deadline=None`，客戶端結算畫面永遠只顯示「等待其他成員」。
+
+**第二個競態（隊長專屬）：** Server 收到 `bye` 後仍在 `leave()` 裡立即交接 host 並送 `runHost`；客戶端收到 `runHost` 會**清除 `hostGone`**，抵銷掉 `bye` 啟動的 3 秒結束流程。
+
+**修正方向（已定，尚未實作）：**
+
+- 明確處理 `k:"bye"`；中斷 run 時**不得**再自動交接 host、**不得**送 `runHost`。
+- 隊長與非隊長中斷都要能把 session 成員標成離開。
+- 回報視窗**不能只在有人回報時才啟動** —— 中斷成員不應永久阻塞結算。
+- 仍要保留「真正離線者可在期限內補報」，避免把短暫斷線當成放棄；期限過後由伺服器標記 gone，結算可完成。
+- Run 中的成員必要時必須能收到 host／隊伍狀態更新，不能只靠廣場的 `broadcast_party()`。
+
+**驗收（尚未執行）：** 真實 Chrome 跑隊長／非隊長兩條中斷 E2E，確認能離開 run、剩餘成員拿到 view、`ready` 不再永久 False、`result` 出現並完成 `gclaim`、重連補報與意外斷線不遺失已回報掉落。
+
+**已知探針（`/tmp/probe*.py`，重開機會消失，別當長期資產）：**
+- 隊長在 run 中中斷 → 其他成員的 run socket 收到 `runLeave` + `runHost`，35 秒後仍無法用 `suspend` 正常中斷；重開廣場後可成功 `partyLeave`。
+- 團隊結算若沒有人回報掉落 → `gview` 在 t+0/30/70/95/125/185/250 秒皆為 `ready=False`、`result=None`。
+
+---
+
+## 5. QA 測試基礎設施
+
+### 5.1 隔離守衛 `scripts/qa-guard.py` —— 位置規則是硬要求
+
+守衛的**「載入」與「呼叫」都必須排在所有第三方／專案 import 之前**，而且 **base URL 必須在呼叫前就已算好**。否則缺模組的 `ModuleNotFoundError`／`NameError`／`KeyError` 會把「這是正式部署」的拒絕訊息完全蓋掉。
+
+```python
+# 唯一正確的順序
+from pathlib import Path          # Path 也要在 guard 之前
+ROOT = Path(__file__).resolve().parents[1]
+BASE = ...                       # 先算好 base URL
+guard = load_guard(__file__)     # 1. 載入
+guard.require_isolated_http(BASE)  # 2. 呼叫
+import websocket                 # 3. 才 import 第三方
+from standalone import connect   # 4. 才 import 專案模組
+```
+
+**踩過的坑（每個都真的發生過）：**
+
+- `websocket` 缺失 → `ModuleNotFoundError` 蓋掉拒絕（6 個 UI suite 全中）。
+- `standalone.py` 模組層級 `os.environ['DATABASE_URL']` → `KeyError` 蓋掉拒絕。`from standalone import connect` 會在 import 階段就爆。
+- `Path` 在 guard 之後 import → `NameError` 蓋掉拒絕（4 個檔案）。
+- `RULES = json.loads(...)` 排在 guard 之前 → 規則檔讀不到就先炸。
+- **PEP 562 的 `__getattr__` 只管屬性存取，不管函式內的全域名稱查找** → `test-second-jobs.py` 用 module-level `__getattr__` 提供 `Jsonb`/`connect`，函式內 `Jsonb(...)` 仍 `NameError`。改成**局部 helper**（`_jsonb()`、`_server()`）。
+- `unittest.main()` 會把多餘的 positional 參數當成「要跑的測試名」 → 給錯參數變成「跑一個不存在的測試」，症狀是「錯誤數比測試數還多」（`Ran 4 tests, FAILED (errors=6)`）。守衛必須**拒絕 suite 不接受的參數**，且拒絕要發生在 `unittest.main()` 之前（模組層級，不是 `setUpClass` 裡）。
+- 守衛的**載入位置**用 repository 標記（`client/rules.json`）判斷，而不是數檔案層級 —— 否則複製到 `/tmp` 的 suite 會報一個無意義的路徑。
+
+守衛提供：`require_isolated_http(base)`、`require_isolated_ui(urls)`、`require_isolated_env()`（要 `COFFEE_ISOLATED_TEST`）、`require_isolated_compose()`（`COMPOSE_PROJECT_NAME` 必須存在且不是 `coffee-survivors`）、`load_guard()`、`find_root()`、`base_url()`。
+
+### 5.2 註冊速率限制 —— `scripts/qa_register.py`
+
+**Server 端限制：同一來源每 60 秒內最多 24 次 register + login（滑動視窗）。** 這是刻意的產品行為，不是缺陷 —— 測試要活著接受它。
+
+視窗是**滑動**的，所以「等固定 60 秒」不夠：上一個 suite 的最後一次呼叫是在它發生後 60 秒才離開視窗。
+
+**釋放速率：視窗每 2.5 秒放掉 1 個名額**（`WINDOW/LIMIT`）。
+
+| 常數 | 值 | 意義 |
+|---|---|---|
+| `LIMIT` | 24 | 視窗內允許的呼叫數 |
+| `WINDOW` | 60 | 視窗長度（秒） |
+| `SLEEP` | 15 | 每次重試等多久 → 約放掉 6 個名額 |
+| `ATTEMPTS` | 8 | 最多重試幾次 → 總共 105 秒等待 → 約放掉 42 個名額 |
+| `PER_WAIT` | 6 | 一次等待放掉的數量（推導值） |
+| `MAX_WAIT` | 600 | **目前沒有任何地方使用它**（`grep` 確認） |
+
+`qa_register.register(call, body)` / `qa_register.login(call, body)` 會在 429 時自動等待重試；預算耗盡會拋 `RateLimited`，訊息明說「這是 server 自己的限制，不是產品缺陷」。
+
+`qa_register.plan(calls)` 回傳「這個 suite 需要等多久」，目前只有 `test-pets.py` 與 `test-starter-entry.py` 呼叫它。
+
+**⚠️ 已知預算不足：** `test-starter-entry` 有 18 個 fixture → 需要 36 次受限呼叫。最壞情況（跨 suite 殘留滿載）視窗只放掉 6 個名額/15 秒 → 36 次需要約 90 秒，但預算只有 105 秒，**跨 suite 殘留時餘裕不足**。這個修正尚未完成。
+
+### 5.3 哪些 suite 走受限呼叫
+
+| suite | 受限呼叫數 |
+|---|---|
+| `test-starter-entry.py` | 36（18 fixture × 2） |
+| `test-story.py` | 4 |
+| `test-loot.py` | 3 |
+| `test-second-jobs.py` | 3 |
+| `test-authority.py` / `test-bodyless-post.py` / `test-equipment-http.py` | 2 |
+| `test-pets.py` | 2（`cases×2`） |
+| `test-arena.py` / `test-backend.py` / `test-loot-timer.py` | 1 |
+
+**刻意不走的：** `test-db-recovery.py`（自建一次性 compose project 與自己的 volume，本來就隔離）、`test-second-jobs.py` 第 101 行與 `test-db-recovery.py` 的**預期被拒** register。
+
+### 5.4 Container suite 清單（`scripts/qa-fixtures.py` 的 `SUITES`，14 項）
+
+`test-starter-entry` / `test-authority` / `test-story` / `test-equipment-http` / `test-large-import-login` / `test-loot` / `test-pets` / `test-native-pipe` / `test-second-jobs` / `test-second-job-rules.mjs` / `test-story-rules.mjs` / `test-backend.py`（被 `test-second-jobs.py` 以路徑 import，是依賴）/ `qa_register.py` / `qa-guard.py`
+
+- **`qa-guard.py` 必須在清單裡**，否則 container 內根本沒有這個檔案，守衛從未生效 → suite 會因缺模組在 import 階段掛掉，而不是明確拒絕正式部署。這個坑真的發生過。
+- **`test-gearscore.py` 不在清單裡**：它 `import websocket`，而 container image 沒裝 websocket 套件 → 只應在 host 的 QA venv 執行。
+- `qa-fixtures.py` 會把 fixture 帳號 `coffeeqa1202` 種進該部署的資料庫（刪除指向它的各表資料列，否則 foreign key 擋住帳號刪除、帳號每次拿到新 id）。fixture 的 `password_hash` 是 QA 專用的（密碼 `LocalQA123!`），**不再是正式帳號的雜湊**。
+- `compose()` 輔助函式的 `-w /app` **只對有 `/app` 的 service 生效** —— db 容器沒有 `/app`，`chdir` 會失敗，指令根本沒啟動。
+
+### 5.5 已驗收的 suite 結果（2026-12-07，container 內）
+
+`test-pets` 15/15、`test-arena` 10/10、`test-backend` 9/9、`test-second-jobs` 7/7、`test-story` 7/7、`test-authority` 4/4、`test-starter-entry` 4/4、`test-loot` 5/5、`test-equipment-http` 1/1、`test-large-import-login` 1/1、`test-native-pipe` 4/4。
+
+host 端（QA venv）：`test-party`、`test-plaza-character`、`test-party-cap`、`test-gearscore`、`test-bodyless-post`、`test-loot-timer` 全數通過。
+
+---
+
+## 6. 已知坑（改多檔案前先讀）
+
+### 6.1 批次正則改 suite 幾乎一定會出事
+
+改 28 個 suite 時：
+- 先用批次正則重寫 → 正則誤吃程式碼，27 個檔案 syntax error，`git checkout` 全退重做。
+- 改用精確字串替換 → `replace` 吃掉換行，產生 `import websocketWS = ...` 這種黏在一起但可執行的錯誤。
+
+**結論：批次正則的風險遠高於逐檔精確替換。多檔重複結構要逐檔改。**
+
+### 6.2 其他
+
+- `docker compose cp` 對**不存在的目錄**會失敗 → 先 `mkdir -p /app/var`。`scripts/run-arena-regression.sh` 早期版本把 cp 的錯誤用 `/dev/null` 吞掉 → copy 失敗時腳本繼續跑，看起來像測試失敗。已改成 copy 失敗立即停止。
+- **重建 image 會清掉 `/app/var`**，`var/*.mjs` 與 `var/*.json` 是 fixture，要重新確認。
+- `sqlite3` CLI 無法在 OpenClaw state 目錄下開啟資料庫 → 要讀 agent SQLite 時**先複製到 `/tmp` 再開**，或用 Python `sqlite3` 以 `file:...?mode=ro` URI 唯讀連線。
+- `standalone.py` 在**模組層級**讀 `os.environ['DATABASE_URL']` → 任何 `from standalone import connect` 的 suite 在 import 階段就可能爆。
+- 正式 DB 的查詢要用 `SET TRANSACTION READ ONLY`（見 `scripts/diagnose-login.py`）。
+
+---
+
+## 7. 正式庫的帳號現況（**未經授權不得動**）
+
+歷史殘留與真實玩家混在同一張表：
+
+| 類別 | 數量 | 說明 |
+|---|---|---|
+| `bl*` | 4 | **Assistant 在 2026-12-07 造成的**（我違反了「正式庫唯讀」規則）。已確認是測試殘留：rev 0、doc 空、無 run／write／name。**待 Will Chen 授權後才可刪除。** |
+| `qa*` | 14 | 歷史 QA 殘留 |
+| `tr*` | 8 | 2026-12-03 由 `test-transfer.py` 洩漏（它走 `.env` 的正式 port + 預設 compose project） |
+| `coffeeqa1202` | 1 | fixture 帳號 |
+| 2 字元 + hex | 50 | 測試模式 |
+| 3–4 字元 + hex | 3 | 測試模式 |
+| `Moxper` / `LuLuCat` / `EasonRO` / `mp*` | — | **真實玩家**，不得動 |
+
+`names` 表另有 7 筆含 `qa` 的名稱占用。
+
+**規則：在未經明確授權前一律不動，包括不自行清理我造成的。**
+
+---
+
+## 8. 待決清單（等 Will Chen）
+
+1. 正式庫 4 筆 `bl*` 是否刪除；歷史 QA 殘留與名稱占用是否清理。
+2. `qwen2.5-coder:32b` 安裝或移除。
+3. `ollama-cpu` provider（無法連線）—— 修復或移除。
+4. ASUS Tailscale `11434` 的 DNS／tailnet 存取是否修復。
+5. `Moxper` / `LuLuCat` / `EasonRO` 的角色重建與名稱占用處理方式。
+6. `asus-tx4`、`p3plus`、AI Lab、VoiceStudio、Klipora、ComfyUI、Minecraft Web、Tailscale Serve 的下一步。
+7. 夢羅克金字塔：是否自行開放（需實作 backend stage、waves、bosses、drops、backend map 與解鎖流程）。
+
+## 9. 已知產品缺陷（未修）
+
+- 團隊中斷卡死 → 見 §4.4。
+- `qa_register` 速率預算不足 → 見 §5.2。
+- 隊伍面板 `GS 0`（`moxper348` / `鼠來飽包`）—— 根因為 server 未用 engine 的 `hl()` 算 authoritative GS。
+- 二轉角色若用了二轉技能，結算可能回 `bad` —— 召喚怪未納入 server 的合法怪物池（`c781043` 已修一部分）。
+- 正式庫有 13 筆未結算的 run，其中 4 筆屬於二轉角色（Moxper `mvp_arena`/`prontera` 12-03、EasonRO `mvp_arena` 12-03、EasonRO `sunken` 12-06 20:46 台北）。**歷史 run 的調查不得擅自補寫 `result`、關閉 run 或刪除資料。**
+
+---
+
+## 10. 參考 repo 的比對結論（2026-12-07，唯讀評估）
+
+**網址更正：** `https://github.com/hauserJr/coffee-survivors` **不存在**（GitHub 要求認證，無法匿名存取）。實際是 **`hauserJr/coffee-surviors`**（少一個 v）。clone 在 `/tmp/cs-ref`，`master` = `9d8a8a5`，tag `coffee-1.0-2026.12.06.2` = `5c94fe6`。
+
+四項修正的結論 —— **四項都不吸收**，理由已完整記在 `DEVELOPMENT.md` 的修改紀錄。摘要：
+
+1. **一般 run 無限 cap** —— 不吸收。我們的 `max(4, ceil(4*mult))` 是**原版客戶端自己的規則**（cap 決定每隻怪最多掉幾件），參考 repo 的做法會讓每隻怪都掉滿裝備。
+2. **Arena 專用規則** —— 不吸收，我們的更完整（多 `difficultyLimit` 409、稀有 boss 納入 boss cap）。
+3. **`extra_monsters`** —— 不吸收。那是參考 repo 的後台營運功能（18 個 admin/patches 檔案 → `settings.stageMonsters`），**原版 bundle 裡 `extraMonsters` 出現 0 次**。吸收等於把整個營運主控台引進來。
+4. **length-3 `dr`（jewel disc）** —— 不吸收，那不是原版的形狀。見 §3.3。
+
+**順帶確認的缺口（不是缺陷）：** 原版會送 `disc`，我們的 server 忽略它（安全）。jewel 機制（背包、`jbreak` 合成、`jset`/`junset` 鑲嵌、`jewel_*` 圖示）已完整。
+
+**一般 run cap 與 Arena 規則仍需檢視** —— 評估只覆蓋上述四項。

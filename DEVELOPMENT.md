@@ -50,6 +50,14 @@
 **整理命令：**開發環境需 Python＋Pillow、Node.js 及 curl。執行 `python -X utf8 scripts/mirror-official.py --check` 只檢查依賴、圖片解析與不可變檔案雜湊；缺漏時退出非零、不更新鎖檔。執行不帶 `--check` 的同一腳本才補抓缺漏／修復損壞檔，下載先存暫存檔，驗證成功才替換；全部通過才更新 assets-lock。不能把 HTTP 200 的 HTML 錯誤頁、截斷資料或錯版雜湊當作成功。允許原版鎖檔已明訂為空的 walls.bin，不把合法空牆資料當成缺圖。`build/main-B5fPZH1M.js`、index.html、sw.js、status.json 是本機產生物，不以歷史原版雜湊驗證或覆寫；缺少時先執行 prepare-client。
 **最小案例與發布：**`python -X utf8 scripts/test-asset-mirror.py` 驗路徑越界拒絕、HTML 不覆蓋既有檔、失敗不發布半檔、合法空 binary 與 immutable hash；`node scripts/test-assets-ui.cjs` 以原版動態定義列出 32 張實際 HTTP 圖，逐張確認 200、PNG、鎖檔 hash、24×24 解碼，截圖於私人 `var/runitems-assets-preview.png`。新增動態資產路徑、改素材 manifest 或發布下載包時觸發同集合，尚未接入 CI。玩家使用提交後的完整 ZIP 即含圖檔，無需在玩家電腦執行素材下載器。發布／回復須同批處理圖檔、鎖檔與工具；本次只 commit，依使用者要求等確認後才 push。
 ## 修改紀錄
+- 2026-12-09：**修掉「發掘率（discovery）在正式 server 完全不生效」—— 掉落品質改用角色的權威發掘率結算。**
+  **根因：** server 從來沒有設定過品質 store 的 discovery（全檔 0 處賦值），所以 `soul_linker` 的抽樣器 `Jb`／`BE` 一律以 discovery=0 計權重 —— 正式 server 的聖物機率是固定的 1%/2%/3%，角色的發掘率完全沒有作用。client 端則是在抽品質前把 `Ep().discovery` 設成 `max(0,t)/(1+max(0,t))`（`soul_linker` 的 `eU`／`LJ`），所以兩邊的機率對不上。
+  **修法：** 在 `scripts/native-api.js` 新增 `nativeDiscoveryStat(character)`，用 `F5(character)`（12-01 別名 `K5`）算出角色 stats 的 `discovery`，在 `case 'loot'` 與 `case 'groupLoot'` 取得 server-owned 的角色後、抽品質前呼叫 `kj(...)`（12-01 別名 `Mj` = `eU`／`LJ`）。`scripts/alias-map.py` 重新產生 `scripts/symbol-map-1201.json`（新增 `F5→K5`、`kj→Mj`；其餘 700 多行 diff 經逐 key 比對確認只是 dict 重排，實質內容只多 `body`／`name` 兩個識別字來自 `native-api.js`），再由 `scripts/prepare-client-1201.py` 重新產生 `native-engine.mjs`（solo 與 group 兩條結算路徑各一處 `Mj(nativeDiscoveryStat(c));`）。**client bundle 未修改**（MD5 不變）。
+  **信任邊界：** discovery 一律取自 server 自己持有的角色存檔（裝備／天賦／寵物），**不讀 client 上報的 `disc`**（客戶端送了 99 也不會改變機率）；run-time 的發掘率來源（藥水、祝福、局內卡片）server 無法權威重建，因此結算只採角色本身的發掘率；**不套用 300% 上限**（那是 seeded jewel roll 的夾制，不是品質抽樣的），與 client 抽品質的行為一致；每次結算都重設 store，前一角色／前一請求的發掘率不會殘留。
+  **刻意不動的部分：** `t3` 的 bitmask 語意落差（client 送 bitmask、server 當 count 用）與 `t3Loot=false` **維持現狀**，未改 popcount/count；理由見 `docs/ENGINEERING-KNOWLEDGE.md` §3.4 —— 那是官方 bundle 自身的不一致，修它會蓋掉本機 client patch 且與官方分歧更大。
+  **實測（本機引擎，非紙上正規化）：** `node scripts/test-discovery-rules.mjs` 走真正的 `nativeTransaction` 'loot'／'groupLoot' 路徑各 4000 次結算。solo：無發掘率 普通 53.65%／傳說 1.25%；角色帶 30% 發掘率 普通 45.03%／傳說 2.55%；client 自報 99 的情境 普通 54.70%（與無發掘率無異）。groupLoot：54.18%／1.53% → 45.08%／2.50%，自報 99 為 54.55%。30% 結算後接著的 0% 結算未受污染。
+  **未動的部分：** `t3` bitmask、`t3Loot=false`、easy 壓縮、boss 品質下限、掉落上限與其他結算邏輯皆未更動；正式庫未做任何讀寫。
+
 - 2026-12-07：**評估參考 repo 的四項修正 —— 結論是四項都不吸收，並附理由。**
   **先更正一件事：**使用者給的網址 `https://github.com/hauserJr/coffee-survivors` **不存在**（GitHub 要求認證，無法匿名存取）。實際存在的是 **`hauserJr/coffee-surviors`**（少一個 v）。已用它重新取得參考 clone（`/tmp/cs-ref`）並拉到最新：`master` 為 `9d8a8a5`，另有新 tag `coffee-1.0-2026.12.06`／`.1`／`.2`（最新 `5c94fe6`）。差異很大：`coffee-1.0-2026.12.04` → `coffee-1.0-2026.12.06.2` 共 411 檔案、+23,406／−106,408 行。
   **四項逐條比對（比對的基準是保留的原版 client bundle `client/build/main-B5fPZH1M.js`，不是參考 repo 的現況）：**

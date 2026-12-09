@@ -36,6 +36,37 @@ export function nativeRunMonsterPool(stageId) {
   }
   return pool;
 }
+// The discovery a character's gear is rolled with.
+//
+// The client puts the discovery of its own stats into the quality store
+// before it rolls a drop, and the server never did: it rolled every
+// quality with a discovery of zero, so the stat was worth nothing on the
+// server and the relic odds of a tier 3 run were the fixed 1% / 2% / 3%
+// no matter what the character carried.
+//
+// The value is read from the save the server owns -- the gear, the
+// talents and the pet of the character -- and never from the number the
+// client reports, which a client could set to anything.  The run-time
+// part of the discovery (potions, blessings, in-run cards) is not known
+// to the server, so the server settles with the discovery of the
+// character; that is the part the client cannot fake.
+//
+// No cap is applied here: the client rolls the quality with the discovery
+// of its own stats, uncapped, and the server has to roll it the same way
+// or the odds the client shows are not the odds the player gets.  (The
+// engine's own 300 % cap belongs to the seeded jewel roll, not to the
+// quality roll.)
+//
+// The store is the one the quality roll reads -- the setter the client
+// calls and the roller both live in the quality store -- and the server
+// writes it again for every settlement, so a settlement never inherits
+// the discovery of another character.
+function nativeDiscoveryStat(character){
+  const stats=F5(character);
+  const value=stats&&stats.discovery;
+  if(typeof value!=='number'||!Number.isFinite(value)||value<=0)return 0;
+  return value;
+}
 export function nativeSecondJobLoadout(doc,id) {
   ng(1);Fu(doc);
   const c=js().find(c=>c.id===id);if(!c)throw new Error('missing');
@@ -385,6 +416,11 @@ export function nativeTransaction(doc, b, run=null) {
 
     case 'loot': {
       if(!run)fail();const stage=St[run.stage],c=character(run.character_id);
+      // The quality of a drop is rolled with the discovery of the
+      // character.  The store the quality roll reads is the same one the
+      // client writes, so the server sets it before it rolls: without
+      // this the discovery of the character never reaches the odds.
+      kj(nativeDiscoveryStat(c));
       const kills=b.kills??{},counts=b.dr??{},granted={gear:[],cards:[],eggs:[]};
       const pool=nativeRunMonsterPool(run.stage);
       // Every refusal names the field that caused it, so a run the server
@@ -446,6 +482,10 @@ export function nativeTransaction(doc, b, run=null) {
     // the server, and groupClaim grants the won items.
     case 'groupLoot': {
       if(!run)fail();const stage=St[run.stage],c=character(run.character_id);
+      // Same as the solo settlement: every member contributes with the
+      // discovery of its own character, and the store is set again for
+      // this member so a settlement never inherits the previous one.
+      kj(nativeDiscoveryStat(c));
       const kills=b.kills??{},counts=b.dr??{},drops=[],balls=[];
       const pool=nativeRunMonsterPool(run.stage);
       // Every refusal names the field that caused it, exactly like the
