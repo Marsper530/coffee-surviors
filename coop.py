@@ -75,7 +75,12 @@ MAX_ROOM_MEMBERS = 4
 MAX_NEEDS = 2                  # the client shows at most two Need buttons
 GROUP_REPORT_SECONDS = 90      # how long we wait for every member to report
 GROUP_PICK_SECONDS = 30        # how long the pick phase stays open
-GROUP_HARD_TIMEOUT = 600       # absolute lifetime of a group session
+# The absolute lifetime of a group session.  It has to be longer than the
+# longest run plus the settlement windows: the longest stage is 17 minutes
+# (payon, 1020 s), so a session that was swept after 600 s was thrown away
+# while the run was still going on, and the settlement of that run could
+# never finish.
+GROUP_HARD_TIMEOUT = 2400      # absolute lifetime of a group session
 GROUP_DROP_LIMIT = 200
 
 
@@ -112,6 +117,10 @@ class CoopRoom:
         self.party = party
         self.host = party.leader_mid
         self.members = {}         # mid -> CoopMember
+        # The members that interrupted the game on purpose.  They said
+        # goodbye first (`{k:"bye"}`), so the run is over for everybody
+        # and the host role must not be handed over.
+        self.quit = set()
         self.created = time.time()
 
     def leader_present(self):
@@ -158,6 +167,18 @@ class CoopRegistry:
         self.groups[gk] = session
         return session
 
+    def sweep(self):
+        """Drop the group sessions that outlived their hard timeout.
+
+        A session is created when the trip is proposed.  If nobody ever
+        reports -- every member quits before the run even starts -- the
+        session would stay in memory forever.
+        """
+        dead = [gk for gk, session in self.groups.items() if session.timed_out()]
+        for gk in dead:
+            self.groups.pop(gk, None)
+        return dead
+
     def stats(self):
         return {
             'rooms': len(self.rooms),
@@ -192,6 +213,11 @@ async def relay(room, sender_mid, payload):
 
 async def join(room, member):
     """Add a member and tell everybody about it."""
+    # A member that reconnects is not the member that said goodbye: the
+    # interruption is a fact about one connection, not about the player.
+    # Without this, a party that runs twice would carry the goodbye of
+    # the first run into the second one.
+    room.quit.discard(member.mid)
     room.members[member.mid] = member
     mates = [m.view() for mid, m in room.members.items() if mid != member.mid]
     await send_json(member.ws, {
@@ -200,8 +226,16 @@ async def join(room, member):
     await relay(room, member.mid, {'t': 'runJoin', 'm': member.view()})
 
 
-async def leave(room, member):
-    """Remove a member and, when the host is gone, hand the role over."""
+async def leave(room, member, quit=False):
+    """Remove a member and, when the host is gone, hand the role over.
+
+    `quit` is true when the member interrupted the game on purpose.  The
+    host role is *not* handed over then: the client that interrupted the
+    game ends the run for everybody, and the client that would take over
+    cancels its own countdown as soon as it hears `runHost`.  Handing the
+    role over would leave the remaining members in a run that nobody
+    ever ends.
+    """
     current = room.members.get(member.mid)
     if current is not None and current.ws is not member.ws:
         # A newer connection took this slot already; do not evict it.
@@ -209,10 +243,35 @@ async def leave(room, member):
     room.members.pop(member.mid, None)
     await relay(room, member.mid, {'t': 'runLeave', 'mid': member.mid})
     if not room.members:
+        # The room is empty: the next trip starts from scratch.
+        room.quit.clear()
         return
-    if member.mid == room.host:
+    if member.mid == room.host and not quit:
         room.promote()
         await relay(room, member.mid, {'t': 'runHost', 'mid': room.host})
+
+
+async def quit_run(room, member, registry):
+    """A member interrupted the game on purpose.
+
+    The client says goodbye (`{k:"bye"}`) before it closes the socket, so
+    the server learns about the interruption *before* the socket closes.
+    That matters twice:
+
+      * the host role is not handed over, so the remaining members keep
+        their own countdown and the run really ends;
+      * the group settlement is told that this member will never report
+        its drops, so it does not wait for a report that is never coming.
+
+    The goodbye is relayed to the other members first: the official
+    client starts its own countdown when it reads it, and it must not
+    read the `runHost` that would cancel that countdown.
+    """
+    room.quit.add(member.mid)
+    await relay(room, member.mid, {'t': 'run', 'from': member.mid, 'd': {'k': 'bye'}})
+    session = registry.group(getattr(room.party, 'gk', None))
+    if session is not None:
+        session.quit(member.pid)
 
 
 def member_look(player, party_member, client_look=None):
@@ -322,8 +381,19 @@ async def websocket(request, lobbies, registry, bounded, authenticate, Reject):
                     if kind == 'run':
                         payload = data.get('d')
                         if isinstance(payload, dict):
-                            await relay(room, member.mid,
-                                        {'t': 'run', 'from': member.mid, 'd': payload})
+                            if payload.get('k') == 'bye':
+                                # The member interrupted the game on purpose.
+                                # The client says goodbye *before* it closes the
+                                # socket, and the other members start their own
+                                # countdown when they read it.  The host role
+                                # must not be handed over: the client that
+                                # would take over cancels its countdown as
+                                # soon as it hears `runHost`, and the run
+                                # would never end.
+                                await quit_run(room, member, registry)
+                            else:
+                                await relay(room, member.mid,
+                                            {'t': 'run', 'from': member.mid, 'd': payload})
                     elif kind == 'chat':
                         text = str(data.get('text') or '')[:500]
                         if text:
@@ -334,7 +404,11 @@ async def websocket(request, lobbies, registry, bounded, authenticate, Reject):
                 break
     finally:
         if member is not None and room is not None:
-            await leave(room, member)
+            # A member that said goodbye is already out of the room; the
+            # host role was not handed over, because the run is over for
+            # everybody.
+            quitting = member.mid in room.quit
+            await leave(room, member, quit=quitting)
             # The member lost its run connection.  If the plaza connection
             # is gone too, the member is dropped after a grace period.
             party = room.party
@@ -367,11 +441,20 @@ class GroupLoot:
                 'idx': index, 'account': account, 'name': name,
                 'done': False, 'gone': False, 'picks': {}, 'awarded': [],
                 'report': None,
+                # The member interrupted the game on purpose.  It said
+                # goodbye first, so it will never report its drops and
+                # it must not hold the settlement back.
+                'quit': False,
             }
         self.drops = []           # [{kind, ref, quality, item?}]
         self.results = {}         # drop index -> {win, r}
         self.created = time.time()
-        self.report_deadline = None   # when the last report is expected
+        # When the last report is expected.  It is *not* set when the
+        # trip is proposed: a run lasts several minutes, so a window
+        # that opened then would give up on the members that are still
+        # fighting.  It opens with the first report, or when the run is
+        # over and nobody is left to report.
+        self.report_deadline = None
         self.pick_deadline = None     # when the pick phase closes
         self.claimed = set()      # accounts that already took their share
         self.finalized = False    # the awards are frozen
@@ -420,10 +503,22 @@ class GroupLoot:
             self.reopen()
         # The report window starts with the first report: every member has
         # to hand in its own drops before the pool can be arbitrated.
-        if self.report_deadline is None:
-            self.report_deadline = time.time() + GROUP_REPORT_SECONDS
+        self.open_report_window()
         self.resolve()
         return member
+
+    def open_report_window(self):
+        """Start the window in which the missing reports are expected.
+
+        The window opens with the first report, or when the run is over
+        and nobody is left to report.  Before this, it was only created
+        by `contribute()`, so a party in which *everybody* left without
+        reporting had no deadline at all: `all_done()` waited for a
+        deadline that did not exist, and the settlement never finished.
+        """
+        if self.report_deadline is None:
+            self.report_deadline = time.time() + GROUP_REPORT_SECONDS
+        return self.report_deadline
 
     def reopen(self):
         """Undo a premature settlement so a late report is not lost."""
@@ -459,12 +554,38 @@ class GroupLoot:
         self.resolve()
         return member
 
+    def quit(self, account):
+        """A member interrupted the game on purpose.
+
+        It said goodbye, so it will never report its drops: the report
+        window can be closed for it right away.  The other members still
+        get the window -- they may still be playing and may still report
+        their own drops.
+
+        The member is not given up on while it could still report: a
+        client that reconnects after a hiccup reports its drops then,
+        and its loot must not be lost.
+        """
+        member = self.members.get(account)
+        if member is None or member['done']:
+            return None
+        member['quit'] = True
+        member['gone'] = True
+        # Somebody reported, or somebody left for good: the window for
+        # the members that are still playing is open now.
+        self.open_report_window()
+        self.resolve()
+        return member
+
     def all_done(self):
         if not self.members:
             return False
         # A member that abandoned the run is only counted as gone once the
         # report window closed: until then it may still report its drops.
-        return all(m['done'] or (m['gone'] and self.report_expired())
+        # A member that said goodbye is never coming back with a report,
+        # so it does not have to wait for the window.
+        return all(m['done'] or m['quit']
+                   or (m['gone'] and self.report_expired())
                    for m in self.members.values())
 
     def report_expired(self):

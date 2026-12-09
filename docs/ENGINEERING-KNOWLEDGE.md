@@ -159,13 +159,13 @@ quality = BE(boss==='mvp' ? Fr : boss==='mini' ? iy : 0, !!run.request.easy, run
 - `reopen()`：晚到的回報若在有人 claim 之前，可以重開仲裁。**一旦有人 claim，獎勵就凍結**。
 - `view()` 的 `result` 若是空 dict，在 JavaScript 是 falsy → 客戶端不會 claim。用哨兵鍵 `'-1'` 讓它變成 truthy。
 
-### 4.4 ⚠️ 未修的缺陷：組隊中斷後非隊長卡死
+### 4.4 ✅ 已修：組隊中斷後非隊長卡死（2026-12-09）
 
-**狀態：根因已定位，程式碼尚未修改。**（2026-12-07 確認，HEAD `824a71d`）
+**狀態：已修並驗證。** 修補前 HEAD `c5e32fe`。
 
 玩家回報：「組隊如果直接中斷遊戲，除了隊長以外的玩家都會無法正常中斷」。
 
-**根因鏈：**
+**根因鏈（以 12-01 正式 bundle 實測確認）：**
 
 1. 客戶端按「中斷」→ `Pc(false, true)` → `Ot.abandon()`。
 2. `abandon()` 只在 `isHost` 時送 `{k:"bye"}`；**非隊長不送任何明確訊號**，只關 run WebSocket。
@@ -174,21 +174,21 @@ quality = BE(boss==='mvp' ? Fr : boss==='mini' ? iy : 0, !!run.request.easy, run
 5. `all_done()` 卻要求 gone 成員的 `report_deadline` 已到期。
 6. → 若沒有人回報掉落，狀態永久停在 `ready=False` / `result=None` / `report_deadline=None`，客戶端結算畫面永遠只顯示「等待其他成員」。
 
-**第二個競態（隊長專屬）：** Server 收到 `bye` 後仍在 `leave()` 裡立即交接 host 並送 `runHost`；客戶端收到 `runHost` 會**清除 `hostGone`**，抵銷掉 `bye` 啟動的 3 秒結束流程。
+**第二個競態（隊長專屬，��觀測證實）：** Server 收到 `bye` 後仍在 `leave()` 裡立即交接 host 並送 `runHost`；客戶端 `hostChanged()` 收到 `runHost` 會**清除 `hostGone`**，抵銷掉 `bye` 啟動的 3 秒結束流程（`LU=3`）。
 
-**修正方向（已定，尚未實作）：**
+**修法：**
 
-- 明確處理 `k:"bye"`；中斷 run 時**不得**再自動交接 host、**不得**送 `runHost`。
-- 隊長與非隊長中斷都要能把 session 成員標成離開。
-- 回報視窗**不能只在有人回報時才啟動** —— 中斷成員不應永久阻塞結算。
-- 仍要保留「真正離線者可在期限內補報」，避免把短暫斷線當成放棄；期限過後由伺服器標記 gone，結算可完成。
-- Run 中的成員必要時必須能收到 host／隊伍狀態更新，不能只靠廣場的 `broadcast_party()`。
+- `/ws-run` 明確攔截 `{k:"bye"}` → `quit_run()`：**不交接 host、不送 `runHost`**，並把 `bye` 轉發給其他成員。
+- `leave(room, member, quit=True)`：中斷者離開時不交接 host。
+- `GroupLoot.quit(account)`：中斷者**立即**算離開，不等回報視窗（它不會再回報）；`all_done()` 直接把 `quit` 成員算完成。
+- `open_report_window()`：回報視窗在**第一次回報**或**有人中斷**時開啟，不再只在 `contribute()` 裡。
+- `room.quit` 在 `join()` 時清除（同一個 mid 重新連線不算中斷），房間空掉時也清除。
 
-**驗收（尚未執行）：** 真實 Chrome 跑隊長／非隊長兩條中斷 E2E，確認能離開 run、剩餘成員拿到 view、`ready` 不再永久 False、`result` 出現並完成 `gclaim`、重連補報與意外斷線不遺失已回報掉落。
+**順手修掉的一個既有缺陷：** `GROUP_HARD_TIMEOUT` 原本是 600 秒（10 分鐘），但**最長的關卡是 17 分鐘**（payon／payon_cave／louyang，`runLength=1020`）→ 一局還在跑，group session 就被回收，該局的結算永遠完不成。已改為 2400 秒。
 
-**已知探針（`/tmp/probe*.py`，重開機會消失，別當長期資產）：**
-- 隊長在 run 中中斷 → 其他成員的 run socket 收到 `runLeave` + `runHost`，35 秒後仍無法用 `suspend` 正常中斷；重開廣場後可成功 `partyLeave`。
-- 團隊結算若沒有人回報掉落 → `gview` 在 t+0/30/70/95/125/185/250 秒皆為 `ready=False`、`result=None`。
+**驗收（已執行）：** `scripts/coop-abandon-e2e.py` 12/12 通過。**關鍵驗證**：把修補 stash 掉重跑，測試在「隊長離開後仍沒有 runHost」一項失敗，收到 `{"t":"runHost","mid":3}` —— 正是取消倒數那一幀。既有 `coop-e2e.py` 與 `coop-loot-e2e.py` 全過，無迴歸。
+
+**尚未做：** 真實 Chrome 的 UI 層 E2E（client 端 `hostGone` 倒數是否真的走完、結算畫面是否真的出現 `result`）。
 
 ---
 
