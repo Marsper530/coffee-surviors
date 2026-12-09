@@ -39,7 +39,11 @@ export function nativeTower(doc,cid,seed,map,wave=1,sheets={}){
     const fallback={delay:100,dirs:Array.from({length:8},()=>Array(128).fill(texture)),sounds:{}};
     const sheet={textures:[texture],frames:data?.frames??[],action:name=>actions[name]??actions.idle??fallback};cache.set(key,sheet);re.sheets.set(key,sheet);return sheet;
   };
-  re.sheetInfo=re.sheet;re.loadSheets=async()=>{};re.manifest={sprites:{}};
+  re.sheetInfo=re.sheet;re.loadSheets=async()=>{};
+  // Only the sprites are emptied here: the tower serves its sheets from the
+  // caller, but the rules still read the names of the items out of the
+  // manifest, so the manifest of the build is kept.
+  re.manifest={...re.manifest,sprites:{}};
   re.maps.set('endless',map);
   Is.prototype.setStageMood=()=>{};
   const app={stage:new be,canvas:document.createElement('canvas'),ticker:{add(){},remove(){}},screen:{width:1280,height:720}};

@@ -285,7 +285,19 @@ host 端（QA venv）：`test-party`、`test-plaza-character`、`test-party-cap`
 
 **結論：批次正則的風險遠高於逐檔精確替換。多檔重複結構要逐檔改。**
 
-### 6.2 其他
+### 6.2 ⚠️ headless engine 沒有資產 manifest（2026-12-09 修復）
+
+瀏覽器的 asset manager（build 匯出名 `Ma`，引擎本地別名 **`re`**，11-30 與 12-01 兩版同名）靠 `load()` 抓 `manifest.json`；**server 端的 headless engine 沒有瀏覽器，從來沒有載入過**，所以 `re.manifest` 一直是 `undefined`。規則在組角色 stats 時要為每件裝備的每條 affix 產生標籤，名稱是從 `manifest.items` 讀出來的 → `TypeError: Cannot read properties of undefined (reading 'items')` → 整筆結算被拒。因為是 TypeError 而非引擎命名的拒絕理由，log 只看得到 `native_rejected code=native reason=- op=loot`。
+
+**教訓（三條，下次改 engine 前先看）：**
+
+1. **只有「傷害型 affix」會觸發。** `{"stat":"skill",...}` 與 `{"stat":"basic",...}` 會走 `ME()` → `ea()` → `WY` → `Rg()` 的標籤路徑；`str`／`agi`／`discovery` 等一般 stat 不會。**所以用普通 stat 當 fixture 的測試會完全漏測這個 bug** —— 這就是 discovery 修補的驗收沒抓到、直到真實玩家回報才發現的原因。回歸 fixture 必須用會走標籤路徑的 affix。
+2. **headless engine 的隱性依賴要自己裝。** 引擎在瀏覽器端能跑，不代表在 Node 端能跑：瀏覽器端由 `load()` 撐起來的東西（manifest、canvas、fetch、Worker），在 server 端都得自己補。`scripts/native-manifest.js` 就是這樣來的：讀 `client/assets/manifest.json`（client 被服務的那一份）裝進 `re.manifest`，兩個產生器都注入。**降級**：讀不到時退回空表並印 `native_manifest_missing`，結算不因一個標籤被拒。
+3. **stub 要小心別清掉別人的資料。** `nativeTower` 原本寫 `re.manifest={sprites:{}}`，會把整份 manifest 清掉；改成 `{...re.manifest,sprites:{}}` 只清該清的。
+
+**定位手法：** 這類「TypeError 而非引擎拒絕理由」的失敗，`native-ledger.mjs` 只會寫 `native` 進 stderr，server 因此只有 `reason=-`。要拿到原因，得在容器內直接 import `native-engine.mjs` 跑一次真實存檔，讓 stack 自己說話（本例的 stack 是 `Rg → WY → ea → yg → K5`）。
+
+### 6.3 其他
 
 - `docker compose cp` 對**不存在的目錄**會失敗 → 先 `mkdir -p /app/var`。`scripts/run-arena-regression.sh` 早期版本把 cp 的錯誤用 `/dev/null` 吞掉 → copy 失敗時腳本繼續跑，看起來像測試失敗。已改成 copy 失敗立即停止。
 - **重建 image 會清掉 `/app/var`**，`var/*.mjs` 與 `var/*.json` 是 fixture，要重新確認。

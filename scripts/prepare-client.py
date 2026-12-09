@@ -48,6 +48,11 @@ native=native.replace('this.world3d=new OE(this.map,document.getElementById("sta
 native=native.replace('this.ambient=new LT(this.map),this.mapEffects=new hN(this.map)','this.ambient=new NativeWorld(this.map),this.mapEffects=new NativeWorld(this.map)')
 native=native.replace('this.player=new Hu(t,s)','this.player=new NativeAvatar(t,s)')
 native+='\n'+(ROOT/'scripts/native-simulation-api.js').read_text('utf8')
+# The asset manifest of the build, so the rules can read the names of the
+# items out of it.  The browser loads it in the browser; the server-side
+# engine has no browser, so every settlement of a character that wears a
+# piece of gear with an affix was refused with a TypeError.
+native+='\n'+(ROOT/'scripts/native-manifest.js').read_text('utf8')
 (ROOT/'native-engine.mjs').write_text(native,'utf8')
 html=(ROOT/'reference/index.html').read_text('utf8')
 html=re.sub(r'<link[^>]*href="https://fonts\.[^"]*"[^>]*>','',html)

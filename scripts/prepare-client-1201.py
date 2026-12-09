@@ -416,6 +416,11 @@ native = native.replace(
     'this.ambient=new NativeWorld(this.map),this.mapEffects=new NativeWorld(this.map)')
 native = native.replace('this.player=new fc(t,s)', 'this.player=new NativeAvatar(t,s)')
 native += '\n' + rename_build_symbols((ROOT / 'scripts/native-simulation-api.js').read_text('utf8'), ALIASES)
+# The asset manifest of the build, so the rules can read the names of the
+# items out of it.  The browser loads it in the browser; the server-side
+# engine has no browser, so every settlement of a character that wears a
+# piece of gear with an affix was refused with a TypeError.
+native += '\n' + (ROOT / 'scripts/native-manifest.js').read_text('utf8')
 (ROOT / 'native-engine.mjs').write_text(native, 'utf8')
 
 # 16. index.html: keep every chunk filename in step with the new build.
