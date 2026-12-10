@@ -1,10 +1,69 @@
 // Rendering adapters for running the preserved deterministic simulation in Node.
 // Collision, movement, skill, enemy, wave and reward code remain the original code.
+//
+// The server has no GPU and no browser, so the 3D world is a stand-in.  The
+// rules read values back from it (a ground sprite's size, a zone decal's
+// progress, a beam's position), so every call has to answer like the real
+// object.  The old Proxy answered every unknown member with a function,
+// which turned `world3d.scene.add` into "not a function" and left
+// `groundSprite()` undefined, so the first buff aura of a tower run threw
+// and the run was recorded as an error.
+class NativeWorldObject {
+  constructor(){
+    this.x=0;this.y=0;this.size=64;this.sizeY=NaN;this.rotation=0;this.alpha=1;
+    this.tint=16777215;this.visible=true;this.disposed=false;this.progress=0;this.flash=0;
+    this.w=64;this.h=64;this.anchor={x:0,y:0};this.lift=0;this.upright=true;
+  }
+  place(){}
+  setTint(){}
+  set(){}
+  setW(){}
+  dispose(){this.disposed=true;}
+  free(){}
+}
 class NativeWorld {
-  constructor(){return new Proxy(this,{get:(o,k)=>k in o?o[k]:(...args)=>undefined});}
+  constructor(map){
+    this.map=map;
+    this.scene={children:[],add(){},remove(){}};
+    this.renderer={setClearColor(){},canvas:null,resolution:1,getPixelRatio:()=>1,domElement:{height:720,width:1280}};
+    this.perspective={fov:60,aspect:1280/720,near:.1,far:1000};
+    this.atmos={
+      envTint:{value:{x:1,y:1,z:1,set(){}}},
+      fogColor:{value:{x:0,y:0,z:0,set(){}}},
+      edgeFog:{value:{set(){}}},
+      fogAmount:{value:0},playerLight:{value:0},lightRadius:{value:0},
+      lightBoost:{value:0},atmosTime:{value:0},fireLights:{value:[]},
+    };
+    this.viewReach=1000;this.loading=false;
+  }
   destroy(){}
   heightAt(){return 0;}
-  project(){return {x:-1,y:-1};}
+  project(){return {x:0,y:0};}
+  scaleAt(){return 1;}
+  spriteLift(){return 0;}
+  groundSquashAt(){return 1;}
+  pickGround(){return null;}
+  setView(){}
+  render(){}
+  dispose(){}
+  whenReady(){return Promise.resolve();}
+  update(){}
+  requestShot(){}
+  setGroundTheme(){}
+  setArenaTheme(){}
+  setGroundLight(){}
+  useRswGroundLight(){}
+  setBeam(){}
+  removeBeam(){}
+  addBeam(){return new NativeWorldObject();}
+  addGroundSprite(){return new NativeWorldObject();}
+  addZone(){return new NativeWorldObject();}
+  add3D(){return new NativeWorldObject();}
+  addWave(){return new NativeWorldObject();}
+  addFireWave(){return new NativeWorldObject();}
+  addFirePatch(){return new NativeWorldObject();}
+  addFireball(){return new NativeWorldObject();}
+  addCylinder(){return new NativeWorldObject();}
 }
 class NativeAvatar {
   constructor(def){
