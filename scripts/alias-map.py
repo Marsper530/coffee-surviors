@@ -106,6 +106,12 @@ MANUAL = {
     'Wt': 'Kt',    # account meta getter  const Wt=a=>Ji -> const Kt=a=>Ji
     'Tt': 'Mt',    # guest/offline flag   export cS (yX) -> export cT (EX)
     'Ot': 'Rt',    # HTTP error class     class Ot extends Error -> class Rt
+    # The tower upgrade table.  Both builds hold the same twenty entries
+    # with the same ids, but the name moved and the old name was taken by
+    # an unrelated constant in 12-01, so content matching could not find
+    # it and the symbol silently bound to that constant.  The tower
+    # upgrade then threw on every click instead of buying the upgrade.
+    'jf': 'Rf',    # const jf=[{id:"damage",...}] -> const Rf=[{id:"damage",...}]
 }
 
 
