@@ -167,8 +167,14 @@ def test_late_report_reopens():
               view['result'] is None, json_dumps(view['result']))
         check('晚回報後池子裡有兩件掉落', len(view['drops']) == 2,
               json_dumps(view['drops']))
-        check('晚回報後舊的選擇被清除',
-              not view['picks'].get('0'), json_dumps(view['picks']))
+        # The picks are *kept*: a pick belongs to the drop it was made
+        # on, and the late report only appends new drops.  Clearing them
+        # forced everybody to click through the whole pool again in the
+        # short window that reopened, and the members that were not
+        # watching the screen lost their choices for good.
+        check('晚回報後舊的選擇被保留',
+              view['picks'].get('0', {}).get('0') == 'greed',
+              json_dumps(view['picks']))
 
         # Both pick again and the pool is arbitrated with both drops.
         session.pick(1, {'0': 'greed', '1': 'greed'})
@@ -413,6 +419,126 @@ def test_leave_does_not_evict_a_newer_connection():
     check('新連線仍在房間裡', 1 in room.members, str(sorted(room.members)))
 
 
+def test_unpicked_member_falls_back_to_greed():
+    print()
+    print('=== 12. 沒選的成員自動視為 Greed ===', flush=True)
+    # This is the official rule: "Quien no elige a tiempo va a Greed".
+    # A member that reported its drops but never picked (it closed the
+    # game, lost its connection, or was not watching the screen) was
+    # pushed out of the pool silently and got nothing at all.
+    session = make_session()
+    clock = FakeClock(session)
+    try:
+        session.contribute(1, 'Alice', [drop(ref=1202)])
+        session.contribute(2, 'Bob', [drop(ref=2102)])
+        # Alice picks, Bob never picks.
+        session.pick(1, {'0': 'greed'})
+        check('Bob 還沒選時結算仍未仲裁',
+              session.view(1)['result'] is None,
+              json_dumps(session.view(1)['result']))
+        # The pick window closes.
+        clock.advance(session.pick_window() + 1)
+        view = session.view(1)
+        check('挑選視窗到期後仲裁完成', bool(view['result']),
+              json_dumps(view['result']))
+        # Bob fell back to Greed, so he is in the pool for the drop.
+        entry = view['result'].get('0') or {}
+        check('Bob 也參與了仲裁（自動 Greed）',
+              any(row[0] == 1 for row in entry.get('r') or []),
+              json_dumps(entry))
+        # Whether Bob won the roll or not, he is not excluded from the
+        # pool any more.
+        check('Bob 不是被排除在池子外',
+              1 in [row[0] for row in entry.get('r') or []],
+              json_dumps(entry))
+    finally:
+        clock.restore()
+
+
+def test_unpicked_member_can_win_the_roll():
+    print()
+    print('=== 13. 沒選的成員也能贏到掉落 ===', flush=True)
+    # The whole point of the fallback: the member that never clicked is
+    # still a full participant.  Before the fix it could never win
+    # anything, so a run that was interrupted lost its share.
+    session = make_session()
+    clock = FakeClock(session)
+    try:
+        session.contribute(1, 'Alice', [drop(ref=1202)])
+        session.contribute(2, 'Bob', [drop(ref=2102)])
+        session.pick(1, {'0': 'greed'})
+        clock.advance(session.pick_window() + 1)
+        view = session.view(1)
+        entry = view['result'].get('0') or {}
+        winner = entry.get('win')
+        check('仲裁有贏家', winner in (0, 1), json_dumps(entry))
+        total = 0
+        for member in (1, 2):
+            total += len(session.award(member))
+        # Both members contributed one drop, so the pool holds two drops
+        # and both of them have to be awarded: none of them may vanish.
+        check('兩件掉落都有發給人（沒有消失）', total == 2, str(total))
+    finally:
+        clock.restore()
+
+
+def test_pick_window_grows_with_the_pool():
+    print()
+    print('=== 14. 挑選時間隨掉落數量增加 ===', flush=True)
+    # The official client: "el tiempo para elegir crece con lo que haya
+    # que repartir".  A fixed 30 s window was not enough for a pool of
+    # nineteen items, and everybody who did not click in time was pushed
+    # out of the pool.
+    session = make_session()
+    clock = FakeClock(session)
+    try:
+        session.contribute(1, 'Alice', [drop(ref=1202)])
+        session.contribute(2, 'Bob', [drop(ref=2102)])
+        small = session.pick_window()
+        # The pool holds one drop from each member, so the window is the
+        # base time plus the per-drop allowance.
+        check('小池子的視窗符合公式',
+              small == coop.GROUP_PICK_SECONDS +
+              coop.GROUP_PICK_PER_DROP * len(session.drops), str(small))
+
+        # A big pool: nineteen drops, like the run that failed.
+        big = coop.GroupLoot('gk-big', [(1, 'Alice'), (2, 'Bob')])
+        big.contribute(1, 'Alice', [drop(ref=1202 + i) for i in range(19)])
+        big.contribute(2, 'Bob', [drop(ref=2202 + i) for i in range(19)])
+        big_window = big.pick_window()
+        check('大池子的視窗比較長', big_window > small,
+              '%d vs %d' % (big_window, small))
+        check('大池子的視窗有上限',
+              big_window <= coop.GROUP_PICK_MAX_SECONDS, str(big_window))
+        check('十九件掉落至少給 60 秒',
+              big_window >= 60, str(big_window))
+    finally:
+        clock.restore()
+
+
+def test_quit_member_still_keeps_its_report():
+    print()
+    print('=== 15. 說了再見但已回報的成員仍保留戰利品 ===', flush=True)
+    # The official rule: "Lo que ganes es tuyo aunque te hayas ido
+    # antes o se te haya cortado la conexión".  A member that said
+    # goodbye *after* it reported its drops keeps its share.
+    session = make_session()
+    clock = FakeClock(session)
+    try:
+        session.contribute(1, 'Alice', [drop(ref=1202)])
+        session.contribute(2, 'Bob', [drop(ref=2102)])
+        session.quit(2)
+        session.pick(1, {'0': 'greed'})
+        clock.advance(session.pick_window() + 1)
+        view = session.view(1)
+        entry = view['result'].get('0') or {}
+        check('Bob 仍然參與仲裁（已回報就保留戰利品）',
+              any(row[0] == 1 for row in entry.get('r') or []),
+              json_dumps(entry))
+    finally:
+        clock.restore()
+
+
 def main():
     test_abandon_keeps_report_window_open()
     test_report_window_expiry()
@@ -425,6 +551,10 @@ def main():
     test_quit_does_not_wait_for_the_grace_period()
     test_quit_member_never_reports()
     test_leave_does_not_evict_a_newer_connection()
+    test_unpicked_member_falls_back_to_greed()
+    test_unpicked_member_can_win_the_roll()
+    test_pick_window_grows_with_the_pool()
+    test_quit_member_still_keeps_its_report()
     print()
     failed = [i for i, ok in enumerate(RESULTS) if not ok]
     print('%d/%d 通過' % (len(RESULTS) - len(failed), len(RESULTS)), flush=True)

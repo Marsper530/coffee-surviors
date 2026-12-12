@@ -81,7 +81,16 @@ GROUP_REPORT_SECONDS = 90      # how long we wait for every member to report
 # while it is still playing.  The longest stage is 17 minutes (payon,
 # 1020 s) plus the 30 s ready check, so 20 minutes is a safe ceiling.
 GROUP_RUN_SECONDS = 1200
-GROUP_PICK_SECONDS = 30        # how long the pick phase stays open
+GROUP_PICK_SECONDS = 30        # the base time the pick phase stays open
+# The official client says the time to choose "grows with what there is
+# to distribute" ("el tiempo para elegir crece con lo que haya que
+# repartir").  A fixed 30 s window is not enough for a real pool: a
+# party run that drops nineteen items cannot be arbitrated in half a
+# minute, and every member that did not click in time was pushed out of
+# the pool instead of falling back to Greed.  The window therefore grows
+# with the size of the pool.
+GROUP_PICK_PER_DROP = 3        # extra seconds per drop in the pool
+GROUP_PICK_MAX_SECONDS = 300   # the ceiling of the pick window
 # The absolute lifetime of a group session.  It has to be longer than the
 # longest run plus the settlement windows: the longest stage is 17 minutes
 # (payon, 1020 s), so a session that was swept after 600 s was thrown away
@@ -585,7 +594,16 @@ class GroupLoot:
         return member
 
     def reopen(self):
-        """Undo a premature settlement so a late report is not lost."""
+        """Undo a premature settlement so a late report is not lost.
+
+        The picks of the members are *kept*.  A pick belongs to the drop
+        it was made on, and the late report only appends new drops to the
+        pool, so the choices that were already made still say something
+        about the same items.  Clearing them forced every member to
+        click through the whole pool again in the short window that
+        reopened, and the members that were not looking at the screen
+        lost their choices for good.
+        """
         if self.claimed:
             # Somebody already took their share: the awards are frozen.
             return False
@@ -598,7 +616,6 @@ class GroupLoot:
         self.pick_deadline = None
         self.grants = {}
         for member in self.members.values():
-            member['picks'] = {}
             member['awarded'] = []
         return True
 
@@ -699,6 +716,17 @@ class GroupLoot:
             changed = True
         return changed
 
+    def pick_window(self):
+        """How long the pick phase stays open for the current pool.
+
+        The official client grows the time to choose with the number of
+        items that have to be distributed, so the server does the same:
+        a pool of nineteen items needs more than the half minute of a
+        pool of two.
+        """
+        seconds = GROUP_PICK_SECONDS + GROUP_PICK_PER_DROP * len(self.drops)
+        return min(GROUP_PICK_MAX_SECONDS, max(GROUP_PICK_SECONDS, seconds))
+
     def pick_expired(self):
         """The pick phase closed: award whatever was picked."""
         if self.pick_deadline is None:
@@ -780,10 +808,22 @@ class GroupLoot:
             return
         if self.pick_deadline is None:
             # The pick phase opens now: every member can see the whole pool.
-            self.pick_deadline = time.time() + GROUP_PICK_SECONDS
+            self.pick_deadline = time.time() + self.pick_window()
         if not self.pickers_done() and not self.pick_expired():
             # The window is open but somebody did not pick yet.
             return
+        # The official rule: "Quien no elige a tiempo va a Greed" --
+        # whoever does not choose in time falls back to Greed.  A member
+        # that reported its drops but never picked (it closed the game,
+        # lost its connection, or was simply not watching the screen)
+        # must still take part in the arbitration with a Greed.  Without
+        # this it was pushed out of the pool silently and got nothing,
+        # even though it had played the whole run.
+        for member in self.members.values():
+            if not member['done']:
+                continue
+            for index in range(len(self.drops)):
+                member['picks'].setdefault(index, 'greed')
         for index in range(len(self.drops)):
             if index in self.results:
                 continue
