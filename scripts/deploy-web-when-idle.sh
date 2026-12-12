@@ -51,7 +51,11 @@ while [ "$waited" -lt "$MAX_WAIT" ]; do
     ''|*[!0-9]*) g=0 ;;
   esac
   if [ "$n" -eq 0 ] && [ "$g" -eq 0 ]; then
-    echo "$(date -u +%H:%M:%S) no run in flight -> deploying"
+    echo "$(date -u +%H:%M:%S) no run in flight -> building and deploying"
+    # The image has to be rebuilt here: `up -d` only recreates the
+    # container from the image that is already there, so a script that
+    # only calls it rolls the old code back onto the new container.
+    docker compose -f compose.yaml build web
     docker compose -f compose.yaml up -d web
     echo "--- new container coop.py sha ---"
     docker exec coffee-survivors-web-1 sha256sum /app/coop.py

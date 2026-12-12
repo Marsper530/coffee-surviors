@@ -237,6 +237,53 @@ if len(room.members) >= MAX_ROOM_MEMBERS:   # = 4
 - 新增 `scripts/coop-full-room-e2e.py`（7 檢查）：修正前 **6/7**，關鍵項「滿房時重連仍然被接受」FAIL；修正後 **7/7**。
 - 既有 `coop-abandon-e2e.py` **31/31**、`coop-loot-e2e.py` **51/51**、`coop-loot-edge.py` **52/52**、`coop-e2e.py` 0 FAIL、`multiplayer-e2e.py` **23/23**，無迴歸。
 
+### 4.6 ✅ 已修：結算中重啟 web → 四人局卡死在「Repartiendo el botín」（2026-12-12）
+
+**狀態：已修、隔離 QA 驗證通過、已部署正式。** commit `53fac6b`。
+
+**症狀：** 四人隊 `sunken`（party key `Ob4Navu0wQ6p7xsp0HLZbc_v`，成員 Moxper／EasonRO／LuLuCat／gerald）在結算階段卡住，遊戲畫面停在「Repartiendo el botín」。
+
+**根因：** group loot session **只存在 `CoopRegistry.groups` 的記憶體裡**。正式 web 在 `2026-12-12 09:29:18 UTC` 重建時，恰好在四人隊的結算進行中 → 重啟清掉了尚未進入 `gclaim` 的 session → 客戶端永遠等不到 `result`。
+
+兩個容易誤判的點：
+
+1. `localro.runs.result = {"settled": true}` **不代表 group loot 已發放**。`settled` 是一般 run 的結算標記；正式 group loot 必須另外經過 `gclaim`。本次事故中 `localro.writes` 查不到任何含 `granted` 的四人局紀錄 → 確定未發獎。
+2. **部署閘門只等 `localro.runs.result IS NULL` 是不夠的**：run 的 `result` 在結算**之前**就寫了，所以「沒有 in-flight run」不代表「沒有未完成的結算」。這正是本次事故能發生的原因。
+
+**修法（三層）：**
+
+1. **持久化**（`standalone-schema.sql` / `coop.py` / `standalone.py`）
+   - 新表 `localro.group_sessions(gk, state jsonb, settling boolean)` —— 整個 session 的可序列化狀態。
+   - 新表 `localro.group_grants(gk, account, receipt jsonb, pending, served)` —— 每個成員已領到的收據。
+   - `GroupLoot.to_state()` / `from_state()` 負責序列化／還原。
+   - `group_store()` 在**每一步**（gloot／gview／gpick／gclaim）寫入；啟動時 `group_restore_all()` 把未完成的結算放回記憶體（log 會印 `group_sessions restored=N`）。
+   - 效能：`group_store()` 比對狀態是否真的變了才寫 —— 客戶端每 3 秒輪詢 `gview`，不能每次都打 DB。
+
+2. **冪等 claim**
+   - 舊行為：重複 `gclaim` 回 `409`。新行為：回 `200` + 儲存的 receipt + `again: true`，**不重複發獎**。
+   - 理由：第一次 claim 的回應可能遺失（process 重啟、連線斷掉），玩家必須還是看得到自己的戰利品。
+
+3. **pending 補送**
+   - 仲裁完成後 `GROUP_CLAIM_GRACE`（預設 180 秒；QA 用 `COFFEE_GROUP_CLAIM_GRACE` 縮短）內沒來領的成員，由伺服器發放並標記 `pending`。
+   - 客戶端在下次 `GET /api/save` 的 `pending` 清單裡看到它（bundle 的 `g4()` 顯示「Esta partida no se pudo cobrar al terminar. Ya está en tu cuenta:」）。
+   - `pending` **只通知一次**（`served` 欄位）。
+
+4. **部署閘門**（`scripts/deploy-web-when-idle.sh`）
+   - 現在同時等「沒有 in-flight run」**和**「沒有未完成的結算」。
+   - 同時補上 `docker compose build web` —— 原本只有 `up -d web`，會把**舊 image** 重新套到新容器上（本次部署就踩到：容器 hash 還是舊的 `affa6937c2c8`）。
+
+**驗收（隔離 QA，`coffee-survivors-qa`，測完已 `down -v`）：**
+
+- 新增 `scripts/coop-restart-recovery-e2e.py`（**39/39 通過**）：結算中途重啟 web → 池子／仲裁結果／名單都還在 → 照樣能領 → 重複領不重複入帳 → 再重啟一次冪等性仍成立 → 沒來領的成員由伺服器補送且 `pending` 帶著那份 loot。
+- 既有 `coop-loot-e2e.py` **54/54**、`coop-loot-edge.py` **52/52**、`coop-e2e.py` **61/61**、`coop-full-room-e2e.py` **7/7**，無迴歸。
+- 既有測試裡「重複 gclaim 被拒絕（409）」的斷言**已改為新的冪等語意**（`coop-loot-e2e.py`、`coop-e2e.py`）。
+
+**正式部署驗證：**
+
+- 容器 hash 與本地一致：`coop.py 8b0b7797c85d7127…`、`standalone.py e105f496d0b77cb7…`。
+- `GET /api/health` → `{"ok": true, "build": "9742f92f6", "localVersion": "second-jobs-1", "database": "PostgreSQL", "version": "18.7 (Debian 18.7-1.pgdg13+5)"}`。
+- 正式庫已建立 `group_sessions` 與 `group_grants` 兩張表。
+
 ---
 
 ## 5. QA 測試基礎設施
