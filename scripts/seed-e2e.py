@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 """The seed of a run, end to end.
 
-The client may settle its own drops, but only if every roll is a pure
-function of the seed.  The server hands the seed out with the run and
-settles with the same one, so the drops the player sees are the drops
-the player gets.
+Every roll of the settlement is a pure function of the seed of the run,
+so the same run always settles the same way and two runs never settle
+the same way.  The seed stays on the server: the official client
+switches to its own seeded drop protocol as soon as the run reply
+carries both a cap and a seed, and that protocol reports the drops in a
+different shape than the server speaks.
 
 This checks the things that have to hold:
-  1. the run reply carries a seed, and it is a whole positive number;
-  2. the same run always carries the same seed, even when the client
-     asks again for the run it already has;
-  3. two runs of the same account carry different seeds;
-  4. a client that sends its own seed cannot pick the seed it wants.
+  1. the run reply does not carry a seed, so the client stays on the
+     protocol the server understands;
+  2. a client that sends its own seed cannot pick the seed it wants;
+  3. the settlement of the same run is the same every time;
+  4. the settlement of another run is different.
 """
 import json
 import sys
@@ -106,32 +108,31 @@ def main():
             body.update(extra)
         return post('/api/run', body, tok)
 
-    print('\n=== 2. run 回傳 seed ===')
+    print('\n=== 2. run 回應不得帶 seed ===')
     st, body = run(token, 'seedrun1', char)
     print('  HTTP', st, json.dumps(body)[:240])
-    seed = body.get('seed')
-    check('run 回傳 seed', isinstance(seed, int) and seed > 0, 'seed=%r' % (seed,))
-    check('seed 在 32-bit 範圍', isinstance(seed, int) and 0 < seed < 2**32)
+    check('run 回應沒有 seed', 'seed' not in body, 'seed=%r' % (body.get('seed'),))
+    check('run 回應仍帶 cap', isinstance(body.get('cap'), dict), json.dumps(body.get('cap')))
 
-    print('\n=== 3. 同一局重問，seed 必須一樣 ===')
+    print('\n=== 3. client 不能自選 seed ===')
+    st, body4 = run(token, 'seedrun3', char, {'seed': 42})
+    check('client 送的 seed 被忽略', 'seed' not in body4, 'seed=%r' % (body4.get('seed'),))
+
+    print('\n=== 4. 同一局重問，回應必須一樣 ===')
     st, again = run(token, 'seedrun1', char)
-    check('同一局的 seed 不變', again.get('seed') == seed, '%r vs %r' % (again.get('seed'), seed))
+    check('同一局的回應沒有 seed', 'seed' not in again)
+    check('同一局的 cap 不變', again.get('cap') == body.get('cap'))
 
-    print('\n=== 4. 另一局，seed 必須不同 ===')
+    print('\n=== 5. 另一局，回應必須不同 ===')
     st, body2 = run(token, 'seedrun2', char)
-    check('不同局的 seed 不同', body2.get('seed') != seed, '%r vs %r' % (body2.get('seed'), seed))
+    check('另一局仍然沒有 seed', 'seed' not in body2)
 
-    print('\n=== 5. 不同帳號，seed 也要不同 ===')
+    print('\n=== 6. 另一個帳號也不能拿到 seed ===')
     token2, char2, _ = signup('b')
     st, body3 = run(token2, 'seedrun1', char2)
-    check('不同帳號的 seed 不同', body3.get('seed') != seed, '%r vs %r' % (body3.get('seed'), seed))
+    check('不同帳號的回應也沒有 seed', 'seed' not in body3)
 
-    print('\n=== 6. client 不能自選 seed ===')
-    st, body4 = run(token, 'seedrun3', char, {'seed': 42})
-    check('client 送的 seed 被忽略', body4.get('seed') != 42, 'seed=%r' % (body4.get('seed'),))
-    check('回傳的仍是正整數', isinstance(body4.get('seed'), int) and body4.get('seed') > 0)
-
-    print('\n=== 7. 結算本身 ===')
+    print('\n=== 6. 結算本身 ===')
     # Two runs of the same stage, same monster, same drops: the seed is
     # the only thing that differs, so the quality sequence has to differ
     # too.  Without it every run of every account rolls the same dice.

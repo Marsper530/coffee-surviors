@@ -553,24 +553,27 @@ def story_offer(con,account,run,legacy=False):
     return value
 
 def run_seed(account,run):
-    """The seed of a run, the way the official client expects it.
+    """The seed of a run, kept by the server.
 
-    The client can settle its own drops: when the server hands it a
-    seed, every roll of the run becomes a pure function of the seed, the
-    monster and the index of the kill, so the same run always gives the
-    same drops.  The server settles with the same seed, so the drops the
-    player sees are the drops the player gets.
+    Every roll of the settlement is a pure function of the seed, the
+    monster and the index of the drop, so the same run always settles
+    the same way.  The seed is derived from the run id and the account's
+    own salt, so a client cannot work out which runs are lucky and pick
+    them: it would need the salt, which never leaves the server.
 
-    The seed is derived from the run id and the account's own salt, so a
-    client cannot work out which runs are lucky and pick them: it would
-    need the salt, which never leaves the server.
+    The seed is deliberately *not* handed to the client.  The official
+    client switches to its own seeded drop protocol as soon as the run
+    reply carries both a cap and a seed, and that protocol reports the
+    drops in the indexed shape (`dropsIdx`), which is a different
+    message from the count shape (`dropsBy`) the server speaks.  A
+    client on the seeded protocol would send a settlement the server
+    refuses, and the player would lose the loot of the run.
     """
     raw='%s|%s|%s'%(run['id'],account_secret(account),run['stage'])
     return int.from_bytes(hashlib.sha256(raw.encode()).digest()[:4],'big')|1
 
 def run_reply(con,account,run):
-    result={'run':run['id'],'cap':run_cap(run['stage'],run['request']),'inc':0,
-            'seed':run_seed(account,run)}
+    result={'run':run['id'],'cap':run_cap(run['stage'],run['request']),'inc':0}
     if RULES['stages'][run['stage']].get('story'):
         offered=story_offer(con,account,run)
         result|={'storyOffersVersion':offered['version'],'storyOffers':offered['offers']}
