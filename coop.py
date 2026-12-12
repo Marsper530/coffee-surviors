@@ -63,6 +63,7 @@ client bundle (client/build/main-B5fPZH1M.js):
 
 import asyncio
 import json
+import os
 import secrets
 import time
 
@@ -87,6 +88,14 @@ GROUP_PICK_SECONDS = 30        # how long the pick phase stays open
 # while the run was still going on, and the settlement of that run could
 # never finish.
 GROUP_HARD_TIMEOUT = 2400      # absolute lifetime of a group session
+# How long a member has to claim its share after the arbitration.  When
+# the window closes the server grants the share on its own and tells the
+# player about it the next time it logs in, so a member that never comes
+# back does not lose its loot.
+#
+# The grace is shortened by the test suite (COFFEE_GROUP_CLAIM_GRACE),
+# so the pending hand-out can be verified without waiting three minutes.
+GROUP_CLAIM_GRACE = int(os.environ.get('COFFEE_GROUP_CLAIM_GRACE') or 180)
 GROUP_DROP_LIMIT = 200
 
 
@@ -158,6 +167,18 @@ class CoopRegistry:
 
     def group(self, gk):
         return self.groups.get(gk)
+
+    def restore(self, gk, session):
+        """Put a stored settlement back into memory after a restart.
+
+        The settlement used to live only in this process, so a restart
+        in the middle of a party run threw the shared drop pool away and
+        the four players were left on a settlement that could never
+        finish.  The session is stored in the database, so it can be
+        picked up again.
+        """
+        self.groups[gk]=session
+        return session
 
     def open_group(self, gk, roster):
         """Create the loot session for a trip, with a fixed member list.
@@ -500,6 +521,18 @@ class GroupLoot:
         self.pick_deadline = None     # when the pick phase closes
         self.claimed = set()      # accounts that already took their share
         self.finalized = False    # the awards are frozen
+        # When the arbitration produced its result.  A member that never
+        # comes back for its share is granted it after this moment plus
+        # the claim grace, so its loot is not lost.
+        self.finalized_at = None
+        # The receipt of every member that took (or was given) its share.
+        # It makes a repeated claim answer with the same loot instead of
+        # an error: the reply of the first claim can be lost when the web
+        # process restarts, and the player must still see its loot.
+        self.grants = {}
+        # The stage the trip was played on.  It only labels the pending
+        # notice of a run that could not be claimed.
+        self.stage = None
 
     # -- contributions ------------------------------------------------
 
@@ -560,8 +593,10 @@ class GroupLoot:
             # The settlement never happened, so the picks are still valid.
             return False
         self.finalized = False
+        self.finalized_at = None
         self.results = {}
         self.pick_deadline = None
+        self.grants = {}
         for member in self.members.values():
             member['picks'] = {}
             member['awarded'] = []
@@ -674,6 +709,17 @@ class GroupLoot:
         """The whole session died: nobody will ever report again."""
         return time.time() - self.created > GROUP_HARD_TIMEOUT
 
+    def complete(self):
+        """Every member took (or was given) its share.
+
+        The session is done then, so it does not have to be restored
+        after a restart of the web process any more.
+        """
+        if not self.members:
+            return False
+        return self.finalized and all(m['account'] in self.claimed
+                                      for m in self.members.values())
+
     # -- picks --------------------------------------------------------
 
     def pick(self, account, picks):
@@ -763,6 +809,7 @@ class GroupLoot:
         for member in self.members.values():
             member['awarded'] = [i for i, r in self.results.items() if r['win'] == member['idx']]
         self.finalized = True
+        self.finalized_at = time.time()
 
     # -- view ---------------------------------------------------------
 
@@ -837,6 +884,77 @@ class GroupLoot:
         """What this member's run looked like, if it reported one."""
         member = self.members.get(account)
         return member.get('report') if member else None
+
+    # -- persistence ---------------------------------------------------
+
+    def to_state(self):
+        """The whole session as plain data, so it can be stored.
+
+        The settlement used to live only in the memory of the web
+        process.  A restart in the middle of a settlement threw the
+        shared drop pool away, and the four players were left on a
+        settlement that could never finish: the client waits for a
+        `result` that the server no longer knows how to produce.  The
+        state is written down on every step instead, so a restart picks
+        the settlement up where it was.
+        """
+        return {
+            'gk': self.gk,
+            'stage': self.stage,
+            'created': self.created,
+            'pick_deadline': self.pick_deadline,
+            'finalized': self.finalized,
+            'finalized_at': self.finalized_at,
+            'claimed': sorted(self.claimed),
+            'grants': {str(k): v for k, v in self.grants.items()},
+            'results': {str(k): v for k, v in self.results.items()},
+            'members': [
+                {
+                    'account': member['account'],
+                    'name': member['name'],
+                    'idx': member['idx'],
+                    'done': member['done'],
+                    'gone': member['gone'],
+                    'quit': member['quit'],
+                    'gone_at': member['gone_at'],
+                    'picks': {str(k): v for k, v in member['picks'].items()},
+                    'awarded': list(member['awarded']),
+                    'report': member['report'],
+                }
+                for member in self.members.values()
+            ],
+            'drops': self.drops,
+        }
+
+    @classmethod
+    def from_state(cls, state):
+        """Rebuild a session from the stored state."""
+        session = cls(state['gk'], [])
+        session.stage = state.get('stage')
+        session.created = float(state.get('created') or time.time())
+        session.pick_deadline = state.get('pick_deadline')
+        session.finalized = bool(state.get('finalized'))
+        session.finalized_at = state.get('finalized_at')
+        session.claimed = set(state.get('claimed') or [])
+        session.grants = {int(k): v for k, v in (state.get('grants') or {}).items()}
+        session.results = {int(k): v for k, v in (state.get('results') or {}).items()}
+        session.drops = list(state.get('drops') or [])
+        session.members = {}
+        for entry in state.get('members') or []:
+            account = entry['account']
+            session.members[account] = {
+                'idx': entry.get('idx', len(session.members)),
+                'account': account,
+                'name': entry.get('name') or '',
+                'done': bool(entry.get('done')),
+                'gone': bool(entry.get('gone')),
+                'quit': bool(entry.get('quit')),
+                'gone_at': entry.get('gone_at'),
+                'picks': {int(k): v for k, v in (entry.get('picks') or {}).items()},
+                'awarded': list(entry.get('awarded') or []),
+                'report': entry.get('report'),
+            }
+        return session
 
 
 def _roll(pool):

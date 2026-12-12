@@ -145,19 +145,101 @@ async def trade_sweeper():
 
 
 async def coop_sweeper():
-    """Drop the group sessions that outlived their hard timeout.
+    """Watch the cooperative settlements.
 
-    A cooperative session is created when the leader proposes the trip.
-    If nobody ever reports -- every member interrupts the game before
-    the run even starts -- the session would stay in memory forever, so
-    it has to be swept on its own.
+    Two jobs:
+
+    1. Drop the group sessions that outlived their hard timeout.  A
+       cooperative session is created when the leader proposes the trip.
+       If nobody ever reports -- every member interrupts the game before
+       the run even starts -- the session would stay in memory forever,
+       so it has to be swept on its own.
+
+    2. Grant the share of the members that never came back for it.
+       The client claims the moment it sees the result of the
+       arbitration, but a member that lost its connection, or that
+       closed the tab, never claims at all.  Its loot would then be lost
+       silently, so the server grants it after the claim grace and tells
+       the member about it the next time it saves.
     """
     while True:
         await asyncio.sleep(30.0)
         try:
-            coops.sweep()
+            await asyncio.to_thread(close_dead_groups)
         except Exception:
             pass
+        try:
+            await asyncio.to_thread(settle_expired_groups)
+        except Exception:
+            pass
+
+
+def group_open(gk,roster):
+    """Create the loot session of a trip and write it down.
+
+    The session is stored the moment the trip is proposed, so a restart
+    of the web process in the middle of the run still knows the roster
+    and can finish the settlement.
+    """
+    session=coops.open_group(gk,roster)
+    with connect() as con:
+        group_store(con,session)
+    return session
+
+def group_restore_all():
+    """Put the unfinished settlements back into memory after a restart.
+
+    A web restart in the middle of a party run used to throw the shared
+    drop pool away: the four players were left on a settlement that could
+    never finish, and the game screen hung on "Repartiendo el botín".
+    """
+    with connect() as con:
+        rows=con.execute('SELECT gk,state FROM localro.group_sessions WHERE settling').fetchall()
+        for row in rows:
+            try:
+                session=coop_mod.GroupLoot.from_state(row['state'])
+            except Exception:
+                continue
+            coops.restore(row['gk'],session)
+    return len(rows)
+
+def settle_expired_groups():
+    """Grant the share of the members that never claimed it.
+
+    A member that does not come back for its share within the claim
+    grace gets it granted by the server, and the grant is marked as
+    pending: the client shows it the next time it logs in, so the loot
+    is visible instead of silently lost.
+    """
+    with connect() as con:
+        rows=con.execute('''SELECT gk FROM localro.group_sessions
+                            WHERE settling ORDER BY updated''').fetchall()
+        for row in rows:
+            gk=row['gk']
+            session=group_restore(con,gk)
+            if session is None:continue
+            session.resolve()
+            if not session.finalized:continue
+            deadline=(session.finalized_at or session.created)+coop_mod.GROUP_CLAIM_GRACE
+            if time.time()<deadline:continue
+            for account in list(session.members):
+                if account in session.claimed:continue
+                grant_group_share(con,session,account,pending=True)
+            group_store(con,session)
+
+
+def close_dead_groups():
+    """Close the settlements that outlived their hard timeout.
+
+    A session that nobody ever reported from is thrown away after the
+    hard timeout.  It has to be closed in the database too, or the
+    deployment gate would wait for it forever.
+    """
+    with connect() as con:
+        dead=coops.sweep()
+        for gk in dead:
+            con.execute('UPDATE localro.group_sessions SET settling=false,updated=now() WHERE gk=%s',(gk,))
+        return dead
 
 
 def client_reply(value):
@@ -192,8 +274,18 @@ def with_trade(con, aid, value):
     ensure_trade_ledger(con,row)
     return value|{'trade':trade_mod.trade_projection(con,row['id'],row['doc'])}
 
-def save_reply(con,account):
-    return with_trade(con,account['id'],client_reply({k:account[k] for k in ('id','name','rev','doc','recovery')}))|{'pending':[]}
+def save_reply(con,account,pending=None):
+    # The `pending` list carries the loot of the settlements the member
+    # never came back for.  The client shows it as "this run could not
+    # be paid out at the end, it is in your account now", so a member
+    # that was away when the settlement finished still sees what it
+    # got instead of losing it silently.
+    #
+    # It is only filled in for the reply of a full save: the client
+    # reads `pending` there, and nowhere else.  Putting it into every
+    # reply would swallow the notice in a reply the client ignores.
+    if pending is None:pending=[]
+    return with_trade(con,account['id'],client_reply({k:account[k] for k in ('id','name','rev','doc','recovery')}))|{'pending':pending}
 
 def character_pet(doc,character_id):
     """The pet a character takes along, if any."""
@@ -475,6 +567,104 @@ def group_run(con,aid,key):
     if not isinstance(gk,str) or not gk:raise Reject('group',403)
     return r,gk
 
+def group_store(con,session):
+    """Write the settlement down, so a restart can pick it up.
+
+    The settlement used to live only in the memory of the web process.
+    A restart in the middle of a party run threw the shared drop pool
+    away, and the four players were left on a settlement that could
+    never finish: the client waits for a `result` that the server no
+    longer knows how to produce, so the game screen hangs on
+    "Repartiendo el botín".
+
+    The client polls the view every three seconds, so the state is only
+    written when it actually changed: a poll that finds the same
+    settlement must not touch the database.
+    """
+    state=session.to_state()
+    if getattr(session,'_stored',None)==state:return False
+    con.execute('''INSERT INTO localro.group_sessions(gk,state,settling) VALUES(%s,%s,%s)
+                   ON CONFLICT(gk) DO UPDATE SET state=EXCLUDED.state,settling=EXCLUDED.settling,updated=now()''',
+                (session.gk,Jsonb(state),not session.complete()))
+    session._stored=state
+    return True
+
+def group_restore(con,gk):
+    """The settlement of a trip, from memory or from the database."""
+    session=coops.group(gk)
+    if session is not None:return session
+    row=con.execute('SELECT state FROM localro.group_sessions WHERE gk=%s',(gk,)).fetchone()
+    if not row:return None
+    try:
+        session=coop_mod.GroupLoot.from_state(row['state'])
+    except Exception:
+        return None
+    coops.restore(gk,session)
+    return session
+
+def group_receipt(session,granted):
+    """The record of what a member was granted from a settlement."""
+    return {'stage':session.stage or '','granted':granted}
+
+def grant_group_share(con,session,aid,pending=False):
+    """Grant a member its share of the shared pool.
+
+    The write is idempotent: the grant is written to `group_grants`
+    with the receipt, so a repeated claim answers with the same loot
+    instead of granting it twice.  `pending` marks a grant that the
+    member never came back for: the loot is in its account, and the
+    client is told about it the next time it saves.
+    """
+    account=con.execute('SELECT * FROM localro.accounts WHERE id=%s',(aid,)).fetchone()
+    if account is None:return None
+    awarded=session.award(aid)
+    # The pet eggs are not gear: they are granted into the account's pet
+    # collection, not into its inventory.
+    eggs=[drop['ref'] for drop in awarded if drop.get('kind')=='egg']
+    gear=[drop for drop in awarded if drop.get('kind')!='egg']
+    # A member that won nothing still gets a successful, empty grant: the
+    # client renders "you got nothing this time" and must not see an error.
+    result=native(account['doc'],{'op':'groupClaim','drops':gear})
+    # The eggs are part of the same write as the gear, so the account's
+    # revision moves exactly once.
+    doc=merged_doc(account['doc'],result['doc'])
+    if eggs:
+        # The eggs hatch into the account's pet collection, and the pet
+        # the member carried along grows more intimate with the run.
+        report=session.report(aid) or {}
+        doc,granted=settle_pets(doc,{'character_id':report.get('character_id')},
+                                {'secs':report.get('secs') or 0},eggs)
+        result['granted']['eggs']=granted
+    write_account(con,aid,account['doc'],doc)
+    session.claimed.add(aid)
+    receipt=group_receipt(session,result['granted'])
+    session.grants[aid]=receipt
+    con.execute('''INSERT INTO localro.group_grants(gk,account,receipt,pending,served) VALUES(%s,%s,%s,%s,0)
+                   ON CONFLICT(gk,account) DO UPDATE SET receipt=EXCLUDED.receipt,pending=EXCLUDED.pending''',
+                (session.gk,aid,Jsonb(receipt),pending))
+    return result['granted']
+
+def pending_group_loot(con,aid):
+    """The loot of the settlements this member never came back for.
+
+    The client shows it as "this run could not be paid out at the end,
+    it is in your account now", so the member sees what it got even
+    though the settlement happened while it was away.
+    """
+    rows=con.execute('''SELECT receipt FROM localro.group_grants
+                        WHERE account=%s AND pending AND served=0
+                        ORDER BY created''',(aid,)).fetchall()
+    if not rows:return []
+    out=[]
+    for row in rows:
+        receipt=row['receipt'] if isinstance(row['receipt'],dict) else {}
+        granted=receipt.get('granted') or {}
+        if not granted.get('gear') and not granted.get('cards') and not granted.get('eggs') and not granted.get('balls'):
+            continue
+        out.append({'stage':receipt.get('stage') or '','granted':granted})
+    con.execute('UPDATE localro.group_grants SET served=1,served_at=now() WHERE account=%s AND pending AND served=0',(aid,))
+    return out
+
 def group_loot(con,account,op,body,aid):
     """The cooperative loot settlement (gloot / gview / gpick / gclaim).
 
@@ -483,12 +673,14 @@ def group_loot(con,account,op,body,aid):
     choices and gclaim grants the member the items they won.
 
     The authoritative items are only written to the account by gclaim, so
-    the group session never touches a save on its own.
+    the group session never touches a save on its own.  Every step is
+    written to the database, so a restart of the web process does not
+    throw the settlement away.
     """
     gk=body.get('gk')
     if op=='gloot':
         r,gk=group_run(con,aid,body.get('key'))
-        session=coops.group(gk)
+        session=group_restore(con,gk)
         if session is None:raise Reject('group',403)
         validate_run(r,body)
         result=native(account['doc'],dict(body,op='groupLoot'),r|{'cap':run_cap(r['stage'],r['request'])})
@@ -502,41 +694,39 @@ def group_loot(con,account,op,body,aid):
         for egg in eggs:drops.append({'kind':'egg','ref':egg,'quality':0})
         session.contribute(aid,account['name'],drops,
                            report={'character_id':r['character_id'],'secs':body.get('secs') or 0})
+        session.stage=r['stage']
+        group_store(con,session)
         return {'view':session.view(aid)}
     if not isinstance(gk,str) or not gk:raise Reject('group',403)
-    session=coops.group(gk)
+    session=group_restore(con,gk)
     if session is None:raise Reject('group',403)
     if op=='gview':
-        return {'view':session.view(aid)}
+        view=session.view(aid)
+        group_store(con,session)
+        return {'view':view}
     if op=='gpick':
         picks=body.get('picks')
         if not isinstance(picks,dict):raise Reject('bad')
         if session.pick(aid,picks) is None:raise Reject('group',403)
+        group_store(con,session)
         return {'view':session.view(aid)}
     # gclaim
-    if aid in session.claimed:raise Reject('intent',409)
-    awarded=session.award(aid)
-    # The pet eggs are not gear: they are granted into the account's pet
-    # collection, not into its inventory.
-    eggs=[drop['ref'] for drop in awarded if drop.get('kind')=='egg']
-    awarded=[drop for drop in awarded if drop.get('kind')!='egg']
-    # A member that won nothing still gets a successful, empty grant: the
-    # client renders "you got nothing this time" and must not see an error.
-    result=native(account['doc'],{'op':'groupClaim','drops':awarded})
-    # The eggs are part of the same write as the gear, so the account's
-    # revision moves exactly once.
-    doc=merged_doc(account['doc'],result['doc'])
-    if eggs:
-        # The eggs hatch into the account's pet collection, and the pet
-        # the member carried along grows more intimate with the run.
-        report=session.report(aid) or {}
-        doc,granted=settle_pets(doc,{'character_id':report.get('character_id')},
-                                {'secs':report.get('secs') or 0},eggs)
-        result['granted']['eggs']=granted
-    doc=write_account(con,aid,account['doc'],doc)
+    if aid in session.claimed:
+        # The claim is idempotent: the reply of the first claim may
+        # have been lost (the web process restarted, the connection
+        # broke), and the member must see its loot either way.  The
+        # stored receipt answers with the same loot, and nothing is
+        # granted a second time.
+        receipt=session.grants.get(aid) or con.execute(
+            'SELECT receipt FROM localro.group_grants WHERE gk=%s AND account=%s',(gk,aid)).fetchone()
+        granted=(receipt.get('granted') if isinstance(receipt,dict) else None) or {'gear':[],'cards':[],'eggs':[],'balls':[]}
+        account=con.execute('SELECT * FROM localro.accounts WHERE id=%s',(aid,)).fetchone()
+        return save_reply(con,account)|{'granted':granted,'view':session.view(aid),'again':True}
+    granted=grant_group_share(con,session,aid)
+    if granted is None:raise Reject('group',403)
     account=con.execute('SELECT * FROM localro.accounts WHERE id=%s',(aid,)).fetchone()
-    session.claimed.add(aid)
-    return save_reply(con,account)|{'granted':result['granted'],'view':session.view(aid)}
+    group_store(con,session)
+    return save_reply(con,account)|{'granted':granted,'view':session.view(aid)}
 
 def dispatch(method,action,b,token):
     with connect() as con:
@@ -562,7 +752,7 @@ def dispatch(method,action,b,token):
         a=authenticate(con,token); aid=a['id']
         if action=='logout':
             con.execute('DELETE FROM localro.sessions WHERE token=%s',(hashlib.sha256(token.encode()).hexdigest(),));return {'ok':True}
-        if action=='save' and method=='GET': return save_reply(con,a)
+        if action=='save' and method=='GET': return save_reply(con,a,pending_group_loot(con,aid))
         if action=='save' and method=='PUT':
             wid=b.get('wid');digest=hashlib.sha256(json.dumps(b,sort_keys=True,separators=(',',':')).encode()).hexdigest()
             if not isinstance(wid,str) or not re.fullmatch('[a-zA-Z0-9_-]{8,80}',wid): raise Reject('bad')
@@ -1154,7 +1344,7 @@ async def socket(request):
                             # The roster is fixed with the trip, so a member that
                             # never reports its kills cannot block the payout.
                             roster=[(pid,member['name']) for pid,member in party.members.items()]
-                            coops.open_group(gk,roster)
+                            await asyncio.to_thread(group_open,gk,roster)
                             await lobby_mod.broadcast_all(lobby,{'t':'partyCheck','trip':trip,'ready':[]})
                             # The ready check must NOT be awaited here: this handler
                             # runs inside the `async for msg in ws` read loop, so
@@ -1206,6 +1396,15 @@ async def no_store_for_client_assets(request, handler):
 
 def main():
     with connect() as con:con.execute((ROOT/'standalone-schema.sql').read_text('utf8'))
+    # The settlements that were open when the web process stopped are put
+    # back into memory here.  Without this a restart in the middle of a
+    # party run threw the shared drop pool away, and the four players
+    # were left on a settlement that could never finish.
+    try:
+        restored=group_restore_all()
+        if restored:print(f'group_sessions restored={restored}',flush=True)
+    except Exception as e:
+        print(f'group_restore_failed type={type(e).__name__}',flush=True)
     app=web.Application(client_max_size=8*1024*1024,middlewares=[no_store_for_client_assets])
     app.router.add_route('*','/api/{action:.*}',api)
     app.router.add_get('/ws',socket)

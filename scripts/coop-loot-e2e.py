@@ -424,11 +424,24 @@ def main():
 
     print()
     print("=== 10. gclaim 冪等 ===", flush=True)
+    # The claim has to be idempotent, not refused: the reply of the first
+    # claim can be lost (the web process restarted, the connection broke)
+    # and the member must still see its loot.  The server answers with the
+    # stored receipt and grants nothing a second time.
     status, dup = client_gclaim(a, gk)
-    check("重複 gclaim 被拒絕", status == 409, "status=%s %s" % (status, json.dumps(dup)[:160]))
+    check("重複 gclaim 仍然成功", status == 200, "status=%s %s" % (status, json.dumps(dup)[:160]))
+    check("重複 gclaim 標記為 again", (dup or {}).get("again") is True,
+          json.dumps(dup)[:200])
+    dup_granted = (dup or {}).get("granted") or {}
+    check("重複 gclaim 回傳同一份 loot",
+          len(dup_granted.get("gear") or []) == len(granted_a.get("gear") or []),
+          "%d vs %d" % (len(dup_granted.get("gear") or []),
+                        len(granted_a.get("gear") or [])))
     after_a2 = snapshot(a["token"])
     check("重複 gclaim 沒有再增加物品", after_a2["inv"] == after_a["inv"],
           "%d -> %d" % (after_a["inv"], after_a2["inv"]))
+    check("重複 gclaim 沒有再增加卡片", after_a2["cards"] == after_a["cards"],
+          "%d -> %d" % (after_a["cards"], after_a2["cards"]))
 
     print()
     print("=== 11. 全部 Pass：result 仍必須是 truthy ===", flush=True)

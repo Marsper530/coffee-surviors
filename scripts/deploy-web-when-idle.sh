@@ -29,12 +29,28 @@ inflight() {
     2>/dev/null | tr -d '[:space:]'
 }
 
+# A cooperative settlement is a run of its own: the four players hand in
+# their drops, pick Need/Greed/Pass and then claim their share.  The
+# `result` of the runs is written before that happens, so waiting for
+# `result IS NULL` was not enough: a restart in the middle of a
+# settlement threw the shared drop pool away and the players were stuck
+# on "Repartiendo el botin" forever.
+settling() {
+  docker exec coffee-survivors-db-1 psql -U coffee -d coffee -tAc \
+    "SELECT count(*) FROM localro.group_sessions WHERE settling;" \
+    2>/dev/null | tr -d '[:space:]'
+}
+
 while [ "$waited" -lt "$MAX_WAIT" ]; do
   n="$(inflight)"
   case "$n" in
     ''|*[!0-9]*) n=0 ;;
   esac
-  if [ "$n" -eq 0 ]; then
+  g="$(settling)"
+  case "$g" in
+    ''|*[!0-9]*) g=0 ;;
+  esac
+  if [ "$n" -eq 0 ] && [ "$g" -eq 0 ]; then
     echo "$(date -u +%H:%M:%S) no run in flight -> deploying"
     docker compose -f compose.yaml up -d web
     echo "--- new container coop.py sha ---"
@@ -49,7 +65,7 @@ while [ "$waited" -lt "$MAX_WAIT" ]; do
     done
     exit 0
   fi
-  echo "$(date -u +%H:%M:%S) $n run(s) in flight -> waiting"
+  echo "$(date -u +%H:%M:%S) $n run(s) in flight, $g settlement(s) open -> waiting"
   sleep "$POLL"
   waited=$((waited + POLL))
 done

@@ -20,6 +20,9 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql://coffee:qaLocalPass@db:5432/coffee
+      # The claim grace is shortened so the pending hand-out of a
+      # settlement can be verified without waiting three minutes.
+      COFFEE_GROUP_CLAIM_GRACE: "20"
     ports:
       - "127.0.0.1:8799:8786"
       - "127.0.0.1:8800:8786"
