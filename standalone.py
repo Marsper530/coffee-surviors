@@ -552,8 +552,25 @@ def story_offer(con,account,run,legacy=False):
     con.execute('INSERT INTO localro.services VALUES(%s,%s,%s)',(account['id'],key,Jsonb(value)))
     return value
 
+def run_seed(account,run):
+    """The seed of a run, the way the official client expects it.
+
+    The client can settle its own drops: when the server hands it a
+    seed, every roll of the run becomes a pure function of the seed, the
+    monster and the index of the kill, so the same run always gives the
+    same drops.  The server settles with the same seed, so the drops the
+    player sees are the drops the player gets.
+
+    The seed is derived from the run id and the account's own salt, so a
+    client cannot work out which runs are lucky and pick them: it would
+    need the salt, which never leaves the server.
+    """
+    raw='%s|%s|%s'%(run['id'],account_secret(account),run['stage'])
+    return int.from_bytes(hashlib.sha256(raw.encode()).digest()[:4],'big')|1
+
 def run_reply(con,account,run):
-    result={'run':run['id'],'cap':run_cap(run['stage'],run['request']),'inc':0}
+    result={'run':run['id'],'cap':run_cap(run['stage'],run['request']),'inc':0,
+            'seed':run_seed(account,run)}
     if RULES['stages'][run['stage']].get('story'):
         offered=story_offer(con,account,run)
         result|={'storyOffersVersion':offered['version'],'storyOffers':offered['offers']}
@@ -683,7 +700,9 @@ def group_loot(con,account,op,body,aid):
         session=group_restore(con,gk)
         if session is None:raise Reject('group',403)
         validate_run(r,body)
-        result=native(account['doc'],dict(body,op='groupLoot'),r|{'cap':run_cap(r['stage'],r['request'])})
+        result=native(account['doc'],dict(body,op='groupLoot'),
+                      r|{'cap':run_cap(r['stage'],r['request']),
+                         'seed':run_seed(account,r)})
         drops=result.get('drops') or []
         # The pet eggs are decided by the server and enter the shared
         # pool like any other drop, so the members arbitrate them with
@@ -900,7 +919,8 @@ def dispatch(method,action,b,token):
                     if r['result'].get('intent')!=intent:raise Reject('intent',409)
                     return save_reply(con,a)|{'granted':r['result']['granted'],'again':True}
                 validate_run(r,b)
-                result=native(a['doc'],b,r|{'cap':run_cap(r['stage'],r['request'])})
+                result=native(a['doc'],b,r|{'cap':run_cap(r['stage'],r['request']),
+                                           'seed':run_seed(a,r)})
                 # The server owns the pet eggs: the client does not drop
                 # them while the server owns the drops, so the server
                 # decides them here and writes the pets into the account.

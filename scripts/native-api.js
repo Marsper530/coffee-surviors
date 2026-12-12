@@ -101,6 +101,30 @@ function nativeTier3Loot(stage){
   if(!stage||stage==='endless')return false;
   return xn(stage)>=Oi;
 }
+
+// The piece of gear a drop carries.
+//
+// The build rolls the piece with the seeded scroll of the run, so the
+// server does the same: the roll is a pure function of the seed, the
+// monster and the index of the drop, and every run of every account
+// stops sharing one quality sequence.
+//
+// Without a seed the scroll falls back to the plain generator, the way
+// the build does when the client rolls the drops itself.
+function nativeGearPick(run,mob,index,pool,boss){
+  const weights=pool.map(x=>sy(x.id,x.rate,boss));
+  const total=weights.reduce((p,v)=>p+v,0);
+  if(!(total>0))return null;
+  const seed=run&&typeof run.seed==='number'&&Number.isInteger(run.seed)&&run.seed>0?run.seed:null;
+  if(seed===null){
+    let roll=Math.random()*total,at=0;
+    while(at<weights.length-1&&(roll-=weights[at])>=0)at++;
+    return pool[at].id;
+  }
+  // The build writes the pool as a list of [piece, weight] pairs.
+  const picked=bP(rr(seed,mob,index,2),pool.map(x=>[x.id,sy(x.id,x.rate,boss)]));
+  return picked??null;
+}
 export function nativeSecondJobLoadout(doc,id) {
   ng(1);Fu(doc);
   const c=js().find(c=>c.id===id);if(!c)throw new Error('missing');
@@ -455,6 +479,14 @@ export function nativeTransaction(doc, b, run=null) {
       // client writes, so the server sets it before it rolls: without
       // this the discovery of the character never reaches the odds.
       kj(nativeDiscoveryStat(c));
+      // The generator of the build starts from a fixed state every time
+      // the module is loaded, and the server settles one run per
+      // process, so without a seed of its own every run of every
+      // account would roll the same quality sequence.  The seed of the
+      // run re-seeds the generator, so the rolls belong to the run and
+      // to nobody else.  The same run always settles the same way, and
+      // two runs of the same stage do not.
+      if(typeof run.seed==='number'&&Number.isInteger(run.seed)&&run.seed>0)sw(run.seed);
       const kills=b.kills??{},counts=b.dr??{},granted={gear:[],cards:[],eggs:[]};
       const pool=nativeRunMonsterPool(run.stage);
       // Every refusal names the field that caused it, so a run the server
@@ -488,9 +520,9 @@ export function nativeTransaction(doc, b, run=null) {
         const pool=(qi[mob]??[]).filter(x=>!Iu(x.id));
         for(let i=0;i<n;i++){
           if(!pool.length)fail('bad|loot.gear:'+mob);
-          const weights=pool.map(x=>sy(x.id,x.rate,boss));let roll=Math.random()*weights.reduce((p,v)=>p+v,0),index=0;
-          while(index<weights.length-1&&(roll-=weights[index])>=0)index++;
-          const id=pool[index].id,quality=PE(Xe[mob].boss==='mvp'?Or:Xe[mob].boss==='mini'?ay:0,!!run.request.easy,nativeTier3Conditions(run.request.t3??0),nativeTier3Loot(run.stage));
+          const id=nativeGearPick(run,mob,i,pool,boss);
+          if(!id)fail('bad|loot.gear:'+mob);
+          const quality=PE(Xe[mob].boss==='mvp'?Or:Xe[mob].boss==='mini'?ay:0,!!run.request.easy,nativeTier3Conditions(run.request.t3??0),nativeTier3Loot(run.stage));
           const tier=xn(run.stage),gear={...Eh(id,tg(id,quality)),quality,affixes:wh(quality,tier,id,c.job),ilvl:Mh(run.stage),tier,isNew:true};
           a.inventory.push(gear);granted.gear.push(gear);
         }
@@ -520,6 +552,10 @@ export function nativeTransaction(doc, b, run=null) {
       // discovery of its own character, and the store is set again for
       // this member so a settlement never inherits the previous one.
       kj(nativeDiscoveryStat(c));
+      // The seed of the run re-seeds the generator of the build, the
+      // same way the solo settlement does, so a member never inherits
+      // the rolls of the member before it.
+      if(typeof run.seed==='number'&&Number.isInteger(run.seed)&&run.seed>0)sw(run.seed);
       const kills=b.kills??{},counts=b.dr??{},drops=[],balls=[];
       const pool=nativeRunMonsterPool(run.stage);
       // Every refusal names the field that caused it, exactly like the
@@ -552,9 +588,9 @@ export function nativeTransaction(doc, b, run=null) {
         const pool=(qi[mob]??[]).filter(x=>!Iu(x.id));
         for(let i=0;i<n;i++){
           if(!pool.length)fail('bad|loot.gear:'+mob);
-          const weights=pool.map(x=>sy(x.id,x.rate,boss));let roll=Math.random()*weights.reduce((p,v)=>p+v,0),index=0;
-          while(index<weights.length-1&&(roll-=weights[index])>=0)index++;
-          const id=pool[index].id,quality=PE(Xe[mob].boss==='mvp'?Or:Xe[mob].boss==='mini'?ay:0,!!run.request.easy,nativeTier3Conditions(run.request.t3??0),nativeTier3Loot(run.stage));
+          const id=nativeGearPick(run,mob,i,pool,boss);
+          if(!id)fail('bad|loot.gear:'+mob);
+          const quality=PE(Xe[mob].boss==='mvp'?Or:Xe[mob].boss==='mini'?ay:0,!!run.request.easy,nativeTier3Conditions(run.request.t3??0),nativeTier3Loot(run.stage));
           const tier=xn(run.stage),gear={...Eh(id,tg(id,quality)),quality,affixes:wh(quality,tier,id,c.job),ilvl:Mh(run.stage),tier,isNew:true};
           drops.push({kind:'gear',ref:id,quality,item:gear});
         }
