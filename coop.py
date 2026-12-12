@@ -511,6 +511,12 @@ class GroupLoot:
                 'idx': index, 'account': account, 'name': name,
                 'done': False, 'gone': False, 'picks': {}, 'awarded': [],
                 'report': None,
+                # The jewels of this member's own run.  The official rule
+                # gives one jewel to each player of a group, outside the
+                # Need/Greed buttons, so they are not part of the shared
+                # pool: every member keeps its own set and is granted
+                # its own.
+                'jewels': {},
                 # The member interrupted the game on purpose.  It said
                 # goodbye first, so it will never report its drops and
                 # it must not hold the settlement back.
@@ -553,12 +559,16 @@ class GroupLoot:
         """
         return max(1,len(self.members))
 
-    def contribute(self, account, name, drops, report=None):
+    def contribute(self, account, name, drops, report=None, jewels=None):
         """Add one member's share of the pool.
 
         `report` carries what the member's run looked like (the
         character it played and how long it lasted).  The server needs
         it to grow the intimacy of the pet the member carried along.
+
+        `jewels` are the member's own jewels.  They are not part of the
+        shared pool: the official rule drops one jewel for each player
+        of the group, outside the Need/Greed arbitration.
         """
         member = self.members.get(account)
         if member is None:
@@ -568,7 +578,7 @@ class GroupLoot:
             # never trips over a missing key.
             member = {'idx': len(self.members), 'account': account, 'name': name,
                       'done': False, 'gone': False, 'picks': {}, 'awarded': [],
-                      'report': None, 'quit': False, 'gone_at': None}
+                      'report': None, 'quit': False, 'gone_at': None, 'jewels': {}}
             self.members[account] = member
         elif name and not member['name']:
             member['name'] = name
@@ -581,6 +591,9 @@ class GroupLoot:
         member['gone_at'] = None
         if report:
             member['report'] = report
+        if jewels:
+            for code, count in jewels.items():
+                member['jewels'][code] = member['jewels'].get(code, 0) + count
         for drop in drops:
             if len(self.drops) >= GROUP_DROP_LIMIT:
                 break
@@ -925,6 +938,15 @@ class GroupLoot:
         member = self.members.get(account)
         return member.get('report') if member else None
 
+    def jewels(self, account):
+        """The jewels this member's own run dropped.
+
+        They are not part of the shared pool: every player of a group
+        gets one jewel per boss, outside the Need/Greed arbitration.
+        """
+        member = self.members.get(account)
+        return dict(member.get('jewels') or {}) if member else {}
+
     # -- persistence ---------------------------------------------------
 
     def to_state(self):
@@ -960,6 +982,7 @@ class GroupLoot:
                     'picks': {str(k): v for k, v in member['picks'].items()},
                     'awarded': list(member['awarded']),
                     'report': member['report'],
+                    'jewels': dict(member.get('jewels') or {}),
                 }
                 for member in self.members.values()
             ],
@@ -993,6 +1016,7 @@ class GroupLoot:
                 'picks': {int(k): v for k, v in (entry.get('picks') or {}).items()},
                 'awarded': list(entry.get('awarded') or []),
                 'report': entry.get('report'),
+                'jewels': dict(entry.get('jewels') or {}),
             }
         return session
 

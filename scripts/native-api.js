@@ -125,6 +125,185 @@ function nativeGearPick(run,mob,index,pool,boss){
   const picked=bP(rr(seed,mob,index,2),pool.map(x=>[x.id,sy(x.id,x.rate,boss)]));
   return picked??null;
 }
+
+// The jewels of a run.
+//
+// The build drops an emerald every time a boss dies in a stage of tier
+// 3 or more: the green jewel, whose stat and quality are rolled with
+// the seeded scroll of the run, the very same scroll the gear is rolled
+// with.  The client never holds the seed of the run -- the server keeps
+// it -- so the client cannot roll the jewels itself, and the server
+// rolls them here.
+//
+// The rules, as the build has them (`dropJewel` and `mysteryDrop` in
+// the build):
+//   * only a boss drops a jewel, and only in a stage of tier 3 or more
+//     (`this.itemTier() >= L5`): the endless tower, the arena, the
+//     festival and the story stages never do;
+//   * the drop happens when the boss dies, and the number of jewels of
+//     that death is the `lootRolls` of the boss;
+//   * the index of a jewel is `(death - 1) * lootRolls + roll + 1`,
+//     where the death is the number of deaths of that very monster;
+//   * the stat and the quality of a jewel come from the seeded scroll,
+//     so the same run always drops the same jewels;
+//   * the quality is at least Rare for an MVP and at least Uncommon for
+//     a mini boss, and it is rolled with the discovery of the
+//     character, which the build caps at 300 %;
+//   * the easy difficulty drops a jewel only a third of the time;
+//   * the bosses of a group (the three kobolds, the three tarou) are
+//     one fight: the build drops from the group only when the last of
+//     its members dies -- while another member of the group is still
+//     alive the build drops nothing from it -- and the drop belongs to
+//     that last member, with its own name and its own `lootRolls`.
+//
+// The roll itself is the build's own: `jk` (the quality picker), `GS`
+// (the weights of the qualities), `fw.g` (the stats a jewel can carry)
+// and `rr` (the seeded scroll) are called the way the build calls
+// them, so the server and the client roll the same jewel for the same
+// seed.  The thresholds and the caps are copied out of the build,
+// because they are plain numbers there and a number does not change
+// its name from one release to the next.
+const NATIVE_JEWEL_EASY=0.33;    // the easy difficulty's chance of a jewel (Kl)
+const NATIVE_JEWEL_NORMAL=1;     // the normal difficulty's chance of a jewel (m_)
+const NATIVE_JEWEL_DISCOVERY=3;  // the cap of the discovery (vP, 300 %)
+const NATIVE_JEWEL_MVP=2;        // the lowest quality of an MVP's jewel (Fr)
+const NATIVE_JEWEL_MINI=1;       // the lowest quality of a mini boss' jewel (iy)
+const NATIVE_JEWEL_TIER=3;       // the tier a stage must have (L5)
+
+// The jewels a run drops, as a map of jewel code to how many of it.
+//
+// The scroll of the run is the only source of the roll, so the same
+// run always drops the same jewels and two runs never drop the same
+// ones.  The kills come from the report of the client, but the rolls
+// do not: a client cannot ask for a better jewel.
+//
+// Which boss died is not the client's word either.  The server knows
+// the schedule of the stage: a boss that has not appeared yet cannot
+// have died, and a boss that is not one of the bosses of the stage
+// cannot have died at all.  Every boss of a stage appears once, so it
+// dies once, and the jewels of that death are numbered from one.
+//
+// Which member of a group fell last is the report's word, but the
+// report is checked against the group: the build drops from a group
+// only when every member of it is dead, so a group that was only
+// half killed drops nothing at all.
+function nativeJewelDrops(run,kills,character,easy,seconds){
+  const out={};
+  const stage=St[run&&run.stage];
+  if(!stage)return out;
+  if(stage.arena||stage.season||stage.story)return out;
+  if(xn(run.stage)<NATIVE_JEWEL_TIER)return out;  // the tier of the stage
+  const seed=run&&typeof run.seed==='number'&&Number.isInteger(run.seed)&&run.seed>0?run.seed:null;
+  if(seed===null)return out;       // without the seed there is no scroll
+  // The build rounds the discovery to three decimals before it rolls a
+  // jewel, so the server rounds it the same way: a discovery of 1.2345
+  // is 1.235 for the jewel, and 1.2345 for the gear.
+  const raw=Math.max(0,Math.min(NATIVE_JEWEL_DISCOVERY,nativeDiscoveryStat(character)));
+  const discovery=Math.round(raw*1e3)/1e3;
+  // The clock of the schedule is the server's own: the run started at a
+  // moment the server wrote down, so a client cannot claim that a boss
+  // has already appeared.  The seconds the client reports are only used
+  // when the server has no clock of its own.
+  const reported=typeof seconds==='number'&&Number.isFinite(seconds)?seconds:0;
+  const elapsed=typeof run.elapsed==='number'&&Number.isFinite(run.elapsed)?run.elapsed:null;
+  // The clock of the run runs faster when the run is played faster.
+  //
+  // The build advances the script clock by the real time times the
+  // speed of the run: `W.advance(deltaMS/1000*qc)`, where `qc` is the
+  // speed the player chose.  So the script time of a boss is the wall
+  // clock times the speed.
+  //
+  // The speed of a run, though, is only ever asked for before the run
+  // starts, and only for a stage below tier 3: the build sends
+  // `speed:1` for a stage of tier 3 or more (`xn(s)>=Oi?1:...`),
+  // hides the speed control for it, and forces its difficulty to
+  // `pace:1`.  A stage of tier 3 is the only one that drops jewels, so
+  // the jewels of a run are always settled on a run that was played at
+  // the normal speed, and the script clock of that run *is* the wall
+  // clock of it.
+  //
+  // The multiplication is kept anyway, because it is the rule of the
+  // build and it costs nothing.
+  const speed=Number.isInteger(run.request?.speed)&&run.request.speed>0?run.request.speed:1;
+  // The client reports the time of its own script, which it could
+  // inflate; the wall clock of the server is the ceiling of it.  A run
+  // that reports a boss before the server's clock says it has appeared
+  // gets no jewel from it.
+  const time=elapsed===null?reported:Math.min(reported,elapsed*speed);
+  // The bosses of the stage, and the rare boss of it: a boss that is
+  // none of them never drops a jewel.
+  const schedule=new Map;
+  const members=new Map;   // group -> the bosses of this stage in it
+  const note=(mob,when)=>{
+    schedule.set(mob,when);
+    const group=Xe[mob]?.group;
+    if(!group)return;
+    if(!members.has(group))members.set(group,[]);
+    members.get(group).push(mob);
+  };
+  for(const boss of stage.bosses??[])if(boss&&boss.id)note(boss.id,boss.t??0);
+  if(stage.rare?.id)note(stage.rare.id,stage.rare.t??0);
+
+  // Which boss deaths carry a jewel.
+  //
+  // A group of bosses is one fight.  The build drops from the group
+  // only when the last of its members dies: while another member of
+  // the group is still alive, the build drops nothing from it.  So a
+  // group whose members did not all die drops no jewel at all, and the
+  // jewel that the group drops belongs to the member that fell last.
+  //
+  // The order of the report is the order of the first death of each
+  // monster, so the last member of a group in that order is the one
+  // that fell last.
+  const winners=new Map;
+  const lastOfGroup=new Map;
+  for(const [mob,count] of Object.entries(kills??{})){
+    if(!Number.isSafeInteger(count)||count<=0)continue;
+    const def=Xe[mob];
+    if(!def||!def.boss)continue;
+    if(!schedule.has(mob))continue;      // not a boss of this stage
+    const group=def.group;
+    if(!group){winners.set(mob,count);continue;}
+    // The whole group has to be dead for the group to drop anything.
+    const inGroup=members.get(group)??[];
+    if(!inGroup.every(m=>(kills[m]??0)>0))continue;
+    lastOfGroup.set(group,mob);
+  }
+  for(const mob of lastOfGroup.values())winners.set(mob,kills[mob]??0);
+
+  for(const [mob,count] of winners){
+    const def=Xe[mob];
+    // A boss that had not appeared yet cannot have died.  The second of
+    // grace is for the clock of the server: it measures the run from
+    // its own start, and the client measures its own script time, so
+    // the two can be a fraction apart when a boss appears.
+    const when=schedule.get(mob);
+    if(when!==undefined&&time+1<when)continue;
+    const rolls=Math.max(1,def.lootRolls??1);
+    const minQuality=def.boss==='mvp'?NATIVE_JEWEL_MVP:def.boss==='mini'?NATIVE_JEWEL_MINI:0;
+    // A boss of a stage appears once, so it dies once: the build
+    // numbers the jewels of that death from one, and the scroll of a
+    // second death would be a scroll of a fight that never happened.
+    //
+    // The build takes the number of deaths of that very monster out of
+    // its own count (`killsBy`), which for a stage boss is always one.
+    // The server does not take the client's word for it: a report that
+    // claims more deaths of the boss than the stage allows is capped
+    // here, so a client cannot ask for a second set of scrolls.
+    const death=Math.min(1,count);
+    for(let roll=0;roll<rolls;roll++){
+      const index=(death-1)*rolls+roll+1;
+      if(rr(seed,mob,index,4)>=(easy?NATIVE_JEWEL_EASY:NATIVE_JEWEL_NORMAL))continue;
+      const stat=rr(seed,mob,index,5);
+      const what=fw.g[Math.min(fw.g.length-1,Math.floor(stat*fw.g.length))];
+      const quality=jk(rr(seed,mob,index,6),GS,minQuality,discovery,easy);
+      const code=`g.${what}.${quality}`;
+      if(!na(code))continue;
+      out[code]=(out[code]??0)+1;
+    }
+  }
+  return out;
+}
 export function nativeSecondJobLoadout(doc,id) {
   ng(1);Fu(doc);
   const c=js().find(c=>c.id===id);if(!c)throw new Error('missing');
@@ -505,6 +684,16 @@ export function nativeTransaction(doc, b, run=null) {
         if(Object.keys(counts).length)fail('bad|loot.arenaDrops');
         result={granted};break;
       }
+      // The jewels of the run.  The client never holds the seed of the
+      // run, so it cannot roll the jewels itself and the server rolls
+      // them here, with the very same seed the gear was rolled with.
+      // They are written into the account, which is where the Jeweler
+      // keeps them, and they are reported back so the settlement can
+      // show what the run dropped.
+      const jewels=nativeJewelDrops(run,kills,c,!!run.request.easy,b.secs);
+      a.jewels??={};
+      for(const [code,count] of Object.entries(jewels))a.jewels[code]=(a.jewels[code]??0)+count;
+      granted.jewels=jewels;
       let normal=0,cards=0;
       const cap=run.cap;
       for(const [mob,values] of Object.entries(counts)){
@@ -571,8 +760,13 @@ export function nativeTransaction(doc, b, run=null) {
       // claims one: the shared pool of an arena run stays empty.
       if(stage.arena){
         if(Object.keys(counts).length)fail('bad|loot.arenaDrops');
-        result={drops,balls};break;
+        result={drops,balls,jewels:{}};break;
       }
+      // The jewels of the run, computed for this member alone: every
+      // member of a party gets its own set of them, outside the
+      // Need/Greed pool, because the official rule says that one drops
+      // for each player of the group.
+      const jewels=nativeJewelDrops(run,kills,c,!!run.request.easy,b.secs);
       let normal=0,cards=0;
       const cap=run.cap;
       for(const [mob,values] of Object.entries(counts)){
@@ -610,14 +804,20 @@ export function nativeTransaction(doc, b, run=null) {
           for(let i=0;i<count;i++)balls.push(ball);
         }
       }
-      result={drops,balls};break;
+      result={drops,balls,jewels};break;
     }
 
     case 'groupClaim': {
       if(!Array.isArray(b.drops))fail();
       const balls=b.balls??[];
       if(!Array.isArray(balls))fail();
-      const granted={gear:[],cards:[],eggs:[],balls:[]};
+      // The jewels of a party run are not part of the shared pool: the
+      // official rule gives one jewel to each player of the group,
+      // outside the Need/Greed buttons, so they are granted to the
+      // member that claims its share, on its own.
+      const jewels=b.jewels??{};
+      if(typeof jewels!=='object'||jewels===null||Array.isArray(jewels))fail();
+      const granted={gear:[],cards:[],eggs:[],balls:[],jewels:{}};
       for(const drop of b.drops){
         if(!drop||typeof drop!=='object')fail();
         if(drop.kind==='gear'||drop.kind==='loot'){
@@ -640,6 +840,16 @@ export function nativeTransaction(doc, b, run=null) {
         const material=Dc[ball];
         a.materials[material]=(a.materials[material]??0)+1;
         granted.balls.push(ball);
+      }
+      // The jewels go into the account's jewel bag, the one the
+      // Jeweler works with.  The code is checked against the build's
+      // own parser, so a code that names nothing cannot enter the bag.
+      a.jewels??={};
+      for(const [code,count] of Object.entries(jewels)){
+        const parsed=na(code);
+        if(!parsed||!Number.isSafeInteger(count)||count<=0||count>1000)fail();
+        a.jewels[code]=(a.jewels[code]??0)+count;
+        granted.jewels[code]=count;
       }
       result={granted};break;
     }

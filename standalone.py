@@ -27,6 +27,20 @@ ROOT=Path(__file__).resolve().parent
 DSN=os.environ['DATABASE_URL']
 BUILD='9742f92f6'
 LOCAL_VERSION='second-jobs-1'
+# The ops a client is allowed to send to the engine.
+#
+# The engine knows a few ops that grant loot -- `groupClaim` writes the
+# items a member won into the account, and `groupLoot` computes the
+# drops of a party run -- and the server is the only one that may call
+# them.  A client that could call `groupClaim` directly would hand
+# itself any piece of gear it liked, so the ops the client may send are
+# named here and everything else is refused.
+#
+# `loot` is here because the client settles its own run with it, and
+# the server computes the drops of that run with the run's own seed.
+CLIENT_OPS={'loot','tick','gacha','gclaim','gloot','gpick','gview','mail','runstate',
+            'sell','buy','buyWeapon','incense','refine','jcraft','jbreak','jset','junset',
+            'towerReset','petAccessory','secondSpecReset'}
 limits=defaultdict(deque)
 RULES=json.loads((ROOT/'client/rules.json').read_text('utf8'))
 lobbies=lobby_mod.LobbyRegistry()
@@ -644,7 +658,7 @@ def grant_group_share(con,session,aid,pending=False):
     gear=[drop for drop in awarded if drop.get('kind')!='egg']
     # A member that won nothing still gets a successful, empty grant: the
     # client renders "you got nothing this time" and must not see an error.
-    result=native(account['doc'],{'op':'groupClaim','drops':gear})
+    result=native(account['doc'],{'op':'groupClaim','drops':gear,'jewels':session.jewels(aid)})
     # The eggs are part of the same write as the gear, so the account's
     # revision moves exactly once.
     doc=merged_doc(account['doc'],result['doc'])
@@ -679,7 +693,7 @@ def pending_group_loot(con,aid):
     for row in rows:
         receipt=row['receipt'] if isinstance(row['receipt'],dict) else {}
         granted=receipt.get('granted') or {}
-        if not granted.get('gear') and not granted.get('cards') and not granted.get('eggs') and not granted.get('balls'):
+        if not granted.get('gear') and not granted.get('cards') and not granted.get('eggs') and not granted.get('balls') and not granted.get('jewels'):
             continue
         out.append({'stage':receipt.get('stage') or '','granted':granted})
     con.execute('UPDATE localro.group_grants SET served=1,served_at=now() WHERE account=%s AND pending AND served=0',(aid,))
@@ -705,7 +719,8 @@ def group_loot(con,account,op,body,aid):
         validate_run(r,body)
         result=native(account['doc'],dict(body,op='groupLoot'),
                       r|{'cap':run_cap(r['stage'],r['request']),
-                         'seed':run_seed(account,r)})
+                         'seed':run_seed(account,r),
+                         'elapsed':max(0,time.time()-r['started'].timestamp())})
         drops=result.get('drops') or []
         # The pet eggs are decided by the server and enter the shared
         # pool like any other drop, so the members arbitrate them with
@@ -715,7 +730,8 @@ def group_loot(con,account,op,body,aid):
         eggs=run_eggs_for(r,body,pets,players=session.party_size(),secret=account_secret(account))
         for egg in eggs:drops.append({'kind':'egg','ref':egg,'quality':0})
         session.contribute(aid,account['name'],drops,
-                           report={'character_id':r['character_id'],'secs':body.get('secs') or 0})
+                           report={'character_id':r['character_id'],'secs':body.get('secs') or 0},
+                           jewels=result.get('jewels') or {})
         session.stage=r['stage']
         group_store(con,session)
         return {'view':session.view(aid)}
@@ -894,6 +910,13 @@ def dispatch(method,action,b,token):
         if action=='op':
             op=b.get('op')
             if op in ('storyValidate','storyOffers','projectionNormalize'):raise Reject('unsupported',501)
+            # The engine knows a few ops that the client must never reach
+            # on its own: the ones that grant loot (`groupClaim`,
+            # `groupLoot`) and the ones the server calls itself.  A
+            # client that could call `groupClaim` could hand itself any
+            # piece of gear it likes, so the ops the client is allowed to
+            # send are named here.  Everything else is refused.
+            if op not in CLIENT_OPS:raise Reject('unsupported',501)
             if op=='tick':return {'ok':True}
             if op=='gacha' and 'ball' not in b:
                 # Reading the summon status is not a transaction. Viewing the
@@ -923,7 +946,8 @@ def dispatch(method,action,b,token):
                     return save_reply(con,a)|{'granted':r['result']['granted'],'again':True}
                 validate_run(r,b)
                 result=native(a['doc'],b,r|{'cap':run_cap(r['stage'],r['request']),
-                                           'seed':run_seed(a,r)})
+                                           'seed':run_seed(a,r),
+                                           'elapsed':max(0,time.time()-r['started'].timestamp())})
                 # The server owns the pet eggs: the client does not drop
                 # them while the server owns the drops, so the server
                 # decides them here and writes the pets into the account.

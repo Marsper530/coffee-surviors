@@ -373,6 +373,50 @@ patch(
     'if(a?.localError){e.textContent="戰利品結算未完成（"+a.localError+"）。請保留此錯誤代碼並更新遊戲。";return}',
     'loot rejection message')
 
+# 14e. The jewels of a run are shown in the settlement panel.
+#      The server settles the jewels of a run with the seed of the run
+#      (the client never holds that seed), so it is the server that
+#      reports them, in `granted.jewels`.  The panel only rendered the
+#      gear, the cards, the eggs and the balls, so a run that dropped a
+#      jewel showed nothing about it, and the player could not tell
+#      what the run was worth.
+#
+#      The jewels of a run are the green ones, so they are listed with
+#      the build's own names (`Yn`) and the build's own quality names
+#      (`Ue`), the same way the Jeweler lists them.
+#
+#      The jewels are rendered by `BC`, the function that turns a
+#      settlement into the items and the cards it shows.  `BC` is used
+#      by the settlement panel of a solo run *and* by the panel of a
+#      party run (the "Te llevas" box), so putting the jewels there
+#      shows them in both places -- a party member has to see the
+#      jewels that are its own, outside the Need/Greed buttons.
+#
+#      The jewels of a run are the green ones, so they are listed with
+#      the build's own names (`Yn`) and the build's own quality names
+#      (`Ue`), the same way the Jeweler lists them.
+patch(
+    'function BC(a){const e=a.gear.map',
+    'function BC(a){const e2=o=>String(o??"").replace(/[&<>"]/g,i=>`&#${i.charCodeAt(0)};`),'
+    'jw=Object.entries(a.jewels??{}).map(([i,r])=>{'
+    'const l=na(i);return l?`<span style="color:${ia(l.quality)}">${e2(Ue[l.quality]?.name??"")}: ${e2(Yn(l))}</span>`:""}'
+    ').filter(Boolean).join("");const e=a.gear.map',
+    'settlement jewels escape')
+patch(
+    '(a.balls??[]).map(s=>`<img class="q3" src="${Ee(Fc[s]??Fc[0])}" title="${d(Xs[s]??"")}">`).join("")',
+    '(a.balls??[]).map(s=>`<img class="q3" src="${Ee(Fc[s]??Fc[0])}" title="${d(Xs[s]??"")}">`).join("")+jw',
+    'settlement jewels list')
+patch(
+    '(a.gear.some(o=>o.quality>=Gn)||a.cards.length||a.eggs.length||(n=a.balls)!=null&&n.length)',
+    '(a.gear.some(o=>o.quality>=Gn)||a.cards.length||a.eggs.length||Object.keys(a.jewels??{}).length||(n=a.balls)!=null&&n.length)',
+    'settlement jewels sound')
+patch(
+    'for(const i of o.balls??[])Xs[i]&&t.push(`<li>${e(d(Xs[i]))}</li>`)}if(!t.length)return;',
+    'for(const i of o.balls??[])Xs[i]&&t.push(`<li>${e(d(Xs[i]))}</li>`);'
+    'for(const[i,r]of Object.entries(o.jewels??{})){const l=na(i);'
+    'l&&t.push(`<li style="color:${ia(l.quality)}">${e(Ue[l.quality]?.name??"")}: ${e(Yn(l))}</li>`)}}if(!t.length)return;',
+    'pending jewels list')
+
 # 14c. The run that ends while the server is still opening it.
 #      `Z4` sets `ka` to the run it is opening and clears it when the
 #      reply arrives.  `hB` is the "this run is over" hook: when the
