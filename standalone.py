@@ -844,6 +844,14 @@ def dispatch(method,action,b,token):
             chars=json.loads(a['doc'].get('characters.v1','[]'))
             if not isinstance(stage,str) or not any(c['id']==cid for c in chars):raise Reject('bad')
             if RULES['stages'].get(stage,{}).get('story') and (type(b.get('storyProtocol')) is not int or b['storyProtocol']!=1):raise Reject('storyVersion',426)
+            # The tier-3 conditions of the run travel as a bitmask of the
+            # four tier-3 difficulties (boss up, revenge, totem, caster).
+            # The mask decides the weight of the relic odds, so a client
+            # that could send anything could ask for the best odds in the
+            # game: only a whole number inside the mask is accepted, and
+            # the bit that is not there is not there.
+            t3=b.get('t3')
+            if t3 is not None and (type(t3) is not int or t3<0 or t3>15):raise Reject('bad')
             old=con.execute('SELECT * FROM localro.runs WHERE account=%s AND key=%s',(aid,key)).fetchone()
             if old:
                 if old['stage']!=stage or old['character_id']!=cid or old['request']!=b:raise Reject('intent',409)

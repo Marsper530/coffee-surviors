@@ -67,6 +67,40 @@ function nativeDiscoveryStat(character){
   if(typeof value!=='number'||!Number.isFinite(value)||value<=0)return 0;
   return value;
 }
+
+// The tier-3 loot of the official client.
+//
+// The client settles a tier-3 run with every gear it drops as a Relic:
+// the quality roll of the build returns the top quality outright when
+// the "tier 3 loot" flag is set (`if(o)return cm.length-1`), so there
+// is no roll at all -- the piece is a Relic, always.
+//
+// Two things were wrong here:
+//
+//   * the flag was always false, so a tier-3 run dropped ordinary
+//     gear instead of Relics, and the tier-3 stages were worthless;
+//   * the third argument of the roll is the *number of tier-3
+//     conditions* the run was played with (`Cu(difficulty)`, 0 to 4),
+//     but the client sends a *bitmask* of those conditions (`kN`,
+//     0 to 15).  The bitmask was handed over as if it were the count,
+//     so a run with all four conditions asked for a count of 15 and
+//     the relic odds were rolled with the wrong weight.
+//
+// The bitmask is turned back into a count here, exactly the way the
+// client counts its own conditions: one bit per condition.
+function nativeTier3Conditions(mask){
+  let count=0;
+  for(let bit=0;bit<4;bit++)if(mask&(1<<bit))count++;
+  return count;
+}
+
+// The tier-3 loot flag of a run: a stage of tier 3 or more, and not
+// the endless tower.  The stage tier is read from the build itself, so
+// the server cannot be told that a tier-1 stage is a tier-3 one.
+function nativeTier3Loot(stage){
+  if(!stage||stage==='endless')return false;
+  return xn(stage)>=Oi;
+}
 export function nativeSecondJobLoadout(doc,id) {
   ng(1);Fu(doc);
   const c=js().find(c=>c.id===id);if(!c)throw new Error('missing');
@@ -456,7 +490,7 @@ export function nativeTransaction(doc, b, run=null) {
           if(!pool.length)fail('bad|loot.gear:'+mob);
           const weights=pool.map(x=>sy(x.id,x.rate,boss));let roll=Math.random()*weights.reduce((p,v)=>p+v,0),index=0;
           while(index<weights.length-1&&(roll-=weights[index])>=0)index++;
-          const id=pool[index].id,quality=PE(Xe[mob].boss==='mvp'?Or:Xe[mob].boss==='mini'?ay:0,!!run.request.easy,run.request.t3??0,false);
+          const id=pool[index].id,quality=PE(Xe[mob].boss==='mvp'?Or:Xe[mob].boss==='mini'?ay:0,!!run.request.easy,nativeTier3Conditions(run.request.t3??0),nativeTier3Loot(run.stage));
           const tier=xn(run.stage),gear={...Eh(id,tg(id,quality)),quality,affixes:wh(quality,tier,id,c.job),ilvl:Mh(run.stage),tier,isNew:true};
           a.inventory.push(gear);granted.gear.push(gear);
         }
@@ -520,7 +554,7 @@ export function nativeTransaction(doc, b, run=null) {
           if(!pool.length)fail('bad|loot.gear:'+mob);
           const weights=pool.map(x=>sy(x.id,x.rate,boss));let roll=Math.random()*weights.reduce((p,v)=>p+v,0),index=0;
           while(index<weights.length-1&&(roll-=weights[index])>=0)index++;
-          const id=pool[index].id,quality=PE(Xe[mob].boss==='mvp'?Or:Xe[mob].boss==='mini'?ay:0,!!run.request.easy,run.request.t3??0,false);
+          const id=pool[index].id,quality=PE(Xe[mob].boss==='mvp'?Or:Xe[mob].boss==='mini'?ay:0,!!run.request.easy,nativeTier3Conditions(run.request.t3??0),nativeTier3Loot(run.stage));
           const tier=xn(run.stage),gear={...Eh(id,tg(id,quality)),quality,affixes:wh(quality,tier,id,c.job),ilvl:Mh(run.stage),tier,isNew:true};
           drops.push({kind:'gear',ref:id,quality,item:gear});
         }
