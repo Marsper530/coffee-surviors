@@ -369,7 +369,25 @@ async def websocket(request, lobbies, registry, bounded, authenticate, Reject):
                         await ws.close(code=1000)
                         break
                     room = registry.room_for_party(party)
-                    if len(room.members) >= MAX_ROOM_MEMBERS:
+                    # A member that reconnects is still one member.  Its
+                    # own previous connection is still counted in the room
+                    # until the server reaps it, so counting every slot
+                    # would refuse the reconnect in a room that is full:
+                    # the fourth member that joins fills the room, and from
+                    # then on *every* reconnect of *every* member was
+                    # refused with a plain close.  The official client
+                    # answers an unknown close with "retry", so the player
+                    # saw "Se ha perdido la conexión con el grupo.
+                    # Reconectando..." and never came back, while the
+                    # others kept playing a run it was no longer part of.
+                    #
+                    # The room holds one connection per member, so the
+                    # member's own stale slot must not count against the
+                    # cap; the connection replaces it further down, in
+                    # `join()`.
+                    others = sum(1 for mid in room.members
+                                 if mid != party_member['mid'])
+                    if others >= MAX_ROOM_MEMBERS:
                         await ws.close(code=1000)
                         break
                     player = lobby.find_player(uid)

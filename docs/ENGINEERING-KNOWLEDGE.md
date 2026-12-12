@@ -201,6 +201,42 @@ quality = BE(boss==='mvp' ? Fr : boss==='mini' ? iy : 0, !!run.request.easy, run
 
 **正式部署（2026-12-09）：** 三個 commit 都已 rebuild 正式 image 並上線，`coop.py` / `standalone.py` 的 SHA-256 與 host 相符，web 正常，正式庫唯讀核對無異常。
 
+### 4.5 ✅ 已修：四人滿房時重連被拒（2026-12-12）
+
+**狀態：已修並驗證。**
+
+玩家回報：「四人組隊有玩家中斷後發生連線異常」。
+
+**正式資料的佐證**（唯讀查詢，未修改任何正式資料）：
+
+| trip (gk) | 時間 (UTC) | 人數 | 有 `result` 的成員 |
+|---|---|---|---|
+| `bUvZsqeAnVwN3FiikdYzy_Pz` | 08:18:12 | 4 | **2 / 4**（`EasonRO`、`LuLuCat`） |
+| `gUVBb_CFLyIUlLO9ZniJ6U7T` | 08:39:19 | 4 | 4 / 4 |
+
+第一場 4 人中只有 2 人結算，第二場 4 人全結算 —— 同一組人、同一關卡，唯一的差別是第一場有人中斷。
+
+**真正的根因：** `coop.py` 的 run 房間容量檢查發生在 `join()` **之前**，而且沒有排除「自己重連」：
+
+```python
+room = registry.room_for_party(party)
+if len(room.members) >= MAX_ROOM_MEMBERS:   # = 4
+    await ws.close(code=1000); break
+```
+
+一個成員重連時，它**自己的舊連線**還在 `room.members` 裡（要等 server 才收割），所以被算成第 5 個成員。第四個成員一進房，房間就滿了 → **從此每個成員的每次重連都被拒**。
+
+拒絕用的是 close code **1000**（正常關閉），而官方 client 對它不认识的 close code 會走 `retry` → 玩家看到「Se ha perdido la conexión con el grupo. Reconectando…」，然後永遠接不回來；其餘三人則繼續打一局那個人已經不在的 run。
+
+**為什麼只有四人隊會踩到：** 三人以下時房間不會滿，同樣的重連可以成功。所以這個 bug 只在滿房時出現。
+
+**修正：** 容量檢查排除該成員自己的 slot（房間是「每成員一條連線」，重連會在 `join()` 裡取代舊連線）。
+
+**驗收（隔離 QA，`coffee-survivors-qa`）：**
+
+- 新增 `scripts/coop-full-room-e2e.py`（7 檢查）：修正前 **6/7**，關鍵項「滿房時重連仍然被接受」FAIL；修正後 **7/7**。
+- 既有 `coop-abandon-e2e.py` **31/31**、`coop-loot-e2e.py` **51/51**、`coop-loot-edge.py` **52/52**、`coop-e2e.py` 0 FAIL、`multiplayer-e2e.py` **23/23**，無迴歸。
+
 ---
 
 ## 5. QA 測試基礎設施
