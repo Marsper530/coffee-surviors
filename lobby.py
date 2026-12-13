@@ -441,6 +441,38 @@ async def broadcast_all(lobby, message):
             pass
 
 
+async def broadcast_party_start(lobby, party, trip):
+    """Tell only the party that the trip starts.
+
+    `partyStart` must not go to the whole lobby.  The official client
+    starts the run the moment it reads the frame -- `partyStart` calls
+    `partyHooks.start(trip)`, which closes the stage picker and opens the
+    run -- and it does NOT check that the reader is a member of the
+    party first.  The only check the client makes (`L3`, the
+    `blocked` hook) is about the Gearscore, the job level and the MVP
+    of the stage, so a player who is not in the party passes it.
+
+    So a `partyStart` broadcast to everybody drags every player in the
+    lobby into the run of a party they are not part of: they are put
+    into their own solo run ("No se puede conectar con el grupo:
+    juegas solo.") while the party plays its own run.
+
+    The trip frames that the lobby may see are the ones that are about
+    the lobby: `partyCheck` (who is ready) and `partyCheckEnd` (the
+    check expired).  The official capture has no `partyStart` at all,
+    so there is nothing to copy here -- but the client code settles
+    who may act on it.
+    """
+    for pid in list(party.members):
+        player = lobby.players.get(pid)
+        if player is None or player.ws is None or player.ws.closed:
+            continue
+        try:
+            await player.ws.send_json({'t': 'partyStart', 'trip': trip})
+        except Exception:
+            pass
+
+
 async def await_ready_check(lobby, party, trip, timeout=30):
     """Wait for every party member to ready up, then start or cancel the trip.
 
@@ -463,7 +495,7 @@ async def await_ready_check(lobby, party, trip, timeout=30):
             break
     ready = party.ready or []
     if party.members and len(ready) >= len(party.members):
-        await broadcast_all(lobby, {'t': 'partyStart', 'trip': trip})
+        await broadcast_party_start(lobby, party, trip)
     else:
         await broadcast_all(lobby, {'t': 'partyCheckEnd', 'why': 'timeout'})
 
