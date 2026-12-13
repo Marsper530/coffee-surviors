@@ -341,6 +341,61 @@ def gear_score(doc,character_id):
     value=reply.get('gs')
     return value if type(value) is int and value>=0 else 0
 
+def stage_tier(stage):
+    """The tier of a stage, from the rules of the build.
+
+    The tier decides whether a stage has the raised requirement of a
+    tier-3 run, and whether it drops Relics at all.  The rules file
+    carries the same table the client shows, so the server knows the
+    tier of a stage even when the engine cannot answer.
+    """
+    if not isinstance(stage,str):return 0
+    for entry in RULES['story']:
+        if entry.get('id')==stage or entry.get('story')==stage:
+            tier=entry.get('tier')
+            return tier if type(tier) is int else 0
+    return 0
+
+def run_gate(doc,character_id,stage,mask,easy=False):
+    """The entry gate of a stage, from the original rule.
+
+    The client checks a character's Gearscore against the `gsMin` of the
+    stage before it lets the player in, and for a stage of tier 3 or
+    more it raises that requirement with the number of tier-3
+    conditions the run asks for:
+
+        need = ceil(gsMin * (1 + 0.2 * conditions))
+
+    (`Eu`, `Cu`, `Oi` and `zg` in the 12-01 build).  The number of
+    conditions is the count of the four tier-3 checks (boss up,
+    revenge, totem, caster), not the bitmask the client sends: `kN`
+    turns the conditions into a bitmask on the way out and `Cu` turns
+    them back into a count on the way in.
+
+    The client-side check is only a courtesy -- a client that asked the
+    server directly could walk into a tier-3 stage with no gear at all
+    and take a run of Relics out of it -- so the server has to answer
+    the same question with the same numbers.  The Gearscore comes from
+    the very same rule the client shows (`hl`, the character and its
+    pet), so the number the server refuses on is the number the player
+    reads on the stage panel.
+
+    `None` means the stage has no gate of its own (the endless tower,
+    the arena), and the run is allowed.  It also means the engine could
+    not answer, and then the gate is closed by the caller: a tier-3
+    stage is never entered on a number the server could not check.
+    """
+    try:
+        reply=native(doc,{'op':'runGate','char':character_id,'stage':stage,'mask':mask,'easy':easy})
+    except Reject:
+        return None
+    if not isinstance(reply,dict):return None
+    need=reply.get('need')
+    gs=reply.get('gs')
+    if need is None or type(need) is not int:return None
+    if not isinstance(gs,(int,float)):return None
+    return {'need':need,'gs':gs,'tier':reply.get('tier'),'conditions':reply.get('conditions')}
+
 def player_gear_score(uid,char_id=None):
     """The Gearscore of the character the player is on.
 
@@ -890,6 +945,35 @@ def dispatch(method,action,b,token):
             # the bit that is not there is not there.
             t3=b.get('t3')
             if t3 is not None and (type(t3) is not int or t3<0 or t3>15):raise Reject('bad')
+            # The entry gate of the stage, enforced on the server.
+            #
+            # The client refuses to start a tier-3 run without the
+            # Gearscore the stage asks for, and the requirement grows
+            # with the number of tier-3 conditions the run asks for.
+            # That check lives in the client, so a client that skipped
+            # it could take a run of Relics out of a stage it had no
+            # business entering.  The server asks the engine for the
+            # same number the client shows and refuses the run when it
+            # is short of it.
+            #
+            # Only a stage of tier 3 or more is gated here.  The lower
+            # stages keep the gate the client has always had, and
+            # locking them on the server would lock out the accounts
+            # that are still earning their way up.
+            gate=run_gate(a['doc'],cid,stage,t3 or 0,b.get('easy') is True)
+            tier=stage_tier(stage)
+            if gate is None:
+                # The engine could not answer the question.  A tier-3
+                # stage is the one stage where the answer decides
+                # whether the run drops Relics at all, so a stage that
+                # cannot be checked is not entered: the gate is closed
+                # rather than opened on a number nobody verified.
+                if tier>=3:
+                    print(f'run_gate_unavailable aid={aid} stage={stage}',flush=True)
+                    raise Reject('gateUnavailable',503,stage=stage)
+            elif tier>=3 and gate['gs']<gate['need']:
+                print(f'run_gate_refused aid={aid} stage={stage} gs={gate["gs"]:.1f} need={gate["need"]} conditions={gate["conditions"]}',flush=True)
+                raise Reject('gsRequired',403,stage=stage,need=gate['need'],gs=math.floor(gate['gs']),conditions=gate['conditions'])
             old=con.execute('SELECT * FROM localro.runs WHERE account=%s AND key=%s',(aid,key)).fetchone()
             if old:
                 if old['stage']!=stage or old['character_id']!=cid or old['request']!=b:raise Reject('intent',409)

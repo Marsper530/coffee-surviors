@@ -436,6 +436,45 @@ patch(
     '}),g.ended&&hB(a),Di=0,{ok:!0,sl:o',
     'run ended while opening')
 
+# 14d. The server refuses a run of a tier-3 stage that the character
+#      cannot pay for.
+#
+#      The gate of a tier-3 stage is a Gearscore requirement that grows
+#      with the number of tier-3 conditions the run asks for:
+#
+#        need = ceil(gsMin * (1 + 0.2 * conditions))
+#
+#      (`Eu`, `Cu`, `Oi` in the 12-01 build).  The client checks it
+#      before it asks the server (`L3`), but the server checks it too
+#      now, because the client-side check is only a courtesy: a client
+#      that asked the server directly could walk into a tier-3 stage
+#      with no gear at all and take a run of Relics out of it.
+#
+#      The client had no answer for that refusal: every failed run
+#      request ended in the same "Sin conexión" dialog, which is a lie
+#      -- the connection is fine, the character is simply short of the
+#      Gearscore the stage asks for.  The refusal carries the two
+#      numbers the player needs (`need` and `gs`), so the dialog says
+#      what is missing instead of blaming the network.
+#
+#      The three strings are the ones the official client already
+#      translates ("Requisitos", "No puedo entrar en ese stage: {why}"
+#      and "gearscore {gs} de {min}"), so no new text is introduced.
+patch(
+    'catch(p){if(ka!==g||se!==m)return{ok:!1,sl:!1};if(p instanceof Rt&&p.status===409)break;',
+    'catch(p){if(ka!==g||se!==m)return{ok:!1,sl:!1};if(p instanceof Rt&&p.status===409)break;'
+    'if(p instanceof Rt&&p.status===403&&p.code==="gsRequired")'
+    'return ka=null,Ua(m.id,{...Kt(m.id),run:void 0,runStage:void 0,runKey:void 0,sl:!1,gk:void 0}),'
+    '{ok:!1,sl:!1,gsNeed:p.body?.need,gsHave:p.body?.gs};',
+    'run gate refusal')
+patch(
+    'if(!p.ok)return ve("loading"),p.old?(',
+    'if(!p.ok)return ve("loading"),p.gsNeed!==void 0?'
+    '(qe(d("Requisitos"),`<p>${d("No puedo entrar en ese stage: {why}",'
+    '{why:d("gearscore {gs} de {min}",{gs:Math.floor(p.gsHave),min:p.gsNeed})})}</p>`,'
+    '[{label:d("Vale"),primary:!0}]),void os(a.id)):p.old?(',
+    'run gate refusal message')
+
 # 14b. Local test hook: expose the lobby instance.
 #      The Ms008 NPC is a canvas-space actor whose talk handler is only
 #      reachable by walking to it, which no automated check can do.  The

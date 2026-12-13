@@ -102,6 +102,26 @@ function nativeTier3Loot(stage){
   return xn(stage)>=Oi;
 }
 
+// The number of tier-3 conditions a run is really played with.
+//
+// The client counts its own conditions only where they exist:
+//
+//   this.t3Loot = !this.endless && xn(this.stageId) >= Oi
+//   this.t3n    = this.t3Loot ? Cu(this.difficulty) : 0
+//
+// (`setDifficulty` in the 12-01 build), and the easy mode drops all
+// four of them on the way out (`Sn` unchecks every check when the
+// easy mode is on).  A client that asked for four conditions on a
+// tier-1 stage, or in the easy mode, would be asking for the
+// legendary odds of a tier-3 run on a stage that never has them --
+// and the requirement of the stage would grow with the ask.
+function nativeTier3RunConditions(run){
+  const request=(run&&run.request)||{};
+  if(request.easy===true)return 0;
+  if(!nativeTier3Loot(run&&run.stage))return 0;
+  return nativeTier3Conditions(request.t3??0);
+}
+
 // The piece of gear a drop carries.
 //
 // The build rolls the piece with the seeded scroll of the run, so the
@@ -476,6 +496,52 @@ export function nativeTransaction(doc, b, run=null) {
       // reads, so the engine sees the same collection the client does.
       result={gs:Math.floor(ul(c)),job:c.job,level:c.level??1,jobLevel:c.jobLevel??0};break;
     }
+    // The entry gate of a stage.
+    //
+    // The client checks the Gearscore of a character against the
+    // `gsMin` of the stage before it lets the player in, and for a
+    // stage of tier 3 or more it raises that requirement with the
+    // number of tier-3 conditions the run asks for:
+    //
+    //   Eu(gsMin, count) = ceil(gsMin * (1 + 0.2 * count))
+    //
+    // (`Eu`, `Cu`, `Oi` and `zg` in the 12-01 build).  The count is the
+    // number of the four tier-3 conditions (boss up, revenge, totem,
+    // caster) the run is played with, not the bitmask the client
+    // sends: `kN` turns the conditions into a bitmask on the way out
+    // and `Cu` turns them back into a count on the way in.
+    //
+    // The server has to answer the same question with the same
+    // numbers, because the client-side check is only a courtesy: a
+    // client that asked the server directly could walk into a tier-3
+    // stage with no gear at all and take a run of Relics out of it.
+    // The Gearscore comes from the same rule the client shows
+    // (`hl`, the character and its pet), so the number the server
+    // refuses on is the number the player sees on the panel.
+    case 'runGate': {
+      const c=character(b.char);
+      const mask=b.mask??0;
+      if(!Number.isInteger(mask)||mask<0||mask>15)fail('bad');
+      // The bitmask of the four conditions is turned back into a
+      // count, the way the client counts its own conditions.  The easy
+      // mode has none of them (`Sn` unchecks all four), so a run in the
+      // easy mode is counted with zero conditions.
+      const conditions=b.easy===true?0:nativeTier3Conditions(mask);
+      // `zg` finds the stage of the build by id, or by the story the
+      // stage belongs to.  A stage the build does not know (the endless
+      // tower, the arena) has no requirement of its own.
+      const stage=zg(b.stage);
+      if(!stage){result={tier:0,gsMin:0,need:null,conditions,gs:ul(c),tier3:false};break;}
+      const tier=xn(stage.id);
+      // Only a stage of tier 3 or more has the raised requirement;
+      // the other stages are gated on their plain `gsMin`.
+      const need=tier>=Oi?Eu(stage.gsMin,conditions):stage.gsMin;
+      // The Gearscore is the one the client compares against the
+      // requirement (`L3` uses `hl(char)` without rounding), so the
+      // number the server refuses on is the very same one.
+      result={tier,gsMin:stage.gsMin,need,conditions,gs:ul(c),tier3:tier>=Oi};
+      break;
+    }
     case 'petAccessory': {
       if(typeof b.pet!=='string'||mb(b.pet))fail('missing');
       pay(Wn);if(!N_(b.pet))fail('missing');break;
@@ -711,7 +777,7 @@ export function nativeTransaction(doc, b, run=null) {
           if(!pool.length)fail('bad|loot.gear:'+mob);
           const id=nativeGearPick(run,mob,i,pool,boss);
           if(!id)fail('bad|loot.gear:'+mob);
-          const quality=PE(Xe[mob].boss==='mvp'?Or:Xe[mob].boss==='mini'?ay:0,!!run.request.easy,nativeTier3Conditions(run.request.t3??0),nativeTier3Loot(run.stage));
+          const quality=PE(Xe[mob].boss==='mvp'?Or:Xe[mob].boss==='mini'?ay:0,!!run.request.easy,nativeTier3RunConditions(run),nativeTier3Loot(run.stage));
           const tier=xn(run.stage),gear={...Eh(id,tg(id,quality)),quality,affixes:wh(quality,tier,id,c.job),ilvl:Mh(run.stage),tier,isNew:true};
           a.inventory.push(gear);granted.gear.push(gear);
         }
@@ -784,7 +850,7 @@ export function nativeTransaction(doc, b, run=null) {
           if(!pool.length)fail('bad|loot.gear:'+mob);
           const id=nativeGearPick(run,mob,i,pool,boss);
           if(!id)fail('bad|loot.gear:'+mob);
-          const quality=PE(Xe[mob].boss==='mvp'?Or:Xe[mob].boss==='mini'?ay:0,!!run.request.easy,nativeTier3Conditions(run.request.t3??0),nativeTier3Loot(run.stage));
+          const quality=PE(Xe[mob].boss==='mvp'?Or:Xe[mob].boss==='mini'?ay:0,!!run.request.easy,nativeTier3RunConditions(run),nativeTier3Loot(run.stage));
           const tier=xn(run.stage),gear={...Eh(id,tg(id,quality)),quality,affixes:wh(quality,tier,id,c.job),ilvl:Mh(run.stage),tier,isNew:true};
           drops.push({kind:'gear',ref:id,quality,item:gear});
         }
