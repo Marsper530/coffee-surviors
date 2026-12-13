@@ -538,6 +538,30 @@ assert party_src.count(old_party) == 1, 'party cap anchor'
 party_chunk.write_text(party_src.replace(old_party, new_party), 'utf8')
 patched.append('party cap')
 
+# 17c. The assets of the upstream partner deployment.
+#      `client/assets/manifest.json` is the hashed manifest of the official
+#      site: `scripts/mirror-official.py` re-downloads that file, so the
+#      extra assets cannot be written into it.  They are published through
+#      a second manifest, `assets/manifest-philforge.json`, and the asset
+#      manager merges the two when it loads.
+#      The official manifest keeps every value it has: the merge prefers
+#      the official one, so an asset the build asks for is still the
+#      official file, and the upstream copy under a different path is only
+#      reached through a name the official manifest does not use.
+#      A missing overlay is not a broken deployment: the official assets
+#      are then all there is.
+overlay_old = 'this.manifest=await(await fetch(`${Ys}manifest.json${a}`)).json();const o=this.manifest;'
+overlay_new = ('this.manifest=await(await fetch(`${Ys}manifest.json${a}`)).json();const o=this.manifest;'
+               'try{const g=await(await fetch(`${Ys}manifest-philforge.json${a}`)).json(),'
+               'X=(x,y)=>{if(!y||typeof y!=="object"||Array.isArray(y))return x;'
+               'if(!x||typeof x!=="object"||Array.isArray(x))return y;const r={...x};'
+               'for(const[k,v]of Object.entries(y))r[k]=k in x?X(x[k],v):v;return r};'
+               'for(const[k,v]of Object.entries(g))o[k]=X(o[k],v)}'
+               'catch(e){console.warn("philforge manifest",e)}')
+assert party_src.count(overlay_old) == 1, 'overlay manifest anchor'
+party_chunk.write_text(party_chunk.read_text('utf8').replace(overlay_old, overlay_new), 'utf8')
+patched.append('philforge overlay manifest')
+
 (client / 'status.json').write_text('{"state":"ok"}', 'utf8')
 (client / 'sw.js').write_text(
     "self.addEventListener('install',()=>self.skipWaiting());"

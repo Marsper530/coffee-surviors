@@ -1,0 +1,2401 @@
+{
+  "source": "https://ro.philforge.com/ (GitHub Pages deployment of Phil Chang's RO Survivors)",
+  "source_manifest_sha256": "56028c2e470ff758db0de82cabda702a9fb5db3a39ff21270fb21686fde23067",
+  "manifest": "reference/philforge/manifest.json",
+  "files": {
+    "maps/pyramid/map.json": {
+      "size": 8327,
+      "sha256": "9a55ec1bf765310df5c64e7ed3b4f79f1704dc27224e5189d823b37875148c7c",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/map.json"
+    },
+    "maps/pyramid/models.json": {
+      "size": 67988,
+      "sha256": "ffbef18b6e1c61a82427376a50099d1f7e254b7e69a16b76a5cc8245b617ab5f",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/models.json"
+    },
+    "maps/pyramid/models.bin": {
+      "size": 99060,
+      "sha256": "be5922f356b1e3f271fa4d510d8569b38c5d95c81b1606f3682e1297f0e9c4e1",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/models.bin"
+    },
+    "maps/pyramid/cells.bin": {
+      "size": 332928,
+      "sha256": "1f833a85f13b64e1e5a929909bf2b6b87cfbfca3f0d92ac68e15fbe80ab54a27",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/cells.bin"
+    },
+    "maps/pyramid/heights.bin": {
+      "size": 166464,
+      "sha256": "df850da5c6c3c24dffe0b5f714370bbfa842bdafea1a7366ad7f8850170f287a",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/heights.bin"
+    },
+    "maps/pyramid/walls.bin": {
+      "size": 421280,
+      "sha256": "d0c7e6fd9e1b7932c36a35f86c93764ae481f6629ed3938fcab677bd42298007",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/walls.bin"
+    },
+    "maps/pyramid/walk.bin": {
+      "size": 41616,
+      "sha256": "bc6e2f37fd26ffa51e1366b74b36f6a5d2d6d9e7dbea0246a463a4249a5330ca",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/walk.bin"
+    },
+    "maps/pyramid/altitude.bin": {
+      "size": 665856,
+      "sha256": "6817a86195d097e8cc9580af65fc11f6aef082e6288ebb06d92debc33c3b34cc",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/altitude.bin"
+    },
+    "maps/pyramid/atlas.png": {
+      "size": 501605,
+      "sha256": "772bbe2ca1516a184bee5d2ce37766251804e24ca6701b980e75aa3d29859db7",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/atlas.png"
+    },
+    "maps/pyramid/shadow.png": {
+      "size": 10584,
+      "sha256": "33b0d9da8c046d8c3cf57d9ea25a8713c31a5c065451eb63e0d66b6ed0cb9380",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/shadow.png"
+    },
+    "maps/pyramid/light.png": {
+      "size": 219002,
+      "sha256": "e62bd041784433889106964f2957b379564e01bd4b6e41e899025d3336748264",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/light.png"
+    },
+    "maps/pyramid/minimap.png": {
+      "size": 4175,
+      "sha256": "b31325f58d2045db48d8fdb0c2038be14cbb8472c2eebcfa92c6643e209f3469",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/minimap.png"
+    },
+    "maps/pyramid/models/t0.png": {
+      "size": 5254,
+      "sha256": "c0d9d3e90d1519dfa2e25660e351d738858666986dce2f39c580cde4ec05bfac",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/models/t0.png"
+    },
+    "maps/pyramid/models/t1.png": {
+      "size": 13301,
+      "sha256": "04611ddfb3f45136ce1a47ba07ad880aeabfec033bc32704eb7becdd08783caf",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/models/t1.png"
+    },
+    "maps/pyramid/models/t2.png": {
+      "size": 660,
+      "sha256": "9e40bcc812c70432bd0afc8ddfdec7f9c34adf8d364227bdac9b80c76c07b93a",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/models/t2.png"
+    },
+    "maps/pyramid/models/t3.png": {
+      "size": 33131,
+      "sha256": "927886c5fd1b3a70bf81fac0640a7400ffe4ededae6f38c451ca00877d5176c2",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/models/t3.png"
+    },
+    "maps/pyramid/models/t4.png": {
+      "size": 54075,
+      "sha256": "7df63e3f415e2bdf942d3a0a0c8e1d2e71c0100624c9e93105a76bffe88af01b",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/models/t4.png"
+    },
+    "maps/pyramid/models/t5.png": {
+      "size": 38383,
+      "sha256": "8eb6a2b1c6331865fbb09aeee40e177e22b715fddd06ddada241e495b05a1660",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/models/t5.png"
+    },
+    "maps/pyramid/models/t6.png": {
+      "size": 15374,
+      "sha256": "fe3205e22ef790ac4663c4b5ff0f7f5c8168bf3044d234f979fad0b1c561f66e",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/models/t6.png"
+    },
+    "maps/pyramid/models/t7.png": {
+      "size": 15556,
+      "sha256": "2810719cc16d9fa91dfe07872d11082e0289ad2e4b59f35ec19543b3fc59cad9",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/models/t7.png"
+    },
+    "maps/pyramid/models/t8.png": {
+      "size": 14901,
+      "sha256": "ef8e95f336e73a61fba306f7e8f109b62ca322af48a2588cc6f09e5635391622",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/models/t8.png"
+    },
+    "maps/pyramid/models/t9.png": {
+      "size": 14759,
+      "sha256": "4efe573d59dff04ef1fb20c11ca5ee9f7ef4425547f7c41b8971b3ff6c212816",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/models/t9.png"
+    },
+    "maps/pyramid/models/t10.png": {
+      "size": 15919,
+      "sha256": "1ec632ca36758cabfd65342a49cf373ed51abb07402de92990918c5d57a7c73f",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/models/t10.png"
+    },
+    "maps/pyramid/models/t11.png": {
+      "size": 24473,
+      "sha256": "f7d682b04e44c54ae447560cd4bd61cfc4241828c4773a78ba55dac44bdbb8de",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/models/t11.png"
+    },
+    "maps/pyramid/models/t12.png": {
+      "size": 60573,
+      "sha256": "dca1c603c5e20dd2e53564d8b8df76b70ab8ad9686ab1383d74e1483d110e996",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/models/t12.png"
+    },
+    "maps/pyramid/models/t13.png": {
+      "size": 58921,
+      "sha256": "f240cdb655d4d4c9de1a0a70a29b6d8bbff8e8449ddc9d1114b061801d3a156b",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/models/t13.png"
+    },
+    "maps/pyramid/models/t14.png": {
+      "size": 61000,
+      "sha256": "cd66dd82fa2bb53f5b012f85192b6517fc0308eefbe03a74cec4356e2df22704",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/models/t14.png"
+    },
+    "maps/pyramid/models/t15.png": {
+      "size": 12200,
+      "sha256": "7c144a9b4667dab89eaf2961848dbfff478cfc514b0d7f486cb24b6c1a44d4c7",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/models/t15.png"
+    },
+    "maps/pyramid/models/t16.png": {
+      "size": 6177,
+      "sha256": "d2728998b276afb0a6544c6357f656e68e3a342cb81c215a10d02e81efd9e8ba",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/models/t16.png"
+    },
+    "maps/pyramid/models/t17.png": {
+      "size": 14099,
+      "sha256": "a653740ec627ab5e8026bb8968fc7c5825c33096e0f5ca04cbeb59b0205cb4e3",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/models/t17.png"
+    },
+    "maps/pyramid/models/t18.png": {
+      "size": 101,
+      "sha256": "3ca197dd2db6eec8763db0e2b8c0cf10d9965a49dad142b598f2c81200fd072a",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/models/t18.png"
+    },
+    "maps/pyramid/models/t19.png": {
+      "size": 13144,
+      "sha256": "255998912a7fe2f665fa9321e25437283341cda57e0d8377260abc792d2b3499",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/models/t19.png"
+    },
+    "maps/pyramid/models/t20.png": {
+      "size": 3101,
+      "sha256": "7d680b4e501490f310201360c6142c3100452def80f0068b97bc838c8b818478",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/models/t20.png"
+    },
+    "maps/pyramid/models/t21.png": {
+      "size": 2025,
+      "sha256": "41dd61daceb2a15ee9690f27613bfff4343004e09d609f253be6397b756cb008",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/pyramid/models/t21.png"
+    },
+    "maps/prt_maze02/map.json": {
+      "size": 497,
+      "sha256": "04aec2a283ed390564d292ac5c08d73559f1b10ed2c23ddc64ebd47904acd420",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/prt_maze02/map.json"
+    },
+    "maps/prt_maze02/models.json": {
+      "size": 42785,
+      "sha256": "b7be176be86e57f4a2dc9db5f1f03347981a2432cb6998472cfcbe3495da04c7",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/prt_maze02/models.json"
+    },
+    "maps/prt_maze02/models.bin": {
+      "size": 38220,
+      "sha256": "72f296ee7590a973f252123387c7a9a52a04c3c657c4e9a42ed365eccd997140",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/prt_maze02/models.bin"
+    },
+    "maps/prt_maze02/cells.bin": {
+      "size": 320000,
+      "sha256": "612d2060dc51be589a1dd5d1e7abe298cd4635ea60d97de09e7753330b8e5e12",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/prt_maze02/cells.bin"
+    },
+    "maps/prt_maze02/heights.bin": {
+      "size": 160000,
+      "sha256": "4b9b6e656bd8ad4f4641ad9917093b0b581df57c5242e6f92a1f6dbf95d090d5",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/prt_maze02/heights.bin"
+    },
+    "maps/prt_maze02/walls.bin": {
+      "size": 33680,
+      "sha256": "34f72142ea0cc434135765d8ad4d12f1420847f7ee59782a2d55edbaa88f96aa",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/prt_maze02/walls.bin"
+    },
+    "maps/prt_maze02/walk.bin": {
+      "size": 40000,
+      "sha256": "f29e945b6804c81a291bc643a1408ecc0994082731e8d6061ab21835df2aa658",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/prt_maze02/walk.bin"
+    },
+    "maps/prt_maze02/altitude.bin": {
+      "size": 640000,
+      "sha256": "3e35aa2addea4b2ce210a8000df22fc7bc32953fcd659458cb716686cd802f06",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/prt_maze02/altitude.bin"
+    },
+    "maps/prt_maze02/atlas.png": {
+      "size": 1049882,
+      "sha256": "a68427c54124d191f32d2159b83ed5b2c67b48709a2b6e02a77c65b54891e4e5",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/prt_maze02/atlas.png"
+    },
+    "maps/prt_maze02/shadow.png": {
+      "size": 18714,
+      "sha256": "b5ef64dcba46db2e7d810f0a8086e26ad2d413f922910c76cca1774e9c09b37a",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/prt_maze02/shadow.png"
+    },
+    "maps/prt_maze02/light.png": {
+      "size": 1127,
+      "sha256": "79620a7270a2118aabf74cb8e04d1e92509971a98bd94d2d775f453522b470dc",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/prt_maze02/light.png"
+    },
+    "maps/prt_maze02/minimap.png": {
+      "size": 6936,
+      "sha256": "a41006ed15a3efa7a27f758aab83fc02b437f1583b08f46e94f35a7ce8a5fea8",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/prt_maze02/minimap.png"
+    },
+    "maps/prt_maze02/models/t0.png": {
+      "size": 8268,
+      "sha256": "004e3693ea5f78d984ea68402dae4dfd450f76ad13c2cb320b2dd3e99f63a39a",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/prt_maze02/models/t0.png"
+    },
+    "maps/prt_maze02/models/t1.png": {
+      "size": 27254,
+      "sha256": "49bf33aa2fb9438fd9593ee099f30b0212ae80a42f4757e687d493dd52aa8a2a",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/prt_maze02/models/t1.png"
+    },
+    "maps/prt_maze02/models/t2.png": {
+      "size": 7207,
+      "sha256": "f22d5c6327afbff45f04e7991d43fdaf614bb45cb0963c7670296e9ecf19cecd",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/prt_maze02/models/t2.png"
+    },
+    "maps/prt_maze02/models/t3.png": {
+      "size": 28745,
+      "sha256": "b6c6c36314ec77797c7bff33f9b6d91a6aa3b18b61ab9e44d28a1130459875d7",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/prt_maze02/models/t3.png"
+    },
+    "maps/prt_maze02/models/t4.png": {
+      "size": 7862,
+      "sha256": "534fae0d24b786437198758b7ca8808fc6a8875f59721189fe94382c11c4c230",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/prt_maze02/models/t4.png"
+    },
+    "maps/prt_maze02/models/t5.png": {
+      "size": 25998,
+      "sha256": "512c83ced27b5c3ed6d946e0d7cb30205fb69a632d90215c2c18931253f23a17",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/prt_maze02/models/t5.png"
+    },
+    "maps/prt_maze02/models/t6.png": {
+      "size": 25184,
+      "sha256": "9f83c9c2a63350ccac8a8789e3ac3b4e162888f39bbe95ed629b5e725a137fd9",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/prt_maze02/models/t6.png"
+    },
+    "maps/prt_maze02/models/t7.png": {
+      "size": 38054,
+      "sha256": "56628c80f616dd84b855fd90d50dd8f1ce7d3b187d49a0650f9c7609cad6ec91",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/prt_maze02/models/t7.png"
+    },
+    "maps/prt_maze02/models/t8.png": {
+      "size": 37649,
+      "sha256": "830c2fc4f55fb688a67c478579afcba05ef6c3eece2814e24f78672f4d08e1d2",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/prt_maze02/models/t8.png"
+    },
+    "maps/prt_maze02/models/t9.png": {
+      "size": 16222,
+      "sha256": "f4c85364541c2998b53be528df674b9095704e728152c164c751a71519d801d9",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/prt_maze02/models/t9.png"
+    },
+    "maps/prt_maze02/models/t10.png": {
+      "size": 21792,
+      "sha256": "b9c9c68be84d556f50b63f71f7e27a84f8d1e1fa8673e0dec3de92b3c76628c3",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/prt_maze02/models/t10.png"
+    },
+    "maps/prt_maze02/models/t11.png": {
+      "size": 19911,
+      "sha256": "4d8a8e82e7d5ef5a67517a239bdb40cd543a7a5b50dd25e0117e021edbbe8393",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/prt_maze02/models/t11.png"
+    },
+    "maps/prt_maze02/models/t12.png": {
+      "size": 47402,
+      "sha256": "3dcf32ce37af266d1d73e5d3ac63ddad8ba269c126a3484bbf3f800edc671938",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/prt_maze02/models/t12.png"
+    },
+    "maps/prt_maze02/models/t13.png": {
+      "size": 37579,
+      "sha256": "21676af26c7edfc9c5845829bff7d88abf3660a12922b7caef50924d91092f8f",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/prt_maze02/models/t13.png"
+    },
+    "maps/prt_maze02/models/t14.png": {
+      "size": 4537,
+      "sha256": "92a9da92635252134105dbd3293719f24e22e5d5787d6fc32375268d08841b89",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/prt_maze02/models/t14.png"
+    },
+    "maps/prt_maze02/models/t15.png": {
+      "size": 4741,
+      "sha256": "fde566007b32157805ff3b567139198f19e2583c4c50098662014c65cc1830d8",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/prt_maze02/models/t15.png"
+    },
+    "maps/gl_chyard/map.json": {
+      "size": 494,
+      "sha256": "f08f5ee574adbc6552f0b914ab2c9b2f304819c818e83fe1e901ad6a1ce160e8",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/map.json"
+    },
+    "maps/gl_chyard/models.json": {
+      "size": 143522,
+      "sha256": "5420c9e56ed840adcd10627b480b28155229f9e9d00247759d3cc97eaca8ac6a",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models.json"
+    },
+    "maps/gl_chyard/models.bin": {
+      "size": 166320,
+      "sha256": "419079f4e87bb1274d766e97769eec2661de61a8f2eb45013ab83eb94f784178",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models.bin"
+    },
+    "maps/gl_chyard/cells.bin": {
+      "size": 720000,
+      "sha256": "638ec98e12b6ced37e81a9493303533eabc41e805164dd3d82818e9fac36fe90",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/cells.bin"
+    },
+    "maps/gl_chyard/heights.bin": {
+      "size": 360000,
+      "sha256": "5eec71bcba9b8d6d0fd120bb26a10637b6bbec19b98658d70cc3119e0d04168d",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/heights.bin"
+    },
+    "maps/gl_chyard/walls.bin": {
+      "size": 513600,
+      "sha256": "3669ff016ebe4a28a0078e4723b0250c3642cb40af5992a56cdc3f926a6e6ea3",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/walls.bin"
+    },
+    "maps/gl_chyard/walk.bin": {
+      "size": 90000,
+      "sha256": "a03b72336d3e615a48e3a70df8eb2040ef462977ef7c8e76bf58eafdda1f2c23",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/walk.bin"
+    },
+    "maps/gl_chyard/altitude.bin": {
+      "size": 1440000,
+      "sha256": "542fce91a1eae65037fee8584f71b70d972ec37b117489433ecdce816eeb9e56",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/altitude.bin"
+    },
+    "maps/gl_chyard/atlas.png": {
+      "size": 1588382,
+      "sha256": "55a55fe5ac50a9b11f91cddb97c8963386aea8e0c19bf3741fd83a1d0dbc5cb3",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/atlas.png"
+    },
+    "maps/gl_chyard/shadow.png": {
+      "size": 28766,
+      "sha256": "653d3d936bdcecb40a93103a854ab0db0f88a7f078d8140d058d8d3e2c9ff38c",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/shadow.png"
+    },
+    "maps/gl_chyard/light.png": {
+      "size": 459332,
+      "sha256": "e9615af0bfd869d897e3a4e6edad38de3fd13a00d8b4f36089290c7d72d51fe9",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/light.png"
+    },
+    "maps/gl_chyard/minimap.png": {
+      "size": 4187,
+      "sha256": "3dfe21413630396dadfdb84d7f3bf0b19089f6a8b4a815e92672ff3675a3d9da",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/minimap.png"
+    },
+    "maps/gl_chyard/models/t0.png": {
+      "size": 28257,
+      "sha256": "f9778a18f2254d4b12a55957ef874e3396ac4dd896a0b19aa42baf3910f9e402",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t0.png"
+    },
+    "maps/gl_chyard/models/t1.png": {
+      "size": 58487,
+      "sha256": "772441588d53b54cf361c581cb98cbc720e171ec8063f110dd6e6d57e80d8e45",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t1.png"
+    },
+    "maps/gl_chyard/models/t2.png": {
+      "size": 16851,
+      "sha256": "7ed5c041396bfafa4de07f670c5023cab3adcc11d006703fe3037385497a0726",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t2.png"
+    },
+    "maps/gl_chyard/models/t3.png": {
+      "size": 16958,
+      "sha256": "84e09848034ce04809ef21726a82460889e29588aacf9c8ced8cab8173e7db9e",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t3.png"
+    },
+    "maps/gl_chyard/models/t4.png": {
+      "size": 13735,
+      "sha256": "44e057f62bfa9b30a42a125619b7d119512ea836bba35d509577bebfdc04f5fb",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t4.png"
+    },
+    "maps/gl_chyard/models/t5.png": {
+      "size": 54984,
+      "sha256": "43bd06caaa66f2704604c6849f35a8db23036f00aaabb790c98689e2b14faff5",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t5.png"
+    },
+    "maps/gl_chyard/models/t6.png": {
+      "size": 52344,
+      "sha256": "1f3fd57c82d10444d44f65aace55ec0dcfc932591635b464fd610adfa6600ec9",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t6.png"
+    },
+    "maps/gl_chyard/models/t7.png": {
+      "size": 63242,
+      "sha256": "345c28142bd8dc7e00e947a4b041c1a8dc435035459e3917705685baa920709f",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t7.png"
+    },
+    "maps/gl_chyard/models/t8.png": {
+      "size": 6865,
+      "sha256": "a003db9fd3820bbb3e7044043757f1b18988f7c14faa6b2baa14a31b2d7ec25f",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t8.png"
+    },
+    "maps/gl_chyard/models/t9.png": {
+      "size": 5254,
+      "sha256": "c0d9d3e90d1519dfa2e25660e351d738858666986dce2f39c580cde4ec05bfac",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t9.png"
+    },
+    "maps/gl_chyard/models/t10.png": {
+      "size": 16611,
+      "sha256": "90f2bec7c6ef724aa9670c04dbeeaafa4f2f6925aa2112740f8f6e5856443b5a",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t10.png"
+    },
+    "maps/gl_chyard/models/t11.png": {
+      "size": 5332,
+      "sha256": "9c1c6829d21d0eb2098f6c389eb2d6a6e68f76736be1d8eb9dfbf8e4b994e058",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t11.png"
+    },
+    "maps/gl_chyard/models/t12.png": {
+      "size": 5037,
+      "sha256": "d07f1be0fb0c11f361b5f7c29c16573063b7a116255f9c1963c7d45200769c37",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t12.png"
+    },
+    "maps/gl_chyard/models/t13.png": {
+      "size": 30625,
+      "sha256": "4b2e7d4f41e5b4512465e2f9836fbe90a59c73093c917bbd871c58d8e3e9f8e3",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t13.png"
+    },
+    "maps/gl_chyard/models/t14.png": {
+      "size": 35808,
+      "sha256": "510ba78deac2b9d265eb1b088c1a76415335ec566ae094a96e0c5e9d6c7021bf",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t14.png"
+    },
+    "maps/gl_chyard/models/t15.png": {
+      "size": 7008,
+      "sha256": "d743ae9c7557714c55c23e07bfb2525e909892e1d59349571a9e4cb101589069",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t15.png"
+    },
+    "maps/gl_chyard/models/t16.png": {
+      "size": 7528,
+      "sha256": "92ca79bdf3bc2977c3448f2d941d7945a4d972432a425b73f492f1854c669fcc",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t16.png"
+    },
+    "maps/gl_chyard/models/t17.png": {
+      "size": 2169,
+      "sha256": "02457bafcfcfed2ed40d0d400f5d7744238e182d86ba9c265e3300e304132c65",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t17.png"
+    },
+    "maps/gl_chyard/models/t18.png": {
+      "size": 16843,
+      "sha256": "723d141922df3d2cc46b720e4f9fcc7dcaeea27bc337b3a9b06d365ae5687471",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t18.png"
+    },
+    "maps/gl_chyard/models/t19.png": {
+      "size": 3387,
+      "sha256": "833ada7d8dd672cba5cc328ef1bf8219343f2536b025011227356012821e2ef4",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t19.png"
+    },
+    "maps/gl_chyard/models/t20.png": {
+      "size": 1391,
+      "sha256": "86edcad11c9280eb9ac1485f3358855a94c7065c815af4162c3c2fbcbb0dbdb3",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t20.png"
+    },
+    "maps/gl_chyard/models/t21.png": {
+      "size": 18305,
+      "sha256": "0156c5489db7467e4a47d587ef7717b919edad465785c65fe1f5da447d6b9da0",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t21.png"
+    },
+    "maps/gl_chyard/models/t22.png": {
+      "size": 38400,
+      "sha256": "efa09287982de8b0ea45c9f1ff236ed611b6496a08c4ed0ebb624112536991d3",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t22.png"
+    },
+    "maps/gl_chyard/models/t23.png": {
+      "size": 3052,
+      "sha256": "304c6c72be6b2ccc1c0b9803c89517788ddd517578f008bf641b0ca7c5eefa43",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t23.png"
+    },
+    "maps/gl_chyard/models/t24.png": {
+      "size": 8806,
+      "sha256": "9657d6f7281b949253b9e33de801cda0e340782a7f258a321730c40628a484d6",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t24.png"
+    },
+    "maps/gl_chyard/models/t25.png": {
+      "size": 1993,
+      "sha256": "42592084c6f02d247d6699971e82508eff8fae8286b9dda885927f75a67b3e84",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t25.png"
+    },
+    "maps/gl_chyard/models/t26.png": {
+      "size": 38203,
+      "sha256": "447d1796ae652e8101059440679a1bbbf873dc0a4438040e6b165dc41a4fdb35",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t26.png"
+    },
+    "maps/gl_chyard/models/t27.png": {
+      "size": 18966,
+      "sha256": "7013d2713eecde42628e30288e91996ad3cf1d5aae091ddedd53005184a5f273",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t27.png"
+    },
+    "maps/gl_chyard/models/t28.png": {
+      "size": 3631,
+      "sha256": "3d28f95f5f9747ced268eb2e41da47b7621e495334a61dd7f253e0daf455157b",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t28.png"
+    },
+    "maps/gl_chyard/models/t29.png": {
+      "size": 8330,
+      "sha256": "91eb659872fd28775bf019eb442ca28afb0496d403801e1ff7c2e9eecc91394f",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t29.png"
+    },
+    "maps/gl_chyard/models/t30.png": {
+      "size": 15374,
+      "sha256": "fe3205e22ef790ac4663c4b5ff0f7f5c8168bf3044d234f979fad0b1c561f66e",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t30.png"
+    },
+    "maps/gl_chyard/models/t31.png": {
+      "size": 15556,
+      "sha256": "2810719cc16d9fa91dfe07872d11082e0289ad2e4b59f35ec19543b3fc59cad9",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t31.png"
+    },
+    "maps/gl_chyard/models/t32.png": {
+      "size": 14901,
+      "sha256": "ef8e95f336e73a61fba306f7e8f109b62ca322af48a2588cc6f09e5635391622",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t32.png"
+    },
+    "maps/gl_chyard/models/t33.png": {
+      "size": 14759,
+      "sha256": "4efe573d59dff04ef1fb20c11ca5ee9f7ef4425547f7c41b8971b3ff6c212816",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t33.png"
+    },
+    "maps/gl_chyard/models/t34.png": {
+      "size": 15919,
+      "sha256": "1ec632ca36758cabfd65342a49cf373ed51abb07402de92990918c5d57a7c73f",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t34.png"
+    },
+    "maps/gl_chyard/models/t35.png": {
+      "size": 24473,
+      "sha256": "f7d682b04e44c54ae447560cd4bd61cfc4241828c4773a78ba55dac44bdbb8de",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t35.png"
+    },
+    "maps/gl_chyard/models/t36.png": {
+      "size": 22701,
+      "sha256": "1169e68d68408fe5fedf7d9e4bfe9e91ebe37f516427838015161ec7d113f97e",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t36.png"
+    },
+    "maps/gl_chyard/models/t37.png": {
+      "size": 39264,
+      "sha256": "73f280ae172f4d11297ff68d3cc72953235a028773cfccb4866d603ee30e1c10",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t37.png"
+    },
+    "maps/gl_chyard/models/t38.png": {
+      "size": 18507,
+      "sha256": "e85676a1e61e8fbfc21540864ea2a030ca195c3950b2b127d868c4f4eb4b5923",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t38.png"
+    },
+    "maps/gl_chyard/models/t39.png": {
+      "size": 16414,
+      "sha256": "868ab5bbcd9e25cd5b1f58db49c13434d7c793e833919f89bf625f3279cd23a3",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t39.png"
+    },
+    "maps/gl_chyard/models/t40.png": {
+      "size": 18475,
+      "sha256": "b8acf3c747202eb1235ccbdda5338240323a28877794a0fea9ad64ac0e1d5519",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t40.png"
+    },
+    "maps/gl_chyard/models/t41.png": {
+      "size": 12319,
+      "sha256": "8ef74d8fe64e2771b355f7d5ef29a5ea17c523d17ae3afff4d687b6755a29969",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t41.png"
+    },
+    "maps/gl_chyard/models/t42.png": {
+      "size": 15348,
+      "sha256": "16cdb3ecc3236ec331d2d77c099dcee88060fdaa2b14e3eadcd6df1fcd255ab6",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t42.png"
+    },
+    "maps/gl_chyard/models/t43.png": {
+      "size": 16541,
+      "sha256": "5da7ba4a4ce73e7d718b848ed86ff420ab4d40a3cf2b862b1d2f8b4bc69bebf3",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t43.png"
+    },
+    "maps/gl_chyard/models/t44.png": {
+      "size": 16612,
+      "sha256": "8b43c751a84207c1369702ac39bd77f5c62b9da274b73fcc93adc3b23f9bd024",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t44.png"
+    },
+    "maps/gl_chyard/models/t45.png": {
+      "size": 16374,
+      "sha256": "a5a0b1a15d5d9a79678e299b60cf371cd98138e7b7bf5f7b5823c0fba8d303f8",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t45.png"
+    },
+    "maps/gl_chyard/models/t46.png": {
+      "size": 8948,
+      "sha256": "f9bc25e7fc87a922f4d090a899d6725b07d083fcad57e03f29a8e878a9ec026d",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gl_chyard/models/t46.png"
+    },
+    "maps/gef_fild10/map.json": {
+      "size": 497,
+      "sha256": "b05be66bc43eb645964d4daac5caa622fbfea76fa3ae61d42cd4475235cd788f",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/map.json"
+    },
+    "maps/gef_fild10/models.json": {
+      "size": 179742,
+      "sha256": "3d2cd1e48a1ddb309d7f3cc1775f912306c8a0961b56dd3d102b6db3f4381999",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models.json"
+    },
+    "maps/gef_fild10/models.bin": {
+      "size": 176580,
+      "sha256": "467dfc48f6020af0987277f5b308142eb9626ceed22b4c4f587d1c2ac6aded70",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models.bin"
+    },
+    "maps/gef_fild10/cells.bin": {
+      "size": 1280000,
+      "sha256": "60ee6c7fcfb7ae76410cd63b9b02ce7dd98be8bdce11101cf22e77d97c3627bc",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/cells.bin"
+    },
+    "maps/gef_fild10/heights.bin": {
+      "size": 640000,
+      "sha256": "ea1871a088f4fc4daaddfc1b3fd012f2e2b5854df69555de14fe082bc6441bf5",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/heights.bin"
+    },
+    "maps/gef_fild10/walls.bin": {
+      "size": 62640,
+      "sha256": "a5a9a2652ad4ec9f1f07a8109b842eb5f96230c08c3c1d8dffc8f14fac34f7f7",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/walls.bin"
+    },
+    "maps/gef_fild10/walk.bin": {
+      "size": 160000,
+      "sha256": "abbe44de8070bf3b8d2db1cea0672363636a995707569187b6359a94e4f8fade",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/walk.bin"
+    },
+    "maps/gef_fild10/altitude.bin": {
+      "size": 2560000,
+      "sha256": "12b8346eff03c435b021ef433bcb49c3e4e741e8bc5e81357cddc5651a5f4c5c",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/altitude.bin"
+    },
+    "maps/gef_fild10/atlas.png": {
+      "size": 2313086,
+      "sha256": "bef2615cf0c08fc6f0c50654a3641de2a8b19ed06c1d2d3d11a93a640dd20a08",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/atlas.png"
+    },
+    "maps/gef_fild10/shadow.png": {
+      "size": 86647,
+      "sha256": "760537e7bf0fac0e6f3158ed515de54341f58411f78cd5072075f243bc7c8ee3",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/shadow.png"
+    },
+    "maps/gef_fild10/light.png": {
+      "size": 2269,
+      "sha256": "72f191031a3b84d48375cb4d9fef849ce18c34f5e9ae29a4ea7f710f72cd1729",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/light.png"
+    },
+    "maps/gef_fild10/minimap.png": {
+      "size": 218194,
+      "sha256": "e36192ad52fc36442663e1401e25662f6db0633bb208e99f14c677deb507cca4",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/minimap.png"
+    },
+    "maps/gef_fild10/models/t0.png": {
+      "size": 8268,
+      "sha256": "004e3693ea5f78d984ea68402dae4dfd450f76ad13c2cb320b2dd3e99f63a39a",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t0.png"
+    },
+    "maps/gef_fild10/models/t1.png": {
+      "size": 27254,
+      "sha256": "49bf33aa2fb9438fd9593ee099f30b0212ae80a42f4757e687d493dd52aa8a2a",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t1.png"
+    },
+    "maps/gef_fild10/models/t2.png": {
+      "size": 7862,
+      "sha256": "534fae0d24b786437198758b7ca8808fc6a8875f59721189fe94382c11c4c230",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t2.png"
+    },
+    "maps/gef_fild10/models/t3.png": {
+      "size": 25998,
+      "sha256": "512c83ced27b5c3ed6d946e0d7cb30205fb69a632d90215c2c18931253f23a17",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t3.png"
+    },
+    "maps/gef_fild10/models/t4.png": {
+      "size": 25184,
+      "sha256": "9f83c9c2a63350ccac8a8789e3ac3b4e162888f39bbe95ed629b5e725a137fd9",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t4.png"
+    },
+    "maps/gef_fild10/models/t5.png": {
+      "size": 7849,
+      "sha256": "f1d4885dd7da5e3a4f1add53d8f67aebea5f97c00ec2601efb82470aa0094e1e",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t5.png"
+    },
+    "maps/gef_fild10/models/t6.png": {
+      "size": 4946,
+      "sha256": "8517d602fc9307b83d05d2dfb3f5ed47fb7abc1b4698a6a11dfb3df87baee8d3",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t6.png"
+    },
+    "maps/gef_fild10/models/t7.png": {
+      "size": 2666,
+      "sha256": "56a4c2cd34794493db524b79ad60dd67a44893313544aae4db00ee6f68d60bb4",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t7.png"
+    },
+    "maps/gef_fild10/models/t8.png": {
+      "size": 38054,
+      "sha256": "56628c80f616dd84b855fd90d50dd8f1ce7d3b187d49a0650f9c7609cad6ec91",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t8.png"
+    },
+    "maps/gef_fild10/models/t9.png": {
+      "size": 37649,
+      "sha256": "830c2fc4f55fb688a67c478579afcba05ef6c3eece2814e24f78672f4d08e1d2",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t9.png"
+    },
+    "maps/gef_fild10/models/t10.png": {
+      "size": 50750,
+      "sha256": "1d9d006d844cb85dee1a82db05d45c5f0d6ccfb8faac141e1598cd49d1dbe162",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t10.png"
+    },
+    "maps/gef_fild10/models/t11.png": {
+      "size": 37721,
+      "sha256": "0a056ec112216e3ca146bac08f70eca5e28df668286ee7a0ba7317d455ca622b",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t11.png"
+    },
+    "maps/gef_fild10/models/t12.png": {
+      "size": 37677,
+      "sha256": "355d467e90f98863b7ce71ed8518f4cbaeef01f97675de57b27c843d8c375ee0",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t12.png"
+    },
+    "maps/gef_fild10/models/t13.png": {
+      "size": 6865,
+      "sha256": "a003db9fd3820bbb3e7044043757f1b18988f7c14faa6b2baa14a31b2d7ec25f",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t13.png"
+    },
+    "maps/gef_fild10/models/t14.png": {
+      "size": 10607,
+      "sha256": "be9670c38b818b3f53056c24a65c853cc1d0041932f3d7c316932a65015a7b3b",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t14.png"
+    },
+    "maps/gef_fild10/models/t15.png": {
+      "size": 7904,
+      "sha256": "8a1b444867f28e5c1aeec50aa335ffd3a22c66052c4146dc387be65e519c3485",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t15.png"
+    },
+    "maps/gef_fild10/models/t16.png": {
+      "size": 16222,
+      "sha256": "f4c85364541c2998b53be528df674b9095704e728152c164c751a71519d801d9",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t16.png"
+    },
+    "maps/gef_fild10/models/t17.png": {
+      "size": 47402,
+      "sha256": "3dcf32ce37af266d1d73e5d3ac63ddad8ba269c126a3484bbf3f800edc671938",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t17.png"
+    },
+    "maps/gef_fild10/models/t18.png": {
+      "size": 9923,
+      "sha256": "c5175aa771f74d71dc2cd0f92cec9e1c04b09ddc11abd45c4473d8daa79d6b08",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t18.png"
+    },
+    "maps/gef_fild10/models/t19.png": {
+      "size": 5254,
+      "sha256": "c0d9d3e90d1519dfa2e25660e351d738858666986dce2f39c580cde4ec05bfac",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t19.png"
+    },
+    "maps/gef_fild10/models/t20.png": {
+      "size": 5332,
+      "sha256": "9c1c6829d21d0eb2098f6c389eb2d6a6e68f76736be1d8eb9dfbf8e4b994e058",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t20.png"
+    },
+    "maps/gef_fild10/models/t21.png": {
+      "size": 5330,
+      "sha256": "63834f8c57ed136ddb91b07c6f84ffd85d04d5d3ad6ca31802a6169bcd70b216",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t21.png"
+    },
+    "maps/gef_fild10/models/t22.png": {
+      "size": 5037,
+      "sha256": "d07f1be0fb0c11f361b5f7c29c16573063b7a116255f9c1963c7d45200769c37",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t22.png"
+    },
+    "maps/gef_fild10/models/t23.png": {
+      "size": 30625,
+      "sha256": "4b2e7d4f41e5b4512465e2f9836fbe90a59c73093c917bbd871c58d8e3e9f8e3",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t23.png"
+    },
+    "maps/gef_fild10/models/t24.png": {
+      "size": 7008,
+      "sha256": "d743ae9c7557714c55c23e07bfb2525e909892e1d59349571a9e4cb101589069",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t24.png"
+    },
+    "maps/gef_fild10/models/t25.png": {
+      "size": 7528,
+      "sha256": "92ca79bdf3bc2977c3448f2d941d7945a4d972432a425b73f492f1854c669fcc",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t25.png"
+    },
+    "maps/gef_fild10/models/t26.png": {
+      "size": 2169,
+      "sha256": "02457bafcfcfed2ed40d0d400f5d7744238e182d86ba9c265e3300e304132c65",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t26.png"
+    },
+    "maps/gef_fild10/models/t27.png": {
+      "size": 3387,
+      "sha256": "833ada7d8dd672cba5cc328ef1bf8219343f2536b025011227356012821e2ef4",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t27.png"
+    },
+    "maps/gef_fild10/models/t28.png": {
+      "size": 1391,
+      "sha256": "86edcad11c9280eb9ac1485f3358855a94c7065c815af4162c3c2fbcbb0dbdb3",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t28.png"
+    },
+    "maps/gef_fild10/models/t29.png": {
+      "size": 18305,
+      "sha256": "0156c5489db7467e4a47d587ef7717b919edad465785c65fe1f5da447d6b9da0",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t29.png"
+    },
+    "maps/gef_fild10/models/t30.png": {
+      "size": 48624,
+      "sha256": "361c11ee0a2a4d9c97cb2d0054ba72209fddb9220f5934541ab3e20f5c484392",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t30.png"
+    },
+    "maps/gef_fild10/models/t31.png": {
+      "size": 2654,
+      "sha256": "42313297de41d098e2cd41dde1c514ab46a4716ac10ac87c322f3b8cbe0870a4",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t31.png"
+    },
+    "maps/gef_fild10/models/t32.png": {
+      "size": 17007,
+      "sha256": "ed8cf2dc75b96c884ba9012e11b16a0b9c9f259ce99e99316ec1e0e02d896145",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t32.png"
+    },
+    "maps/gef_fild10/models/t33.png": {
+      "size": 42765,
+      "sha256": "cd4be7dde025a3d9a53772babcc969268215fbd2bbb8f1a3c92086f0017fa13f",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t33.png"
+    },
+    "maps/gef_fild10/models/t34.png": {
+      "size": 16750,
+      "sha256": "30139212a13e91a1964d23a52dfa67bd778a13ddebd30c14074d2998e8393d4f",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t34.png"
+    },
+    "maps/gef_fild10/models/t35.png": {
+      "size": 3496,
+      "sha256": "2fa9a0bd44816d82b2269a9d3fdaa391191a9b8494c430cd9c3d23357d1782aa",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t35.png"
+    },
+    "maps/gef_fild10/models/t36.png": {
+      "size": 8672,
+      "sha256": "65964b52e4966bb0f420a2a686cb4d59cf11830c98d350e549d0561f3294ff1b",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t36.png"
+    },
+    "maps/gef_fild10/models/t37.png": {
+      "size": 3539,
+      "sha256": "7c7c5e175cb333f3fd44cbc0a9466a89f738e7828393b8f01da7a1acead44725",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t37.png"
+    },
+    "maps/gef_fild10/models/t38.png": {
+      "size": 10834,
+      "sha256": "76570c821c6dcce83018549c35c5a155fc7fa5d9505529baf61dd4715e002065",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t38.png"
+    },
+    "maps/gef_fild10/models/t39.png": {
+      "size": 32493,
+      "sha256": "4b6685a534f87091d7ca44f12450743415ee5d9fb792d5b3fa2176017e9e28d6",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t39.png"
+    },
+    "maps/gef_fild10/models/t40.png": {
+      "size": 49881,
+      "sha256": "6181f95cdedc4619f9c5b2a85d59d034367829b7f6b5717345725a1d5c65c718",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t40.png"
+    },
+    "maps/gef_fild10/models/t41.png": {
+      "size": 43114,
+      "sha256": "cbb78a237514e0a784214170795e312294e44c01cf35f9577e08a9d37ae3f657",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t41.png"
+    },
+    "maps/gef_fild10/models/t42.png": {
+      "size": 58649,
+      "sha256": "c9b5ccb0231c2e602262e683657fd960fe33dccdf7dd8746b28972ea878a49e0",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t42.png"
+    },
+    "maps/gef_fild10/models/t43.png": {
+      "size": 45777,
+      "sha256": "218b546bd136ca8dc8a8e0e3ac3d2b9fbe24b3148a650b26edaf4340854a9179",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t43.png"
+    },
+    "maps/gef_fild10/models/t44.png": {
+      "size": 52168,
+      "sha256": "8aa2026b061a9bee5b86cd7e6aadbe1f85dabf67e9471570037ef402e5f1b013",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t44.png"
+    },
+    "maps/gef_fild10/models/t45.png": {
+      "size": 49979,
+      "sha256": "f81cc06e2802dfad097400a1e41487abc51357feb35e5e0a2b36aff5af3cef3a",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t45.png"
+    },
+    "maps/gef_fild10/models/t46.png": {
+      "size": 53297,
+      "sha256": "88e0bb050bc228a578d2279b179cadc24cc26151786cbe9e269e6d342a832444",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t46.png"
+    },
+    "maps/gef_fild10/models/t47.png": {
+      "size": 52655,
+      "sha256": "fb48fdf14824647fbe7e54f1f28ef182cb10e05797d29a1135dae5192adba34f",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t47.png"
+    },
+    "maps/gef_fild10/models/t48.png": {
+      "size": 5642,
+      "sha256": "5495589b6e61c90a13a68770158848e06ac96f3abe0f7ce21c89ef8b1f854b7d",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t48.png"
+    },
+    "maps/gef_fild10/models/t49.png": {
+      "size": 52183,
+      "sha256": "af36134e0a64679753a7770e89a3c7f768dbfaacf2e625cc31bf2e0e0b42753f",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t49.png"
+    },
+    "maps/gef_fild10/models/t50.png": {
+      "size": 101,
+      "sha256": "3ca197dd2db6eec8763db0e2b8c0cf10d9965a49dad142b598f2c81200fd072a",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t50.png"
+    },
+    "maps/gef_fild10/models/t51.png": {
+      "size": 22215,
+      "sha256": "1feb9af6eec094e03c07b8cbdbdfa35a3d89f867ccaf6d1c7f744141d665d0fc",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t51.png"
+    },
+    "maps/gef_fild10/models/t52.png": {
+      "size": 42700,
+      "sha256": "28fe4bce0935ef23d6be1ce58ac6cc0326ab7ff30fc1fd96cdbf6f6172c30f73",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t52.png"
+    },
+    "maps/gef_fild10/models/t53.png": {
+      "size": 49305,
+      "sha256": "e7bedb608bd2d743274559ab9f6437ea63d1d60ad5f5f9837e28fe376b27a468",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t53.png"
+    },
+    "maps/gef_fild10/models/t54.png": {
+      "size": 47715,
+      "sha256": "5da278a1432a59758a3a62f15d97c11fc5b7a6b0da5f29419b928594a7ffdfac",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t54.png"
+    },
+    "maps/gef_fild10/models/t55.png": {
+      "size": 45105,
+      "sha256": "350dadcd23d469bc62ac3daa83708546a7a5913d59dfa2a784446bfdc196ee45",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t55.png"
+    },
+    "maps/gef_fild10/models/t56.png": {
+      "size": 12103,
+      "sha256": "9fd3583ba59aa69568ca0ddf23fcd1aebe03f47c9f1e0b61f0a2666d8115aeac",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t56.png"
+    },
+    "maps/gef_fild10/models/t57.png": {
+      "size": 12533,
+      "sha256": "33675d3dcb6b32ef580476bf26aee5313bac3b76b5a5d46c0a1543c641a7f896",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t57.png"
+    },
+    "maps/gef_fild10/models/t58.png": {
+      "size": 10570,
+      "sha256": "9997db2a5fe8aa676ece9af07390f1d66e4ee0ac59bbeb939d1d2f771f1814b1",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t58.png"
+    },
+    "maps/gef_fild10/models/t59.png": {
+      "size": 4073,
+      "sha256": "cb92d91d81ccba97414c8ffffb34f419bec9f70347e53503549661e6cca32aca",
+      "category": "maps",
+      "source_url": "https://ro.philforge.com/assets/maps/gef_fild10/models/t59.png"
+    },
+    "sprites/pyramid/mummy.json": {
+      "size": 3582,
+      "sha256": "bd9a3632318977df973b69eb3a28f315f30874a1b77f9aa33c497d546fd39399",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/pyramid/mummy.json"
+    },
+    "sprites/pyramid/mummy.png": {
+      "size": 34803,
+      "sha256": "cb953bf8b14fdbe7f729814cb732eca0784ea8da1fd611bf471c5acbdafcb90b",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/pyramid/mummy.png"
+    },
+    "sprites/pyramid/ancient_mummy.json": {
+      "size": 3843,
+      "sha256": "9415d93850448907a318af354bdeae5395b1195828cebf8e540543fdc1ea481e",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/pyramid/ancient_mummy.json"
+    },
+    "sprites/pyramid/ancient_mummy.png": {
+      "size": 44363,
+      "sha256": "625ee0a7ee664bb56eb52ebd5a09aa58fc3efbe04e1db2114988c526b28843b0",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/pyramid/ancient_mummy.png"
+    },
+    "sprites/pyramid/isis.json": {
+      "size": 3491,
+      "sha256": "02b392660c9f145a8d7a1da5ad41e218d787be94b89dc1c68a06b754878b2794",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/pyramid/isis.json"
+    },
+    "sprites/pyramid/isis.png": {
+      "size": 85279,
+      "sha256": "2e5a922433f6f30b6775c40cb0f19a8c1b146f011b25bc4c31cdad00d9c1b8d6",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/pyramid/isis.png"
+    },
+    "sprites/pyramid/matyr.json": {
+      "size": 4879,
+      "sha256": "9e5752c04c1bdb2def36f948b70f49c005b10747325318c3dc70f8a8fbba35c8",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/pyramid/matyr.json"
+    },
+    "sprites/pyramid/matyr.png": {
+      "size": 26084,
+      "sha256": "65e5d492dee2c29fb61a78001188a03ad7fd51600134f9f185eeb4c08652e4b6",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/pyramid/matyr.png"
+    },
+    "sprites/pyramid/mimic.json": {
+      "size": 6162,
+      "sha256": "c751ad2933acb2d50d73ed07dd90b9cf8f386315dd37ea9da5c767d264edcdbf",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/pyramid/mimic.json"
+    },
+    "sprites/pyramid/mimic.png": {
+      "size": 249704,
+      "sha256": "48bd535827048f829cf8e8d360943ddd30481567630bbdefdb12a6c8421f7015",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/pyramid/mimic.png"
+    },
+    "sprites/pyramid/fx_pyramid_blackbubble.json": {
+      "size": 306,
+      "sha256": "cea93a781a547531475503691db4b7e310f8a345b344083997139e407c35ac16",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/pyramid/fx_pyramid_blackbubble.json"
+    },
+    "sprites/pyramid/fx_pyramid_blackbubble.png": {
+      "size": 2186,
+      "sha256": "2bd62cd338eed9d647718871606d023bc29e1fccf366d02049d2a865efa25c4a",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/pyramid/fx_pyramid_blackbubble.png"
+    },
+    "sprites/orc_village/orc_baby.json": {
+      "size": 4410,
+      "sha256": "4fcc243570b66cbffd53df9a0126bf4dd8e303980c8c607220602fa738febbbb",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/orc_village/orc_baby.json"
+    },
+    "sprites/orc_village/orc_baby.png": {
+      "size": 49921,
+      "sha256": "cbd7bd44cdf693afbf2491484732b8cd75b0f9c0e98775bc1124bb958411d655",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/orc_village/orc_baby.png"
+    },
+    "sprites/orc_village/orc_archer.json": {
+      "size": 5562,
+      "sha256": "a84b84cdde98a81d529eb93eeb1b94ede4fdcdc60fe6ea24180456996b684d89",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/orc_village/orc_archer.json"
+    },
+    "sprites/orc_village/orc_archer.png": {
+      "size": 113193,
+      "sha256": "d75a2c9a84eeba6d0510b6ffbb7c43757dd61b4e16ae54de237e5de0a845b9d4",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/orc_village/orc_archer.png"
+    },
+    "sprites/labyrinth/side_winder.json": {
+      "size": 3124,
+      "sha256": "887e5fb76f20cb329889901754149256f910d6d7526eba32842d5722191781d2",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/labyrinth/side_winder.json"
+    },
+    "sprites/labyrinth/side_winder.png": {
+      "size": 11444,
+      "sha256": "2b83b2e845573fcd8c30dc5a0f96f34effb8e62a176849aca0feab86d89c4eaf",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/labyrinth/side_winder.png"
+    },
+    "sprites/labyrinth/hunter_fly.json": {
+      "size": 4880,
+      "sha256": "d36fdedef584e43bc21bf828187bd776e480927455721dac57de082bde1cc84c",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/labyrinth/hunter_fly.json"
+    },
+    "sprites/labyrinth/hunter_fly.png": {
+      "size": 10863,
+      "sha256": "ddf713ab4313d6ce0afc0721128701f3a1fc0709e5c6e82715077cf4f44152b2",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/labyrinth/hunter_fly.png"
+    },
+    "sprites/labyrinth/mantis.json": {
+      "size": 8746,
+      "sha256": "da0dcfdb4cab93c7890c59b44e0cd39ea74b541230548d601825ef5f67a240aa",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/labyrinth/mantis.json"
+    },
+    "sprites/labyrinth/mantis.png": {
+      "size": 62736,
+      "sha256": "edebdf4435bb4c046230d50905760e71588e03b4c3fbe6f9fe18b333682ab374",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/labyrinth/mantis.png"
+    },
+    "sprites/labyrinth/stem_worm.json": {
+      "size": 2308,
+      "sha256": "8bd3859ad54836abf4ddaf8c10de52049df218a9bb0cd95eb09cef963cf47f15",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/labyrinth/stem_worm.json"
+    },
+    "sprites/labyrinth/stem_worm.png": {
+      "size": 12054,
+      "sha256": "23a3931b002eac1f53ed1db258c672eb72d1cbdeeaacd2e1d9326495914d8db3",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/labyrinth/stem_worm.png"
+    },
+    "sprites/labyrinth/killer_mantis.json": {
+      "size": 7754,
+      "sha256": "f98ba23f8b4f391f2f25315b235eed518ecba1e0c579c14ab8aa1118221ca271",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/labyrinth/killer_mantis.json"
+    },
+    "sprites/labyrinth/killer_mantis.png": {
+      "size": 76067,
+      "sha256": "c967233fe7e764d45c1dd68a78a80e7603c7f2b98de69b404431e2c779053666",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/labyrinth/killer_mantis.png"
+    },
+    "sprites/labyrinth/baphomet_jr.json": {
+      "size": 2779,
+      "sha256": "f3b165ed14519142202a8e3f0b6e6a850b3b20458c3206de274a05d3e8bfdd16",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/labyrinth/baphomet_jr.json"
+    },
+    "sprites/labyrinth/baphomet_jr.png": {
+      "size": 17311,
+      "sha256": "6fcc6ce594e12964509b696a17bbf4109f2bc02e0c6f9b7ad4155228fef08c23",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/labyrinth/baphomet_jr.png"
+    },
+    "sprites/glast_heim/ghoul.json": {
+      "size": 10902,
+      "sha256": "fb865b3d45a067c3cc922790953dc84a4dbdd527a9e3e2169d532d47b832b27e",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/glast_heim/ghoul.json"
+    },
+    "sprites/glast_heim/ghoul.png": {
+      "size": 167717,
+      "sha256": "907b49e37857db032d116f552f900bfdd2660e0aaf1b27cdaa23a99dbc74f497",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/glast_heim/ghoul.png"
+    },
+    "sprites/glast_heim/wraith.json": {
+      "size": 6735,
+      "sha256": "a693e5bbd90157e967e463eeccbadd53a2c322537c448851d524a3818ef2957a",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/glast_heim/wraith.json"
+    },
+    "sprites/glast_heim/wraith.png": {
+      "size": 563306,
+      "sha256": "edfdb06a9a0728e80962571b8db3e61ce186e7b56a16db19bd581b28b4872b6f",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/glast_heim/wraith.png"
+    },
+    "sprites/glast_heim/khalitzburg.json": {
+      "size": 8207,
+      "sha256": "a4fd986c7aa423f2c7c90084aa8e1afb8c3ace2067c1f69014a174867cc3fd65",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/glast_heim/khalitzburg.json"
+    },
+    "sprites/glast_heim/khalitzburg.png": {
+      "size": 243228,
+      "sha256": "16604df1f5e3fff5bdeac66d9e1be5c696a459c2b8a7f32d77b9fafaecba1800",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/glast_heim/khalitzburg.png"
+    },
+    "sprites/glast_heim/abysmal_knight.json": {
+      "size": 7681,
+      "sha256": "d997119207978239f0fb30301da0d8dd3c13174556f92d347ac80da487fd4c79",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/glast_heim/abysmal_knight.json"
+    },
+    "sprites/glast_heim/abysmal_knight.png": {
+      "size": 2019158,
+      "sha256": "94da295f0e699656f9f264653a3a2750606468a26cff92ab0f2d420c898a734e",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/glast_heim/abysmal_knight.png"
+    },
+    "sprites/glast_heim/dark_lord.json": {
+      "size": 7723,
+      "sha256": "6b159727141b6a7f66c99aaff048436c78510b50ec59c2f3787c2063ee8143ad",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/glast_heim/dark_lord.json"
+    },
+    "sprites/glast_heim/dark_lord.png": {
+      "size": 510955,
+      "sha256": "1106678d7a2a017cc10b9c97e826a201e72b568916d3f7481290ae687cde68b0",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/glast_heim/dark_lord.png"
+    },
+    "sprites/story/npc_princess_traveler.json": {
+      "size": 1817,
+      "sha256": "b9d4c9db2e2386d0d21ede551ddefbf3424d1237eb81f640038f298ac4fd9804",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/story/npc_princess_traveler.json"
+    },
+    "sprites/story/npc_princess_traveler.png": {
+      "size": 45808,
+      "sha256": "18804a8344dff9438d1d2a115328de52ebd3ac66a7a66e672a0e4d5e4c2ce011",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/story/npc_princess_traveler.png"
+    },
+    "sprites/pyramid/osiris.json": {
+      "size": 4382,
+      "sha256": "f2619078fcbad605e29a993f9b2461b2dafb7f05e571d8b7e10b9fd3f00ba061",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/pyramid/osiris.json"
+    },
+    "sounds/pyramid/pyramid_mummy_move1.wav": {
+      "size": 93802,
+      "sha256": "482233d40019285c3e2edbb3d5229bbdbff9d683be63faa574bdb874361e0c64",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/pyramid/pyramid_mummy_move1.wav"
+    },
+    "sounds/pyramid/pyramid_mummy_move2.wav": {
+      "size": 106460,
+      "sha256": "a1facf40bd8b2311bd16e2d7a3f7d41f6cf819ebf6a0b91784ce592ab70bcedb",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/pyramid/pyramid_mummy_move2.wav"
+    },
+    "sounds/pyramid/pyramid_mummy_attack.wav": {
+      "size": 25078,
+      "sha256": "3ab892d8f6a4aed6e4626a1448a19673fb872468821a8b5e216da506abcd723a",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/pyramid/pyramid_mummy_attack.wav"
+    },
+    "sounds/monster_clothes.wav": {
+      "size": 15690,
+      "sha256": "62756398fd42b8ddc5aa596815f4a7f10a1fcfd1579fc8a5ead802d899df6874",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/monster_clothes.wav"
+    },
+    "sounds/pyramid/pyramid_mummy_damage.wav": {
+      "size": 22792,
+      "sha256": "43dd04ef1da99d8b8dd37a6fc3a0a7c7c7e3777ffc4fcb0bd862ce16683b89e9",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/pyramid/pyramid_mummy_damage.wav"
+    },
+    "sounds/pyramid/pyramid_mummy_die.wav": {
+      "size": 48572,
+      "sha256": "5f60105edc9d6d48b2e8cd480800ceda51e50530cf20553f7b9d5f189a806737",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/pyramid/pyramid_mummy_die.wav"
+    },
+    "sounds/pyramid/pyramid_isis_attack.wav": {
+      "size": 15012,
+      "sha256": "23227c6b697e23171b4c06aef523a4528fef26755c17250aa1afe831b2dfc42e",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/pyramid/pyramid_isis_attack.wav"
+    },
+    "sounds/pyramid/pyramid_isis_damage.wav": {
+      "size": 18310,
+      "sha256": "fa02bd451e3941b50f0abc35cf140d245cd9b98246ca8df85801f00d8f2b1128",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/pyramid/pyramid_isis_damage.wav"
+    },
+    "sounds/pyramid/pyramid_isis_die.wav": {
+      "size": 38918,
+      "sha256": "1448037511151d0b331b31d040d424cf8f91d53e7d3d1e9644b6b92b8c3fdd90",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/pyramid/pyramid_isis_die.wav"
+    },
+    "sounds/pyramid/pyramid_matyr_move.wav": {
+      "size": 18736,
+      "sha256": "15b622c470dab69d392d7e80cc2b47369786b1cf47f3d248eb7eb6815b950bcf",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/pyramid/pyramid_matyr_move.wav"
+    },
+    "sounds/pyramid/pyramid_matyr_attack.wav": {
+      "size": 10916,
+      "sha256": "c32b3677471feaf78078402af19c92c29c0e1894901f9d8b2ad357c0d747fd3d",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/pyramid/pyramid_matyr_attack.wav"
+    },
+    "sounds/monster_feather.wav": {
+      "size": 13786,
+      "sha256": "c5a1f3833245dfa45ab9ec11feba5cce836d2fda4dcbc3cd1a0e26a5f1f16ae3",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/monster_feather.wav"
+    },
+    "sounds/pyramid/pyramid_matyr_damage.wav": {
+      "size": 20882,
+      "sha256": "67e7506176db0b8fba8bce9ff6ff3b7cbb5f1650e94d0c9f29a95e83793817b8",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/pyramid/pyramid_matyr_damage.wav"
+    },
+    "sounds/pyramid/pyramid_matyr_die.wav": {
+      "size": 7120,
+      "sha256": "00c6a42e782b01041d74dec8cba5bc340acccd3643a7e765f15c07b95f22003e",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/pyramid/pyramid_matyr_die.wav"
+    },
+    "sounds/pyramid/pyramid_mimic_move.wav": {
+      "size": 29614,
+      "sha256": "d70a9a3c68dd2e1e49955bdef7cfcba258725b6ca1cb13a131a4ce99ecab5984",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/pyramid/pyramid_mimic_move.wav"
+    },
+    "sounds/pyramid/pyramid_mimic_attack.wav": {
+      "size": 21232,
+      "sha256": "91fef7fa40245ef0edb444db55ea22d6d4433f318f02fbd7132bac0a8ca921aa",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/pyramid/pyramid_mimic_attack.wav"
+    },
+    "sounds/pyramid/pyramid_monster_metal.wav": {
+      "size": 16208,
+      "sha256": "0290a64adcd5546fbd0baec0abbbc34dfe6c3223e2d8df9a8f1358939112b74f",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/pyramid/pyramid_monster_metal.wav"
+    },
+    "sounds/pyramid/pyramid_mimic_die2.wav": {
+      "size": 61298,
+      "sha256": "f43bbd76df4c876771e0debe830c09857a2028e4a05c27b9c1ee9127c9e04593",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/pyramid/pyramid_mimic_die2.wav"
+    },
+    "sounds/pyramid/pyramid_mimic_die1.wav": {
+      "size": 21780,
+      "sha256": "1132f016bf30bfdbd85cf9affb2e7f93351eeef3496c20797d48479a5295718c",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/pyramid/pyramid_mimic_die1.wav"
+    },
+    "sounds/osiris_attack1.wav": {
+      "size": 18438,
+      "sha256": "9a755bae51c32431917a32f06fe217df518114a4b4cfc121f97d3ea440bf7793",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/osiris_attack1.wav"
+    },
+    "sounds/osiris_attack2.wav": {
+      "size": 12160,
+      "sha256": "40041ab26e0957a18e62ecf15a6e9c3177bfae938fb80c4259f8f77c45108781",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/osiris_attack2.wav"
+    },
+    "sounds/osiris_damage.wav": {
+      "size": 28760,
+      "sha256": "ad25ae9c0356cc22cccc6f63b8c9758951a4c3a3e14e0d6fcbae42d20662304e",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/osiris_damage.wav"
+    },
+    "sounds/osiris_die.wav": {
+      "size": 36426,
+      "sha256": "4a73d835845ca5a2b8e783c81ff16db6a5176dbc2bfaf70a98d28d24c540ea4f",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/osiris_die.wav"
+    },
+    "sounds/tarou_stand.wav": {
+      "size": 12972,
+      "sha256": "85e9a6df9559f3dc167093f166dc4f9ebb547ebc58017cc158523c0c268a09cd",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/tarou_stand.wav"
+    },
+    "sounds/orc_village/orc_village_orc_baby_move.wav": {
+      "size": 4692,
+      "sha256": "9ca32aaac4e151431b5a62be442e95f559828a53c9e679f15903845b78568af5",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/orc_village/orc_village_orc_baby_move.wav"
+    },
+    "sounds/orc_village/orc_village_orc_baby_attack.wav": {
+      "size": 5660,
+      "sha256": "eaa77c597987a412d19fb0434b4fbd1e5a1ae7b0666b2bbcf7443d3e6bb17000",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/orc_village/orc_village_orc_baby_attack.wav"
+    },
+    "sounds/orc_village/orc_village_orc_baby_damage.wav": {
+      "size": 21626,
+      "sha256": "055160f17ca3516ebfb797510cdeb178d38efd8a78babb2949ccd1c24a3195a0",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/orc_village/orc_village_orc_baby_damage.wav"
+    },
+    "sounds/orc_village/orc_village_orc_baby_die.wav": {
+      "size": 18908,
+      "sha256": "4a3fd85b4bb8fa3345fcf6a47026235cb99e9d740d52be5f2a92a1a519e4f0cf",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/orc_village/orc_village_orc_baby_die.wav"
+    },
+    "sounds/ork_warrior_breath.wav": {
+      "size": 32240,
+      "sha256": "c4bd352c8837876373def0782477889472eb6cd2f5b63c825a777acbb05e9814",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/ork_warrior_breath.wav"
+    },
+    "sounds/ork_warrior_step1.wav": {
+      "size": 14806,
+      "sha256": "349a94fc4ba21840466792b5f17c883166f434b51056368c950a8af35050ca11",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/ork_warrior_step1.wav"
+    },
+    "sounds/ork_warrior_step2.wav": {
+      "size": 13392,
+      "sha256": "13dc2ef7f8c55f9d07476f9d0e9599649d0f36162e99374aaa6877951552735b",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/ork_warrior_step2.wav"
+    },
+    "sounds/orc_village/orc_village_orc_archer_attack.wav": {
+      "size": 27752,
+      "sha256": "0ad8f06a4e6a4d27daacc085ea70fdc345f676ee5a9d424d72623f8c15f24ea1",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/orc_village/orc_village_orc_archer_attack.wav"
+    },
+    "sounds/monster_woodenmail.wav": {
+      "size": 20714,
+      "sha256": "60e5db8466f14fc4b0e6dc652296eb83704b5ada1c4e10e4dec002aae14dc951",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/monster_woodenmail.wav"
+    },
+    "sounds/ork_warrior_damage.wav": {
+      "size": 16054,
+      "sha256": "b52048196f82f8c5e6662b4e9b7532e140563a02af6799c3ed9d31791b870265",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/ork_warrior_damage.wav"
+    },
+    "sounds/ork_warrior_die1.wav": {
+      "size": 36848,
+      "sha256": "5039bcb6b7a3bbb180f91a54f7a6ca091259ab980228c61dbb5179b2fe0650dd",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/ork_warrior_die1.wav"
+    },
+    "sounds/anacondaq_move.wav": {
+      "size": 22602,
+      "sha256": "62eacd6dd5eb4d737aee888f0791c30fbf0f1c7b6316dcc2a8444bb44f3d1628",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/anacondaq_move.wav"
+    },
+    "sounds/anacondaq_attack.wav": {
+      "size": 19216,
+      "sha256": "8695628422dca05454a3227c63e7df164fafc97a78ebe81fcf2aea853bd464ee",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/anacondaq_attack.wav"
+    },
+    "sounds/monster_reptiles.wav": {
+      "size": 10016,
+      "sha256": "a379a6ed889049e70d46ab0c652c90a015980693f7fd243955edef24c9c04621",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/monster_reptiles.wav"
+    },
+    "sounds/anacondaq_damage.wav": {
+      "size": 19862,
+      "sha256": "e92b81f19c0aa0f41999cb9fc55e8b41ce35b4b55e540bc5fb36fa48ee4781e1",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/anacondaq_damage.wav"
+    },
+    "sounds/anacondaq_die.wav": {
+      "size": 31280,
+      "sha256": "6c4436bec65efd24628dc75419196e49630e9ca35fe65f122488164415075b09",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/anacondaq_die.wav"
+    },
+    "sounds/chocho_stand.wav": {
+      "size": 58516,
+      "sha256": "11402d292beb23f59ecf1f9b675fa804e07367c5f41e7eca3ac6901f8317c732",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/chocho_stand.wav"
+    },
+    "sounds/chocho_attack.wav": {
+      "size": 36886,
+      "sha256": "5167b457da09e5ce739152bab3394baf2a5505676faf7500f417233a13c359d7",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/chocho_attack.wav"
+    },
+    "sounds/chocho_damage.wav": {
+      "size": 12216,
+      "sha256": "ff144210155a7fe041956a8e2a7360b356c8aeef4a427f9125b8bb237313b4c8",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/chocho_damage.wav"
+    },
+    "sounds/chocho_die.wav": {
+      "size": 25886,
+      "sha256": "8c13af120ccd01d54add94191ea28e8883faa3f5d1482de7745d018bdbc6397c",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/chocho_die.wav"
+    },
+    "sounds/labyrinth/labyrinth_mantis_move.wav": {
+      "size": 6784,
+      "sha256": "df1bc9b11cad9f780c668a204cebab03fca31ea7b5239dc823d3662e1796bd00",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/labyrinth/labyrinth_mantis_move.wav"
+    },
+    "sounds/labyrinth/labyrinth_mantis_attack.wav": {
+      "size": 11224,
+      "sha256": "72df184e978153f2b8545cf9ece05b52ac9e096c6a4fb3072775daf562552fa0",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/labyrinth/labyrinth_mantis_attack.wav"
+    },
+    "sounds/monster_insect.wav": {
+      "size": 10988,
+      "sha256": "930e7b8ff71c04e8df990b3495df0e43dda8298dd4269efbb53f12ac3bdbfadf",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/monster_insect.wav"
+    },
+    "sounds/labyrinth/labyrinth_mantis_die.wav": {
+      "size": 13788,
+      "sha256": "4ef017c0f24a3baa845852bc238b154f46292992d700c4e2cec1d545034b7b6f",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/labyrinth/labyrinth_mantis_die.wav"
+    },
+    "sounds/worm_tail_attack.wav": {
+      "size": 11746,
+      "sha256": "302f5336c97c332b7a3fc801079693035a5948d897ba23f32319cc546ef2e481",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/worm_tail_attack.wav"
+    },
+    "sounds/labyrinth/labyrinth_worm_tail_damage.wav": {
+      "size": 1410,
+      "sha256": "4214609e9f33b441ae1514a2a56779c85e4c31d355e5b6ee95ae6fb2855143dd",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/labyrinth/labyrinth_worm_tail_damage.wav"
+    },
+    "sounds/worm_tail_die.wav": {
+      "size": 11898,
+      "sha256": "ef65d2f8cc4b1fafb1fb155a2c133a1d227013a86fbba18addc0af7b67121977",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/worm_tail_die.wav"
+    },
+    "sounds/labyrinth/labyrinth_baphomet__breath.wav": {
+      "size": 56262,
+      "sha256": "5957bf20af2f7767d7babb706f9f5cf2d04827be6cb78908ab1705b954b0d030",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/labyrinth/labyrinth_baphomet__breath.wav"
+    },
+    "sounds/labyrinth/labyrinth_baphomet__attack.wav": {
+      "size": 13724,
+      "sha256": "52eb4218c085b854d4b1b9bb74a30681df0da584037bd4d2c443f393756afd5b",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/labyrinth/labyrinth_baphomet__attack.wav"
+    },
+    "sounds/labyrinth/labyrinth_baphomet__damage.wav": {
+      "size": 15096,
+      "sha256": "835d71630629007e01bc97556b06af9821c2d25d0e272ea69585897b41263cdd",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/labyrinth/labyrinth_baphomet__damage.wav"
+    },
+    "sounds/labyrinth/labyrinth_baphomet__die.wav": {
+      "size": 79780,
+      "sha256": "e2d41db7c57de4e864d40fca76acc194e99490ac5e17e7d70f2ef187767465e5",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/labyrinth/labyrinth_baphomet__die.wav"
+    },
+    "sounds/ghoul_step1.wav": {
+      "size": 12118,
+      "sha256": "66e3d32d7818350d20b5837597ace06b722eec886a0e8769b687ce9bd29584c3",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/ghoul_step1.wav"
+    },
+    "sounds/ghoul_step2.wav": {
+      "size": 13904,
+      "sha256": "4f86dc2eeb0017c922c2104c73fdffda8d7ce28f2b539f0abb04a8bddfca3664",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/ghoul_step2.wav"
+    },
+    "sounds/ghoul_attack3.wav": {
+      "size": 27212,
+      "sha256": "afdc5b325394b8ff8cbadf306404b1d7d3ef3d2f8961d2622ed280772bcd5d80",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/ghoul_attack3.wav"
+    },
+    "sounds/ghoul_attack4.wav": {
+      "size": 15144,
+      "sha256": "566226ca42fe585e1ba0bd3746537b83f31f90593b20b045739470822c10621f",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/ghoul_attack4.wav"
+    },
+    "sounds/glast_heim/glast_heim_monster_zombie.wav": {
+      "size": 7630,
+      "sha256": "f44c8772b467e0edbfe2be6366ec6ce9aba19e4cd6e99a6d73f1b6ae211108af",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/glast_heim/glast_heim_monster_zombie.wav"
+    },
+    "sounds/ghoul_damage.wav": {
+      "size": 24432,
+      "sha256": "60efb4494a237e3772ea7e099187262be48c455a8e5de917e829f345de965f46",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/ghoul_damage.wav"
+    },
+    "sounds/ghoul_die1.wav": {
+      "size": 40626,
+      "sha256": "656f7b0dbb01f2d99a5873a807e334f26f96a71c6652a06ea55881e6ba0ee0d0",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/ghoul_die1.wav"
+    },
+    "sounds/ghoul_die2.wav": {
+      "size": 11246,
+      "sha256": "4b428ef9f5005f2b35eb78553851acd95d9bc72c28ee0df48c303b7d4e16fe58",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/ghoul_die2.wav"
+    },
+    "sounds/glast_heim/glast_heim_wraith_attack.wav": {
+      "size": 48262,
+      "sha256": "ae6105bacad2dc12433ffd2cbf6b130c8bfe22a0e41bb56153ff5bc07e590dcb",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/glast_heim/glast_heim_wraith_attack.wav"
+    },
+    "sounds/glast_heim/glast_heim_wraith_die.wav": {
+      "size": 117168,
+      "sha256": "a8bcea13d3e8427db00a919f10dc29d8af6068dc6e001729f16e1754f9331cf8",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/glast_heim/glast_heim_wraith_die.wav"
+    },
+    "sounds/glast_heim/glast_heim_khalitzburg_move.wav": {
+      "size": 46956,
+      "sha256": "d9b2930ac18def8c06991614a74fad68cffc578dd7649e9c6b6face27a04c343",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/glast_heim/glast_heim_khalitzburg_move.wav"
+    },
+    "sounds/glast_heim/glast_heim_khalitzburg_attack.wav": {
+      "size": 39854,
+      "sha256": "d08a94e3be9cf7bc64eda88c77f5848b83eb9aaa520dc2da467f59f3199f2e30",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/glast_heim/glast_heim_khalitzburg_attack.wav"
+    },
+    "sounds/glast_heim/glast_heim_monster_metal.wav": {
+      "size": 16208,
+      "sha256": "0290a64adcd5546fbd0baec0abbbc34dfe6c3223e2d8df9a8f1358939112b74f",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/glast_heim/glast_heim_monster_metal.wav"
+    },
+    "sounds/attack_dagger.wav": {
+      "size": 4582,
+      "sha256": "9f75af63360c3e8a9724d7a4ef58aed89c9e6c86980efe0539a217f0b8e3301b",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/attack_dagger.wav"
+    },
+    "sounds/glast_heim/glast_heim_khalitzburg_die.wav": {
+      "size": 64940,
+      "sha256": "0a2f6c53af0907b8e3c0b8e6bf1f36cda14444ff240e1dcca2ea7b49291a2d2f",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/glast_heim/glast_heim_khalitzburg_die.wav"
+    },
+    "sounds/glast_heim/glast_heim_knight_of_abyss_stand.wav": {
+      "size": 49708,
+      "sha256": "129d5b98a619f6f6b4adc8f54980ee445e21c572219bc47446ddb05c14e270cf",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/glast_heim/glast_heim_knight_of_abyss_stand.wav"
+    },
+    "sounds/glast_heim/glast_heim_knight_of_abyss_move.wav": {
+      "size": 124338,
+      "sha256": "4af9e147f88a9643e3eb32a419db3cdcbc707eaaa7203b77ac127eb307f8f842",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/glast_heim/glast_heim_knight_of_abyss_move.wav"
+    },
+    "sounds/glast_heim/glast_heim_knight_of_abyss_attack1.wav": {
+      "size": 62128,
+      "sha256": "827e2945fadc6541c551eba631327824d4f4c24bbd3ad1d0cc1563f7caa80fdc",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/glast_heim/glast_heim_knight_of_abyss_attack1.wav"
+    },
+    "sounds/glast_heim/glast_heim_knight_of_abyss_attack2.wav": {
+      "size": 25388,
+      "sha256": "41535bef232ea192e46cf001e07b14879c328cbe0ccd41c5fc254b57118e7ceb",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/glast_heim/glast_heim_knight_of_abyss_attack2.wav"
+    },
+    "sounds/glast_heim/glast_heim_knight_of_abyss_die.wav": {
+      "size": 84908,
+      "sha256": "440515831fa801d2ec33547bade7ad64c332762acd7af8b42f7fb2869de515c0",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/glast_heim/glast_heim_knight_of_abyss_die.wav"
+    },
+    "sounds/glast_heim/glast_heim_dark_lord_stand.wav": {
+      "size": 45532,
+      "sha256": "f49ed186a56c7127f09a6b336fd57c40436a21ed77631cc285581ea96a47c3c9",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/glast_heim/glast_heim_dark_lord_stand.wav"
+    },
+    "sounds/glast_heim/glast_heim_dark_lord_attack.wav": {
+      "size": 25798,
+      "sha256": "5d31f6a46121e84c96dd910db53841e7888911c08fc46457796f2b73ad2b75d7",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/glast_heim/glast_heim_dark_lord_attack.wav"
+    },
+    "sounds/glast_heim/glast_heim_dark_lord_damage.wav": {
+      "size": 30660,
+      "sha256": "e68618d5c90e3fbd6dc8f237b3a02c4ce415d87ea2c4d3c58074879418dd2b75",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/glast_heim/glast_heim_dark_lord_damage.wav"
+    },
+    "sounds/glast_heim/glast_heim_dark_lord_die.wav": {
+      "size": 106630,
+      "sha256": "8b05d61c09ecbabd7a66e7ade135bf538511ca1d1913feb370c22f3930236392",
+      "category": "sounds",
+      "source_url": "https://ro.philforge.com/assets/sounds/glast_heim/glast_heim_dark_lord_die.wav"
+    },
+    "icons/hw_ganbantein.png": {
+      "size": 510,
+      "sha256": "ad99e2b4d3b929b23e8445f5a5f5c55fb07a6d0462410786f0dd4de323863567",
+      "category": "icons",
+      "source_url": "https://ro.philforge.com/assets/icons/hw_ganbantein.png"
+    },
+    "icons/pf_mindbreaker.png": {
+      "size": 483,
+      "sha256": "55b87d1d8c2208a5e5d25a6b4c45c38df8b0aec8f001702851fa158cd3a100c5",
+      "category": "icons",
+      "source_url": "https://ro.philforge.com/assets/icons/pf_mindbreaker.png"
+    },
+    "icons/am_spheremine.png": {
+      "size": 587,
+      "sha256": "aca9d8fbc4ef8d0d29bd9fc96a8640c73e1ed84d50f9d91d0bbeb593a907161d",
+      "category": "icons",
+      "source_url": "https://ro.philforge.com/assets/icons/am_spheremine.png"
+    },
+    "bgm/orc_village.mp3": {
+      "size": 2257024,
+      "sha256": "b35b1319e5b3349551db8b3b59101c96896fcc62473aa067c7a8bd2e4507662c",
+      "category": "bgm",
+      "source_url": "https://ro.philforge.com/assets/bgm/orc_village.mp3"
+    },
+    "bgm/labyrinth.mp3": {
+      "size": 1384448,
+      "sha256": "65b26d66bffd086fffac89ce04718f9044b02e4f2d84002d4201aaf3cab707f7",
+      "category": "bgm",
+      "source_url": "https://ro.philforge.com/assets/bgm/labyrinth.mp3"
+    },
+    "bgm/glast_heim.mp3": {
+      "size": 1808384,
+      "sha256": "1c4c450a5bd8bd5cb2b3c4c113badcbe50e876befcad896255c25176a8bae3a0",
+      "category": "bgm",
+      "source_url": "https://ro.philforge.com/assets/bgm/glast_heim.mp3"
+    },
+    "parts/falcon/falcon.json": {
+      "size": 3224,
+      "sha256": "4454c6a5ca2087831e3d8e4611788f78828e689585194a2baff7050a38c5ec8f",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/falcon/falcon.json"
+    },
+    "parts/falcon/falcon.png": {
+      "size": 37349,
+      "sha256": "464367637c5ae9f8cc9dc30e4b619e68710be53c97494b2962178a814d47c2b9",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/falcon/falcon.png"
+    },
+    "parts/falcon/falcon.pal.png": {
+      "size": 697,
+      "sha256": "f20a9405d3d3d4cdd6ba3c9a0ffd693d42905711bf797de9fca391a5b55d49a1",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/falcon/falcon.pal.png"
+    },
+    "parts/body_lord_knight_m.json": {
+      "size": 10886,
+      "sha256": "7c029e8ba2289af12608346510fe38cd25ca43bdede8abc98987a904b22b7065",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_lord_knight_m.json"
+    },
+    "parts/body_lord_knight_m.png": {
+      "size": 206664,
+      "sha256": "c32fb1e666ae80d5e1ecdfd98f7199487ffafb68deb1f26a65c2969511561bbd",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_lord_knight_m.png"
+    },
+    "parts/body_lord_knight_m.pal.png": {
+      "size": 804,
+      "sha256": "e165f63bcaef22f17f36b471c549908e28ec10f0bc54d42794b397cc5ae0b2de",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_lord_knight_m.pal.png"
+    },
+    "parts/body_lord_knight_f.json": {
+      "size": 10534,
+      "sha256": "c42a7a226bb42156f729ee3fc837466218f11aefd5a9fc6049145a66ad798e32",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_lord_knight_f.json"
+    },
+    "parts/body_lord_knight_f.png": {
+      "size": 165099,
+      "sha256": "55c831d43ebb103e36a3aaa6882204ee56ebfbfaa8113fc9ae52332f5809588a",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_lord_knight_f.png"
+    },
+    "parts/body_lord_knight_f.pal.png": {
+      "size": 803,
+      "sha256": "5645233973dbd5a0804804f256380aee6412fd76ca8105af7dd8e816781a536a",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_lord_knight_f.pal.png"
+    },
+    "parts/body_lord_knight_peco_m.json": {
+      "size": 9385,
+      "sha256": "4e505e1dea40819185281a597b0ffbc21b5c49fe308c00878b5904a5ead93d89",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_lord_knight_peco_m.json"
+    },
+    "parts/body_lord_knight_peco_m.png": {
+      "size": 209182,
+      "sha256": "47701f11aa2d98890724d461456cfdfd31bc22d8f9f4a122e533cc9d8b5f420d",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_lord_knight_peco_m.png"
+    },
+    "parts/body_lord_knight_peco_m.pal.png": {
+      "size": 938,
+      "sha256": "701c7ceb1d5eac14e04cea390f9ad0681292dcdc190121eafe6f82e994299a00",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_lord_knight_peco_m.pal.png"
+    },
+    "parts/body_lord_knight_peco_f.json": {
+      "size": 9019,
+      "sha256": "0b6c28cd3d0e6b16c4455e79f80774695e8e091dc0222f7a41f5883da42fd4d4",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_lord_knight_peco_f.json"
+    },
+    "parts/body_lord_knight_peco_f.png": {
+      "size": 193138,
+      "sha256": "9878eed14d0a9a473d613dda43b07834c7dec4619f5031e945214ef4eb89a91b",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_lord_knight_peco_f.png"
+    },
+    "parts/body_lord_knight_peco_f.pal.png": {
+      "size": 916,
+      "sha256": "5a04d9566af0b9cb675f4603008a3de1c5c2258787be1860adf8835678007223",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_lord_knight_peco_f.pal.png"
+    },
+    "parts/body_paladin_peco_m.json": {
+      "size": 10393,
+      "sha256": "6440aa72cd0f809a1c6b6e7659024165f12aced5fb6d5eb247f9d5353a6a827d",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_paladin_peco_m.json"
+    },
+    "parts/body_paladin_peco_m.png": {
+      "size": 305624,
+      "sha256": "7a7029b8bd37f1790b93dbcecb1704783ef6349135358527e2de2ce398925ec7",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_paladin_peco_m.png"
+    },
+    "parts/body_paladin_peco_m.pal.png": {
+      "size": 938,
+      "sha256": "4e723f9614fbcd2b3fb4c964e0e7b89c723b68145f2313aa4f1e899f6337bbee",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_paladin_peco_m.pal.png"
+    },
+    "parts/body_paladin_peco_f.json": {
+      "size": 10527,
+      "sha256": "2dec8088606cf119f23345d19e28c077cff19bc1d568cca9343e479850951446",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_paladin_peco_f.json"
+    },
+    "parts/body_paladin_peco_f.png": {
+      "size": 290333,
+      "sha256": "987812ff6c392b9ca6f29dde8664f8a1236a26b4084881b825ba212b59298f8b",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_paladin_peco_f.png"
+    },
+    "parts/body_paladin_peco_f.pal.png": {
+      "size": 939,
+      "sha256": "7ad213a91ec79c38712bf7d5ef6f913689ac01e42d95843246b53245507bd2b4",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_paladin_peco_f.pal.png"
+    },
+    "parts/body_high_wizard_m.json": {
+      "size": 11000,
+      "sha256": "1d715576dff2bf3f45eac41f5c821207162e2ff8edd5ea4c1507b1da6c8b16ad",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_high_wizard_m.json"
+    },
+    "parts/body_high_wizard_m.png": {
+      "size": 175962,
+      "sha256": "6805c04a822aa76342108f585e31e7289e7776447dac2024a72bcd58dd3e0b67",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_high_wizard_m.png"
+    },
+    "parts/body_high_wizard_m.pal.png": {
+      "size": 776,
+      "sha256": "c41c380bc7c0100e0f07efccaa126e71c05b88edc4e7a84588edc8e61483f819",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_high_wizard_m.pal.png"
+    },
+    "parts/body_high_wizard_f.json": {
+      "size": 11108,
+      "sha256": "75f5bab618a7f5cfaf2b4bbc5d3081423e845d0fabb34f2e5d1a8fcb163a6624",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_high_wizard_f.json"
+    },
+    "parts/body_high_wizard_f.png": {
+      "size": 171765,
+      "sha256": "e4567329f3e2c611c327e13dcb20896a2d1f9dc60043a1efba5d057e018a759e",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_high_wizard_f.png"
+    },
+    "parts/body_high_wizard_f.pal.png": {
+      "size": 736,
+      "sha256": "672528a61027e68fad45f6f4edb1425367cdbd39b26aa9fe1b6104cb425ecfe2",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_high_wizard_f.pal.png"
+    },
+    "parts/body_clown_m.json": {
+      "size": 11165,
+      "sha256": "524bef5fee5f3e798e9156e7a52c8fc8302ac119204359d7dfe91c703609ce77",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_clown_m.json"
+    },
+    "parts/body_clown_m.png": {
+      "size": 176937,
+      "sha256": "f058ede5df82d7df6bf107322e0c8d486fe845606aa7eac8213655b16f742b92",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_clown_m.png"
+    },
+    "parts/body_clown_m.pal.png": {
+      "size": 787,
+      "sha256": "fa186167adee7b71c8ef035487f3f8a2f387961cc87ebd5d2cada68bae6df849",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_clown_m.pal.png"
+    },
+    "parts/body_gypsy_f.json": {
+      "size": 11375,
+      "sha256": "d0188b1c015b10e43cd2fd3c6b0de5b1dc59156bfab1526aa94e2a966561a818",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_gypsy_f.json"
+    },
+    "parts/body_gypsy_f.png": {
+      "size": 188476,
+      "sha256": "ce7e520add47e3ad7028453e792207e85828106860b6bf494c54772abfa8e837",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_gypsy_f.png"
+    },
+    "parts/body_gypsy_f.pal.png": {
+      "size": 765,
+      "sha256": "a1013312869642649e3bc098e2902b79d67fc75443eddfa243cd5b81e85a90b3",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_gypsy_f.pal.png"
+    },
+    "parts/body_champion_m.json": {
+      "size": 11268,
+      "sha256": "7ed307fb5879ee98f0c4c122a3ae89ac7a54663a9aab1142e4644c103bfeb110",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_champion_m.json"
+    },
+    "parts/body_champion_m.png": {
+      "size": 192241,
+      "sha256": "42bfd5a7de11cc85887bd8cb724c781e5844de7a981e5f225eb740907be25dab",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_champion_m.png"
+    },
+    "parts/body_champion_m.pal.png": {
+      "size": 703,
+      "sha256": "2a4ddbadad4036a1d84fe74cde95a7bf96166dbeaa4a1dc69399f42d107d0a2c",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_champion_m.pal.png"
+    },
+    "parts/body_champion_f.json": {
+      "size": 11332,
+      "sha256": "e4f05b841e76b7a17d30681bff64d07102ea5e8ab9cbb6592a7eb02c88cf3e39",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_champion_f.json"
+    },
+    "parts/body_champion_f.png": {
+      "size": 172435,
+      "sha256": "ea533c52c296ad291c6a93c95e61e03c03f7cb89d7294f94b83aea112970f7aa",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_champion_f.png"
+    },
+    "parts/body_champion_f.pal.png": {
+      "size": 703,
+      "sha256": "9258a118b9f616b5f13334df47d1646d2a04b8d5a05bdd2a0d353a8fed646972",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_champion_f.pal.png"
+    },
+    "parts/body_assassin_cross_m.json": {
+      "size": 11135,
+      "sha256": "9fb17cf2acbcf1b09ca6463c0c528b393aa851068d08ec0f5450f35601229a9e",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_assassin_cross_m.json"
+    },
+    "parts/body_assassin_cross_m.png": {
+      "size": 169784,
+      "sha256": "59271f7b43695c7bbb143eb61a498750989b325543ac94bfac5c226e3b740e03",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_assassin_cross_m.png"
+    },
+    "parts/body_assassin_cross_m.pal.png": {
+      "size": 708,
+      "sha256": "ab1bba96dc9cc1b8217fa9061d028f03ffada177352dbd022c637d43092f5d9f",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_assassin_cross_m.pal.png"
+    },
+    "parts/body_assassin_cross_f.json": {
+      "size": 11181,
+      "sha256": "41cf76715210b1f18447e5ec720f0738387c487375d0f2d0fe42aca4a4d902b1",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_assassin_cross_f.json"
+    },
+    "parts/body_assassin_cross_f.png": {
+      "size": 164149,
+      "sha256": "2be97591f442f934b6c30df74730b98c6a554728453d1fde3deda33aa65526c9",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_assassin_cross_f.png"
+    },
+    "parts/body_assassin_cross_f.pal.png": {
+      "size": 716,
+      "sha256": "57bf944e36e82e33d27afebdc7a8ee31c9d435f23e024541b07ad8511317a610",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_assassin_cross_f.pal.png"
+    },
+    "parts/body_stalker_m.json": {
+      "size": 11033,
+      "sha256": "762a5a4faf0e71ec4dc5b65e9e658446f79b8824a9983909879100bc0dccf181",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_stalker_m.json"
+    },
+    "parts/body_stalker_m.png": {
+      "size": 169248,
+      "sha256": "f4ee6688cb5392877e61124669163b08fdca2b066a7602e1dc283d57de13562a",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_stalker_m.png"
+    },
+    "parts/body_stalker_m.pal.png": {
+      "size": 686,
+      "sha256": "5b1a242632e160e1014930c0395de7964b9ead93937296204092bd0a161ea64c",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_stalker_m.pal.png"
+    },
+    "parts/body_stalker_f.json": {
+      "size": 11009,
+      "sha256": "96c4cde9062063c513e02964f82dfef531bf04c488e5ee40d8dddfe51edb086d",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_stalker_f.json"
+    },
+    "parts/body_stalker_f.png": {
+      "size": 173292,
+      "sha256": "364a4e6c4b7071db782d1d3e5f7c1a032829c792bfa11ede5a8f9ba340f96090",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_stalker_f.png"
+    },
+    "parts/body_stalker_f.pal.png": {
+      "size": 718,
+      "sha256": "9106d4126592257b5f985ce50aa00714641e3d3f575bcc7469243f02bb1a5cb6",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_stalker_f.pal.png"
+    },
+    "parts/body_whitesmith_m.json": {
+      "size": 10842,
+      "sha256": "26dc8d2fcba6a3faeb84734b776a148365f4ed459dfbee487d43ca26a7d0c251",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_whitesmith_m.json"
+    },
+    "parts/body_whitesmith_m.png": {
+      "size": 164182,
+      "sha256": "872b7c5ed86f36c7fb55428618332835529432223f2ea820094ede3a8443d1c6",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_whitesmith_m.png"
+    },
+    "parts/body_whitesmith_m.pal.png": {
+      "size": 779,
+      "sha256": "bf7545a28aaa1d343e5bc616fc2b6f2867b658ab670c6997d46ba08648b958ed",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_whitesmith_m.pal.png"
+    },
+    "parts/body_whitesmith_f.json": {
+      "size": 10936,
+      "sha256": "3e438ac2875dbfbdd318bb3bc270af2b52239da7a515a00d0f2b9157d8dde7d1",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_whitesmith_f.json"
+    },
+    "parts/body_whitesmith_f.png": {
+      "size": 137391,
+      "sha256": "6c537ad5f70d990370bada395c75dde47e9fb77579cb8ff4b6ff881557a7b1dd",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_whitesmith_f.png"
+    },
+    "parts/body_whitesmith_f.pal.png": {
+      "size": 823,
+      "sha256": "2633ed7939f2a39d7083ce5521bb10b9a41a233caf08077cbc0d13488744c8be",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_whitesmith_f.pal.png"
+    },
+    "parts/body_creator_m.json": {
+      "size": 11194,
+      "sha256": "3f39bb5c25e401acfeb12612943513f2ccab07e840c20ee81637b4e96a023634",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_creator_m.json"
+    },
+    "parts/body_creator_m.png": {
+      "size": 168684,
+      "sha256": "0e680b4ffc607bc78a0c3b277ab0f33ee6633d6819ac307a44306811d4d93c68",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_creator_m.png"
+    },
+    "parts/body_creator_m.pal.png": {
+      "size": 744,
+      "sha256": "127ba2ecf6b36684a0d10ae9c3e6812248889bac4fc769748d3071e6eeb759a7",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_creator_m.pal.png"
+    },
+    "parts/body_creator_f.json": {
+      "size": 11273,
+      "sha256": "91123422592ee20c02f089b2c7259e70bf3999d5c5b0d676259701001dfe162c",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_creator_f.json"
+    },
+    "parts/body_creator_f.png": {
+      "size": 181822,
+      "sha256": "d90fab6c209c7cd2968efb8220dac987486517ae03aba8e9e4d6778d58ce6850",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_creator_f.png"
+    },
+    "parts/body_creator_f.pal.png": {
+      "size": 776,
+      "sha256": "841b0b5954442b287ef94cb0bf072180a39731d194945b76762a86436a1a9e63",
+      "category": "characters",
+      "source_url": "https://ro.philforge.com/assets/parts/body_creator_f.pal.png"
+    },
+    "cards/4079.png": {
+      "size": 47427,
+      "sha256": "16caf1af08a750e40c914b8bd9ecca222a8382c6769ee68d9ee287ea79880f00",
+      "category": "cards",
+      "source_url": "https://ro.philforge.com/assets/cards/4079.png"
+    },
+    "cards/4110.png": {
+      "size": 71437,
+      "sha256": "a22b063523a7c4a2d8a33169604866be567a4e5eba41a37ca63624f0d258c87e",
+      "category": "cards",
+      "source_url": "https://ro.philforge.com/assets/cards/4110.png"
+    },
+    "cards/4115.png": {
+      "size": 71688,
+      "sha256": "785088ac7241f1f53f87f986dcf07185f0b7a3fe8f46b0be45e1f564404b8df3",
+      "category": "cards",
+      "source_url": "https://ro.philforge.com/assets/cards/4115.png"
+    },
+    "cards/4117.png": {
+      "size": 75166,
+      "sha256": "af4251650b38a5537e52ece72924ea540981aba03e5a2b48e92247bc8b75dde9",
+      "category": "cards",
+      "source_url": "https://ro.philforge.com/assets/cards/4117.png"
+    },
+    "cards/4129.png": {
+      "size": 67041,
+      "sha256": "ee856d2da8d97fc693864fe763ebca217cb9c0b6ba7f40d15b153b46d45b2cf8",
+      "category": "cards",
+      "source_url": "https://ro.philforge.com/assets/cards/4129.png"
+    },
+    "cards/4136.png": {
+      "size": 61166,
+      "sha256": "b422556f15a067ab31c07fa7b06793da1c39d0bd936250ddfac21582113acde9",
+      "category": "cards",
+      "source_url": "https://ro.philforge.com/assets/cards/4136.png"
+    },
+    "cards/4140.png": {
+      "size": 85986,
+      "sha256": "fbcd7c63fb045828bcf669fa6d4ecb682a9adf922563a1efc8c5ecc61f7b3ab5",
+      "category": "cards",
+      "source_url": "https://ro.philforge.com/assets/cards/4140.png"
+    },
+    "cards/4168.png": {
+      "size": 85140,
+      "sha256": "c68d54fb0eb5d70c52b4eaf39bafaedf1fa185ef46c8fa3a03d50fe033f52c56",
+      "category": "cards",
+      "source_url": "https://ro.philforge.com/assets/cards/4168.png"
+    },
+    "cards/4190.png": {
+      "size": 84810,
+      "sha256": "2b8c5eb188d527a694780df47e22dbf57f1f1bfc4f7d5284e98a6044f61a49fc",
+      "category": "cards",
+      "source_url": "https://ro.philforge.com/assets/cards/4190.png"
+    },
+    "cards/4224.png": {
+      "size": 76226,
+      "sha256": "b3ce02e54a71e9ceca845b3ede05fa6c4dc09b9aa9d450df0270f04c401894f8",
+      "category": "cards",
+      "source_url": "https://ro.philforge.com/assets/cards/4224.png"
+    },
+    "cards/4255.png": {
+      "size": 61834,
+      "sha256": "f54890469623314a6a98f8d426e5e4575c124af4b7613e800d503149371ea7f0",
+      "category": "cards",
+      "source_url": "https://ro.philforge.com/assets/cards/4255.png"
+    },
+    "cards/4256.png": {
+      "size": 81833,
+      "sha256": "421c1579bea29bb563324885f9612552c107d04705a060b5086a2711a78882ce",
+      "category": "cards",
+      "source_url": "https://ro.philforge.com/assets/cards/4256.png"
+    },
+    "cards/4301.png": {
+      "size": 56447,
+      "sha256": "ae2f8899b4082f4d5af65f7fdce5cce7015f0cc3286b2924e532437f2dae3fc8",
+      "category": "cards",
+      "source_url": "https://ro.philforge.com/assets/cards/4301.png"
+    },
+    "cards/4322.png": {
+      "size": 74770,
+      "sha256": "ae1fb1753c9dbfa7728717c9571e4e314dc75c36e3038aedc63d6e97d73550a9",
+      "category": "cards",
+      "source_url": "https://ro.philforge.com/assets/cards/4322.png"
+    },
+    "cards/4375.png": {
+      "size": 73193,
+      "sha256": "5a0cd0828aa97bb89a0a0ce89818200128ccd77dc4307d0b35410004c6d2ec69",
+      "category": "cards",
+      "source_url": "https://ro.philforge.com/assets/cards/4375.png"
+    },
+    "fxtex/tex_silence_mark.png": {
+      "size": 639,
+      "sha256": "b4dda1ed1a2632fa8ac08c30e0f1c73e22d2acea20b5dde1ed72ff31bb34c839",
+      "category": "fxtex",
+      "source_url": "https://ro.philforge.com/assets/fxtex/tex_silence_mark.png"
+    },
+    "sprites/pyramid/osiris.png": {
+      "size": 61819,
+      "sha256": "2840fa7dd9fa9ca924c1bbb6d041bf25925c155fafe4201d2ce7b7bb67e1879e",
+      "category": "sprites",
+      "source_url": "https://ro.philforge.com/assets/sprites/pyramid/osiris.png"
+    }
+  }
+}

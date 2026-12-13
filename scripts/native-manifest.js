@@ -34,6 +34,15 @@ const MANIFEST_CANDIDATES = [
   "../client/assets/manifest.json",
 ];
 
+// The extra assets of the upstream partner deployment are published
+// through a second manifest, so the official one -- which the mirror
+// re-downloads from the official site -- stays untouched.  The official
+// manifest keeps every value it has, so the merge prefers it.
+const OVERLAY_CANDIDATES = [
+  "./client/assets/manifest-philforge.json",
+  "../client/assets/manifest-philforge.json",
+];
+
 const EMPTY_MANIFEST = {sprites: {}, icons: {}, sounds: {}, bgm: {}, maps: {},
                         characters: {}, items: {}, cards: {}, equipment: {},
                         carts: [], str: {}, fxTextures: {}};
@@ -54,17 +63,44 @@ function nativeReadServerManifest() {
   return null;
 }
 
-const serverManifest = nativeReadServerManifest() ?? EMPTY_MANIFEST;
-if (!serverManifest.items) serverManifest.items = {};
+function nativeMergeManifest(official, overlay) {
+  if (!overlay || typeof overlay !== "object") return official;
+  if (!official || typeof official !== "object") return overlay;
+  const merged = {...official};
+  for (const [key, value] of Object.entries(overlay)) {
+    merged[key] = key in official ? nativeMergeManifest(official[key], value) : value;
+  }
+  return merged;
+}
 
-if (!serverManifest.items || Object.keys(serverManifest.items).length === 0) {
+function nativeReadServerOverlay() {
+  for (const candidate of OVERLAY_CANDIDATES) {
+    let text;
+    try {
+      text = readFileSync(new URL(candidate, import.meta.url), "utf8");
+    } catch (error) {
+      if (error && error.code === "ENOENT") continue;
+      throw error;
+    }
+    return JSON.parse(text);
+  }
+  return null;
+}
+
+const serverManifest = nativeReadServerManifest() ?? EMPTY_MANIFEST;
+const serverOverlay = nativeReadServerOverlay();
+const mergedManifest = serverOverlay ? nativeMergeManifest(serverManifest, serverOverlay)
+                                    : serverManifest;
+if (!mergedManifest.items) mergedManifest.items = {};
+
+if (!mergedManifest.items || Object.keys(mergedManifest.items).length === 0) {
   process.stderr.write("native_manifest_missing path=client/assets/manifest.json\n");
 }
 
 // The manifest of the asset manager, so the rules can read the names out of
 // it.  This is the very object the browser fills with `load()`.
-re.manifest = serverManifest;
+re.manifest = mergedManifest;
 
 export function nativeServerManifest() {
-  return serverManifest;
+  return mergedManifest;
 }
