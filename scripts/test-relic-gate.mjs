@@ -134,3 +134,7 @@ for(const mask of [-1,16,1.5,'3']){
 }
 
 console.log('relic + gate rules OK');
+// The engine keeps handles open (the headless canvas, the loaders of
+// the build), so the process would linger after the checks are done.
+// Every other suite in this directory exits explicitly.
+process.exit(0);

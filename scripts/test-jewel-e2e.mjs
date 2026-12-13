@@ -50,3 +50,6 @@ console.log('groupClaim wallet:', JSON.parse(r.doc['account.v1']).jewels);
 
 r=call({op:'groupClaim',drops:[],balls:[],jewels:{'g.str.9':1}},null);
 console.log('forged code rejected:', r.error, r.error==='bad');
+// The engine keeps handles open, so the process would linger after
+// the checks are done.
+process.exit(0);

@@ -23,3 +23,6 @@ show('all three, axe last        ', call({op:'loot',key:'c',kills:killsOf(['kobo
 show('all three, mace last       ', call({op:'loot',key:'d',kills:killsOf(['kobold_axe','kobold_hammer','kobold_mace']),secs:600,disc:0,dr:drOf(kob)},run));
 show('trio + leader              ', call({op:'loot',key:'e',kills:killsOf([...kob,'kobold_leader']),secs:600,disc:0,dr:drOf([...kob,'kobold_leader'])},run));
 show('leader alone               ', call({op:'loot',key:'f',kills:killsOf(['kobold_leader']),secs:600,disc:0,dr:drOf(['kobold_leader'])},run));
+// The engine keeps handles open, so the process would linger after
+// the checks are done.
+process.exit(0);

@@ -32,3 +32,6 @@ for(const [code,count] of Object.entries(granted)){
 console.log(r.na('g.str.9')?'FAIL the client reads a quality of 9':'PASS the client refuses a quality of 9');
 console.log(r.na('x.vit.2')?'FAIL the client reads an unknown colour':'PASS the client refuses an unknown colour');
 console.log(ok?'OK':'FAILED');
+// The engine keeps handles open, so the process would linger after
+// the checks are done.  The exit code says whether the checks passed.
+process.exit(ok?0:1);

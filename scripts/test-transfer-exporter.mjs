@@ -12,3 +12,6 @@ const success=await run();assert.equal(success.clicks,1);assert.equal(success.re
 const raw=await success.blobs[0].text(),archive=JSON.parse(raw);assert.equal(archive.format,'coffee-ro-save');assert.equal(archive.sha256.length,64);assert.ok(!raw.includes('QA_SECRET')&&!raw.includes('MUST_NOT_EXPORT'));assert.equal(success.context.window.__coffeeExporting,false);
 for(const input of [{host:'example.invalid'},{session:null},{session:{guest:true,token:'QA_SECRET'}},{status:401},{status:403},{doc:{}}]){const failed=await run(input);assert.equal(failed.clicks,0);assert.equal(failed.blobs.length,0);assert.equal(failed.alerts.length,1);}
 console.log('PASS exporter success and 6 rejection cases; no password, token or recovery in archive');
+// The engine keeps handles open, so the process would linger after
+// the checks are done.
+process.exit(0);
