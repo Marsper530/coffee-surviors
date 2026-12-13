@@ -24,7 +24,15 @@ ARCHIVE=ROOT/'reference/official-2026.12.01'
 BASE='https://www.ro-survivors.com/'
 BUILD='7e733d390'
 EXTENSIONS=re.compile(r'\.(?:json|png|svg|ico|webp|jpg|jpeg|wav|mp3|ogg|bin|glb|gltf|wasm|woff2?)$',re.I)
-GENERATED={'build/main-B5fPZH1M.js','index.html','sw.js','status.json'}
+# The files the local build is allowed to change, so they are not
+# verified against the historical official hash and never overwritten.
+#
+#   build/main-B5fPZH1M.js       the tier-3 entry gate and the jewel
+#                                settlement of the server
+#   build/soul_linker-JI7_ZzFw.js the overlay of the partner deployment
+#                                (the philforge manifest merge)
+#   index.html, sw.js, status.json  produced by prepare-client
+GENERATED={'build/main-B5fPZH1M.js','build/soul_linker-JI7_ZzFw.js','index.html','sw.js','status.json'}
 IMAGE_FORMATS={'.png':'PNG','.jpg':'JPEG','.jpeg':'JPEG','.webp':'WEBP','.ico':'ICO'}
 
 
@@ -112,6 +120,9 @@ def main():
     if lock.get('build')!=BUILD:raise ValueError('Unexpected preserved build')
     dynamic=runtime_dependencies()
     for path,digest in dynamic['sources'].items():
+        # A source the local build is allowed to change is not verified
+        # against the historical official hash: it is a local product.
+        if path.removeprefix('client/') in GENERATED:continue
         if lock['files'][path.removeprefix('client/')]['sha256']!=digest:raise ValueError('Runtime source differs from preserved build')
     shell=json.loads(base64.b64decode(re.search(r"atob\('([^']+)'",(ARCHIVE/'sw.js').read_text('utf8'))[1]))
     manifest=json.loads((ARCHIVE/'manifest.json').read_text('utf8'))
