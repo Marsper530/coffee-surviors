@@ -50,6 +50,34 @@
 **整理命令：**開發環境需 Python＋Pillow、Node.js 及 curl。執行 `python -X utf8 scripts/mirror-official.py --check` 只檢查依賴、圖片解析與不可變檔案雜湊；缺漏時退出非零、不更新鎖檔。執行不帶 `--check` 的同一腳本才補抓缺漏／修復損壞檔，下載先存暫存檔，驗證成功才替換；全部通過才更新 assets-lock。不能把 HTTP 200 的 HTML 錯誤頁、截斷資料或錯版雜湊當作成功。允許原版鎖檔已明訂為空的 walls.bin，不把合法空牆資料當成缺圖。`build/main-B5fPZH1M.js`、`build/soul_linker-JI7_ZzFw.js`、index.html、sw.js、status.json 是本機產生物，不以歷史原版雜湊驗證或覆寫；缺少時先執行 prepare-client。
 **最小案例與發布：**`python -X utf8 scripts/test-asset-mirror.py` 驗路徑越界拒絕、HTML 不覆蓋既有檔、失敗不發布半檔、合法空 binary 與 immutable hash；`node scripts/test-assets-ui.cjs` 以原版動態定義列出 32 張實際 HTTP 圖，逐張確認 200、PNG、鎖檔 hash、24×24 解碼，截圖於私人 `var/runitems-assets-preview.png`。新增動態資產路徑、改素材 manifest 或發布下載包時觸發同集合，尚未接入 CI。玩家使用提交後的完整 ZIP 即含圖檔，無需在玩家電腦執行素材下載器。發布／回復須同批處理圖檔、鎖檔與工具；本次只 commit，依使用者要求等確認後才 push。
 ## 修改紀錄
+- 2026-12-13：**修掉「不在隊伍裡卻被拖進別人的副本、還進了團隊獎池」—— `partyStart` 只送隊員，且 party run 必須是該隊伍的成員。**
+  **症狀（使用者實測）：**在普隆德拉主城、沒參加任何隊伍，卻被強制開啟個人副本；
+  結算畫面出現團隊獎池的 Need/Greed/Discard，且必須等那個隊伍打完。
+  **根因 1：**`lobby.py` 的 `await_ready_check` 把 `partyStart` 用 `broadcast_all` 廣播給**整個大廳**。
+  官方 client 讀到 `partyStart` 就直接開跑（`partyHooks.start` → `UV`），**沒有任何「是不是隊員」的檢查**；
+  client 唯一的檢查 `L3`（blocked hook）只看 Gearscore／Job Lv／MVP，所以外人必然通過。
+  這個廣播是我們分支 `aa14a89` 自創的；官方擷取的流量裡沒有 `partyStart` 影格，沒有樣板可抄。
+  **修法：**新增 `broadcast_party_start()`，只送 `party.members`；`partyCheck`／`partyCheckEnd`
+  維持 `broadcast_all`（那兩個是廣場層級的訊息，client 只拿來顯示）。
+  **根因 2：**`standalone.py` 對 run 裡的 `gk`（group key）照單全收。client 會把 gk 送回來，
+  所以不在 roster 的客戶端可以帶別隊的 gk 進共享獎池，結算不屬於自己打的戰利品。
+  **修法：**run 建立時檢查 gk 對應的 `group_sessions` 存在，且該帳號在 roster 內，否則 `Reject('party',403)`。
+  **驗證：**
+  - 新增 `scripts/test-party-start-scope.py`：三個連線（兩人成隊 + 一個外人）。
+    修正前外人收到 1 個 `partyStart`（含 gk），修正後 0 個；兩名隊員都收到。
+    外人仍收到 `partyCheck`（廣場層級訊息），且沒有被拉進任何 run。
+  - `scripts/test-backend.py` 新增 `test_07_party_run_needs_a_group_key_of_its_own`：
+    無 gk 的普通 run 接受；不存在的 gk 拒絕（403）；gk 非字串拒絕（403）。
+  - QA stack（`coffee-survivors-qa`／`compose.qa.yaml`）：`test-backend` 10/10、`test-party`、
+    `test-party-cap`、`test-plaza-character`、`test-gearscore`、`test-party-start-scope` 全通過。
+  - **已知無關失敗**：`test-loot-timer.py` 在 QA 上失敗（`gsRequired` geffen need 280 gs 0）。
+    以未改動的碼重跑得到**同樣失敗**，是 tier-3 gate 加入後該 suite 未跟著更新（角色 level 1、空裝備），與本次修正無關，待修。
+  **部署：**`scripts/deploy-web-when-idle.sh`（部署前 `localro.runs` 近 30 分鐘未結算 = 0、
+  `localro.group_sessions` settling = 0）；容器內 `lobby.py` SHA-256 `20e607a11401fe92e27de712c84f619ad2cde1a7f217dafcd12eec11525a2b05`、
+  `standalone.py` SHA-256 `b07f75a6089498e83c7002a96d05b980300f96cec275b0e82cb484c0f85826db`，與主機相符；
+  `/api/health` 回 `{"ok":true,...}`。正式庫部署前後皆 235 帳號（唯讀驗證，未刪 volume）。
+  **版本：**`e700b94`（廣播範圍）、`0cca83b`（gk 驗證 + 回歸）。僅修正 party run 的參與範圍，
+  不改任何獎勵或結算規則。已開分頁需重新整理。
 - 2026-12-13：**讓伺服器照官方 build 的規則結算「寶珠」—— 種子留在伺服器、隊伍各自一份、結算畫面看得到。**
   **官方規則（從 `reference/official-2026.12.01/build/main-B5fPZH1M.js` 讀出來，不是猜的）：**寶珠走 `mysteryDrop` 路徑，只在 boss 死亡時產生；**boss group 必須所有成員皆死亡才會掉落，且寶珠歸屬最後死亡的成員**，只殺一半的 group 什麼都不掉。寶珠序號用該怪自己的 `killsBy` 死亡數與 `lootRolls`；關卡 boss 只死一次，多報的死亡被截頂。boss 必須已依關卡日程出現過才能掉落。discovery 先四捨五入至 3 位小數再 roll 品質，上限 300%。MVP 最低 Rare、mini boss 最低 Uncommon。
   **實作：**`scripts/native-api.js` 新增 `nativeJewelDrops(run,kills,character,easy,seconds)`，用官方 engine scope 的 `jk`、`GS`、`fw.g`、`rr`，所以同 seed 下伺服器與 client roll 出同一顆寶珠。門檻：normal `m_=1`、easy `Kl=0.33`、discovery 上限 `vP=3`、MVP `Fr=2`、mini `iy=1`、關卡 tier 需 `L5=3`；寶珠 key 為 `g.<stat>.<quality>` 並以 `na(code)` 驗證。**Seed 不外傳**，server 保持結算權威；`run_seed` 用 run id、account secret 與 stage 雜湊，所以不同帳號／成員各自獨立。
