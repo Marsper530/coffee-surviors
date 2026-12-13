@@ -145,13 +145,33 @@ class Contracts(unittest.TestCase):
         status,again=call('op',loot,self.token);self.assertEqual(status,200);self.assertTrue(again['again']);self.assertEqual(result['granted'],again['granted'])
         self.assertEqual(call('op',loot|{'secs':1},self.token)[0],409)
 
-    def test_07_jewels(self):
+    def test_07_party_run_needs_a_group_key_of_its_own(self):
+        """A run that carries a group key must be a member of that trip.
+
+        The client sends the group key back with the run request, and the
+        server used to take it at its word.  A client that was never in
+        the roster of the trip could put a key it had been given into
+        its run and land in the shared pool of somebody else's party --
+        settling for loot it never fought for.
+
+        The group key of a trip that does not exist is refused, and so
+        is one that names a trip of somebody else.
+        """
+        body={'stage':'prontera','char':self.cid,'key':'contract-party-0001','mult':1,'speed':1}
+        # No group key at all is the normal run and is accepted.
+        self.assertEqual(call('run',body,self.token)[0],200)
+        # A group key that names no trip is refused.
+        self.assertEqual(call('run',dict(body,key='contract-party-0002',party='no-such-group'),self.token)[0],403)
+        # A group key that is not a string is refused.
+        self.assertEqual(call('run',dict(body,key='contract-party-0003',party=17),self.token)[0],403)
+
+    def test_09_jewels(self):
         status,result=call('op',{'op':'jcraft','spec':'g.int','wid':'contract-jcraft-0001'},self.token);self.assertEqual(status,200,result);self.assertTrue(result['key'].startswith('g.int.'))
         status,result=call('op',{'op':'jset','uid':'contract-gemgear','hole':0,'key':'g.int.0','wid':'contract-jset-0001'},self.token);self.assertEqual(status,200,result)
         status,result=call('op',{'op':'junset','uid':'contract-gemgear','hole':0,'wid':'contract-junset-0001'},self.token);self.assertEqual(status,200,result)
         status,result=call('op',{'op':'jbreak','jewels':[['g.int.0',1]],'wid':'contract-jbreak-0001'},self.token);self.assertEqual(status,200,result);self.assertEqual(result['dust'],20)
 
-    def test_09_operation_without_a_wid(self):
+    def test_10_operation_without_a_wid(self):
         # The shipped client only sends a write id when it runs on the
         # loopback interface, so an operation that arrives from anywhere
         # else has none.  The server must accept it: a missing id is not
@@ -170,7 +190,7 @@ class Contracts(unittest.TestCase):
         # A malformed id is still refused.
         self.assertEqual(call('op',{'op':'buy','ore':1010,'count':1,'wid':'no'},self.token)[0],400)
 
-    def test_08_festival(self):
+    def test_11_festival(self):
         status,result=call('op',{'op':'gacha','wid':'contract-gacha-info'},self.token);self.assertEqual(status,200,result);self.assertEqual(result['gacha']['balls'][0],3)
         body={'op':'gacha','ball':0,'char':self.cid,'count':1,'wid':'contract-gacha-roll'}
         status,result=call('op',body,self.token);self.assertEqual(status,200,result);self.assertEqual(result['balls'][0],2);self.assertEqual(len(result['got']),1)

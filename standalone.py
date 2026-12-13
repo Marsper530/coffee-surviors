@@ -978,6 +978,19 @@ def dispatch(method,action,b,token):
             if old:
                 if old['stage']!=stage or old['character_id']!=cid or old['request']!=b:raise Reject('intent',409)
                 return run_reply(con,a,old)
+            # A run that carries a group key is a party run, and the group
+            # key has to be one the server minted for a roster this
+            # account is on.  The client sends the key back, so without
+            # this check a client could put a key it was never given
+            # into its run and land in the shared pool of somebody else's
+            # trip -- and settle for loot it never fought for.
+            gk=b.get('party')
+            if gk is not None:
+                if not isinstance(gk,str) or not gk:raise Reject('party',403)
+                session=group_restore(con,gk)
+                if session is None or aid not in session.members:
+                    print(f'run_party_refused aid={aid} gk={gk}',flush=True)
+                    raise Reject('party',403)
             rid=secrets.token_urlsafe(24)
             con.execute('INSERT INTO localro.runs(id,account,key,character_id,stage,request) VALUES(%s,%s,%s,%s,%s,%s)',(rid,aid,key,cid,stage,Jsonb(b)))
             current=con.execute('SELECT * FROM localro.runs WHERE id=%s',(rid,)).fetchone()
