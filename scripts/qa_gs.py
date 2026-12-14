@@ -27,7 +27,7 @@ import subprocess
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
-FIXTURE=ROOT/'scripts/fixtures/qa-gs-geffen.json'
+FIXTURES=ROOT/'scripts/fixtures'
 
 # The QA stack this module falls back to when it runs on the host and
 # has no database driver of its own.
@@ -37,10 +37,10 @@ COMPOSE=['docker','compose','-p',PROJECT,'-f','compose.qa.yaml']
 
 def gear(stage='geffen'):
     """The gear set that carries a character over a stage's requirement."""
-    data=json.loads(FIXTURE.read_text('utf8'))
-    if data['stage']!=stage:
-        raise RuntimeError('the fixture holds the gear of %r, not %r' % (data['stage'],stage))
-    return data
+    path=FIXTURES/('qa-gs-%s.json' % stage)
+    if not path.exists():
+        raise RuntimeError('there is no Gearscore fixture for %r (%s is missing)' % (stage,path))
+    return json.loads(path.read_text('utf8'))
 
 
 def document_with_gear(doc,char_id,stage='geffen'):

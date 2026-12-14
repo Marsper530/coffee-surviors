@@ -1,0 +1,367 @@
+{
+  "stage": "pyramid",
+  "job": "swordsman",
+  "tier": 3,
+  "quality": 5,
+  "ilvl": 34,
+  "note": "The best set of the pool, measured with the engine own Gearscore rule.",
+  "inventory": [
+    {
+      "uid": "qa-gs-2107-5-10-2-4144",
+      "itemId": 2107,
+      "cards": [
+        4144,
+        null
+      ],
+      "quality": 5,
+      "affixes": [
+        {
+          "stat": "luk",
+          "value": 3
+        },
+        {
+          "stat": "agi",
+          "value": 3
+        },
+        {
+          "stat": "cd",
+          "value": 0.03
+        },
+        {
+          "stat": "flee",
+          "value": 0.03
+        },
+        {
+          "stat": "basic",
+          "value": 0.15
+        }
+      ],
+      "ilvl": 34,
+      "tier": 3,
+      "refine": 10,
+      "jewels": [
+        "b.hp.4",
+        "b.hp.4"
+      ]
+    },
+    {
+      "uid": "qa-gs-2291-5-10-2-4144",
+      "itemId": 2291,
+      "cards": [
+        4144,
+        null
+      ],
+      "quality": 5,
+      "affixes": [
+        {
+          "stat": "luk",
+          "value": 3
+        },
+        {
+          "stat": "dex",
+          "value": 3
+        },
+        {
+          "stat": "cd",
+          "value": 0.03
+        },
+        {
+          "stat": "discovery",
+          "value": 0.09
+        },
+        {
+          "stat": "skill",
+          "value": 0.12,
+          "skill": "shield_bash"
+        }
+      ],
+      "ilvl": 34,
+      "tier": 3,
+      "refine": 10,
+      "jewels": [
+        "b.hp.4",
+        "b.hp.4"
+      ]
+    },
+    {
+      "uid": "qa-gs-2607-5-0-0-",
+      "itemId": 2607,
+      "cards": [
+        null,
+        null
+      ],
+      "quality": 5,
+      "affixes": [
+        {
+          "stat": "str",
+          "value": 3
+        },
+        {
+          "stat": "agi",
+          "value": 3
+        },
+        {
+          "stat": "crit",
+          "value": 0.03
+        },
+        {
+          "stat": "spd",
+          "value": 0.03
+        },
+        {
+          "stat": "skill",
+          "value": 0.16,
+          "skill": "shield_bash"
+        }
+      ],
+      "ilvl": 34,
+      "tier": 3,
+      "refine": 0
+    },
+    {
+      "uid": "qa-gs-2403-5-10-2-4144",
+      "itemId": 2403,
+      "cards": [
+        4144,
+        null
+      ],
+      "quality": 5,
+      "affixes": [
+        {
+          "stat": "agi",
+          "value": 3
+        },
+        {
+          "stat": "str",
+          "value": 3
+        },
+        {
+          "stat": "crit",
+          "value": 0.03
+        },
+        {
+          "stat": "spd",
+          "value": 0.03
+        },
+        {
+          "stat": "skill",
+          "value": 0.16,
+          "skill": "magnum"
+        }
+      ],
+      "ilvl": 34,
+      "tier": 3,
+      "refine": 10,
+      "jewels": [
+        "b.hp.4",
+        "b.hp.4"
+      ]
+    },
+    {
+      "uid": "qa-gs-1477-5-10-2-4144",
+      "itemId": 1477,
+      "cards": [
+        4144,
+        null,
+        null,
+        null
+      ],
+      "quality": 5,
+      "affixes": [
+        {
+          "stat": "str",
+          "value": 3
+        },
+        {
+          "stat": "dex",
+          "value": 3
+        },
+        {
+          "stat": "cd",
+          "value": 0.03
+        },
+        {
+          "stat": "hp",
+          "value": 15
+        },
+        {
+          "stat": "basic",
+          "value": 0.15
+        }
+      ],
+      "ilvl": 34,
+      "tier": 3,
+      "refine": 10,
+      "jewels": [
+        "g.str.4",
+        "g.str.4"
+      ]
+    },
+    {
+      "uid": "qa-gs-20813-5-10-2-4144",
+      "itemId": 20813,
+      "cards": [
+        4144,
+        null
+      ],
+      "quality": 5,
+      "affixes": [
+        {
+          "stat": "int",
+          "value": 3
+        },
+        {
+          "stat": "vit",
+          "value": 3
+        },
+        {
+          "stat": "crit",
+          "value": 0.03
+        },
+        {
+          "stat": "discovery",
+          "value": 0.09
+        },
+        {
+          "stat": "skill",
+          "value": 0.18,
+          "skill": "magnum"
+        }
+      ],
+      "ilvl": 34,
+      "tier": 3,
+      "refine": 10,
+      "jewels": [
+        "b.hp.4",
+        "b.hp.4"
+      ]
+    },
+    {
+      "uid": "qa-gs-2246-5-10-2-4144",
+      "itemId": 2246,
+      "cards": [
+        4144,
+        null
+      ],
+      "quality": 5,
+      "affixes": [
+        {
+          "stat": "str",
+          "value": 3
+        },
+        {
+          "stat": "vit",
+          "value": 3
+        },
+        {
+          "stat": "cd",
+          "value": 0.03
+        },
+        {
+          "stat": "armor",
+          "value": 1.2
+        },
+        {
+          "stat": "skill",
+          "value": 0.17,
+          "skill": "bash"
+        }
+      ],
+      "ilvl": 34,
+      "tier": 3,
+      "refine": 10,
+      "jewels": [
+        "b.hp.4",
+        "b.hp.4"
+      ]
+    },
+    {
+      "uid": "qa-gs-2307-5-10-2-4144",
+      "itemId": 2307,
+      "cards": [
+        4144,
+        null
+      ],
+      "quality": 5,
+      "affixes": [
+        {
+          "stat": "str",
+          "value": 3
+        },
+        {
+          "stat": "agi",
+          "value": 3
+        },
+        {
+          "stat": "cd",
+          "value": 0.03
+        },
+        {
+          "stat": "flee",
+          "value": 0.03
+        },
+        {
+          "stat": "basic",
+          "value": 0.15
+        }
+      ],
+      "ilvl": 34,
+      "tier": 3,
+      "refine": 10,
+      "jewels": [
+        "b.hp.4",
+        "b.hp.4"
+      ]
+    },
+    {
+      "uid": "qa-gs-2292-5-10-2-4144",
+      "itemId": 2292,
+      "cards": [
+        4144,
+        null
+      ],
+      "quality": 5,
+      "affixes": [
+        {
+          "stat": "str",
+          "value": 3
+        },
+        {
+          "stat": "int",
+          "value": 3
+        },
+        {
+          "stat": "crit",
+          "value": 0.03
+        },
+        {
+          "stat": "discovery",
+          "value": 0.09
+        },
+        {
+          "stat": "skill",
+          "value": 0.19,
+          "skill": "bash"
+        }
+      ],
+      "ilvl": 34,
+      "tier": 3,
+      "refine": 10,
+      "jewels": [
+        "b.hp.4",
+        "b.hp.4"
+      ]
+    }
+  ],
+  "equipped": {
+    "shield": "qa-gs-2107-5-10-2-4144",
+    "head_mid": "qa-gs-2291-5-10-2-4144",
+    "acc": "qa-gs-2607-5-0-0-",
+    "shoes": "qa-gs-2403-5-10-2-4144",
+    "weapon": "qa-gs-1477-5-10-2-4144",
+    "garment": "qa-gs-20813-5-10-2-4144",
+    "head_top": "qa-gs-2246-5-10-2-4144",
+    "armor": "qa-gs-2307-5-10-2-4144",
+    "head_low": "qa-gs-2292-5-10-2-4144"
+  }
+}
