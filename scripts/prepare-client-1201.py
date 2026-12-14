@@ -194,6 +194,45 @@ source += '\n' + rename_build_symbols(
 source += '\n' + rename_build_symbols(
     (ROOT / 'scripts/story-save.js').read_text('utf8'), ALIASES)
 
+# 18. The party flow field.
+#      The build's own flow field starts from the local player only, so a
+#      monster whose target is a teammate behind a wall walks around the
+#      wall towards the host instead of towards the teammate it is
+#      chasing.  The module below keeps a distance field for every
+#      teammate and puts the field of the target in place of the build's
+#      own field for the moment of one call, so the direction a monster
+#      walks is still computed by the code of the build.
+#
+#      The module is written against the walk grid it is given and names
+#      no minified symbol of the build, so it is appended unchanged: the
+#      alias map has nothing to rename in it, and a new official build
+#      cannot rename the code away.
+source += '\n' + (ROOT / 'scripts/party-flow.mjs').read_text('utf8')
+
+#      The wiring, in the two places the build reads a gradient.
+#
+#      18a. A monster that cannot see its target walks down the gradient of
+#           the build.  The gradient it walks down is now the one of the
+#           target it is chasing: the field of the local player when the
+#           target is the local player (the build's own field, unchanged),
+#           and the field of the teammate when the target is a teammate.
+#           The build's own `flowDir` computes the direction either way.
+patch(
+    'const A=this.walk.flowDir(p.x,p.y);A&&([j,N]=A)',
+    'const A=localPartyFlowDirFor(this,p,b)??this.walk.flowDir(p.x,p.y);A&&([j,N]=A)',
+    'party flow gradient')
+
+#      18b. The fields of the party are rebuilt before the monsters move.
+#           The build rebuilds its own field right after the player moves,
+#           and the fields of the party are rebuilt in the same tick, one
+#           field at a time so the cost stays close to the cost of the
+#           build's own field.
+patch(
+    'updateEnemies(e,t){var c,u,h,m,f,g,y;const s=this.player;this.buildSeparation();',
+    'updateEnemies(e,t){var c,u,h,m,f,g,y;const s=this.player;'
+    'localPartyFlowUpdate(this);this.buildSeparation();',
+    'party flow update')
+
 # 12b. Story rewards: the server offers the reward, the client keeps it as a
 #     preview until the normal save commits.
 #     Upstream 6c3e015 (11-30 build) patched three bundle sites:
