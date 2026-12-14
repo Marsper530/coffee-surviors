@@ -35,6 +35,31 @@ asks for is still the official one.
 
 ## Licence — what the upstream actually says
 
+**Update, 2026-12-14: the permission is settled.**  The facts below
+were checked on 2026-12-13 and are kept because they are the evidence.
+What changed since:
+
+- **Reven4nt is the author who first opened the source**, and this
+  repository's base is derived from it.  The whole chain — our base,
+  the official build, the partner deployment — descends from that one
+  author.
+- **Phil Chang (`irons163` / `Unknown-ai-game`), the author of the
+  partner deployment behind `ro.philforge.com`, has given his own
+  written consent for his source to be used**, and that consent is
+  published in the documents: his README carries a section titled
+  *「Fork 後發佈自己的網頁版」* that walks through creating a fork,
+  pointing GitHub Pages at it, editing `main` and letting the fork
+  deploy, and his server documentation allows `https://*.github.io` as
+  an origin so that every player's fork can join the same party service.
+  The code may be forked, modified and self-hosted, and that is invited
+  in as many words.
+
+So the modules that were kept out of the official build for want of a
+settled licence may now be integrated.  What follows is the record of
+how the question was settled, and of what it does **not** settle.
+
+---
+
 Checked on 2026-12-13 against both upstream repositories, their whole
 history, every tag, and the GitHub API metadata.
 
@@ -147,6 +172,66 @@ upstream README gives `hello@ro-survivors.com`, and a request for a
 licence file settles both the code and the art at once.  The alternative,
 which does not depend on the answer, is to export the same assets from a
 game client the player owns, through an export pipeline of our own.
+
+**What the 2026-12-14 permission does and does not change.**  It
+settles the *code* side of the partner deployment: Phil Chang's written
+consent, published in his own documents, covers forking, modifying and
+self-hosting his source, which is what we do with his modules.  Two
+things it does not settle, and both are recorded here so they are not
+mistaken for permissions:
+
+- **The official build's own header still reserves the code.**  The
+  fifteen chunks of the preserved official build open with
+  *"(c) 2026 Reven4nt. All rights reserved. Unauthorized copying,
+  modification, hosting or redistribution of this code is prohibited."*
+  That header is in the untouched offline backup, so it is the original
+  author's own notice.  The chain now runs through one author — Reven4nt
+  opened the source our base comes from — but the notice in the build we
+  ship still stands, and a formal licence file remains the clean way to
+  close it for the official chunks.
+- **The art is Gravity's.**  The maps, sprites and sounds are Ragnarok
+  Online client exports.  Neither Reven4nt nor Phil Chang can grant
+  those, and neither has tried to.  They are what the asset import
+  brings in, and they stay separable: everything lives under
+  `client/assets/` at the paths the upstream manifest gives them, and
+  the overlay manifest can be removed to leave the deployment exactly as
+  the official build is.
+
+So the modules may now be integrated; the art keeps the qualification
+it always had, and the licence file is still worth asking for.
+
+## What the partner deployment has that this deployment does not
+
+The partner deployment is at version 1.8.0 (2026-12-14) and carries
+75 `standalone-*.js` modules.  This deployment is a single bundled
+build, so the modules are not present as files here; the comparison is
+between the two **shipped bundles**.
+
+The partner deployment's `build/main-B5fPZH1M.js` is 1 991 155 bytes
+and keeps **44 unminified `../standalone-*.js` import slots**; the
+official chunk preserved in `reference/official-2026.12.01/` is
+1 806 935 bytes and keeps **none**.  That is the difference in form:
+the partner deployment ships the official build *with the extension
+points left open*, and the modules are loaded at run time through them.
+Our bundle was minified with the slots closed, so there is nothing to
+import into as it stands.
+
+Features the partner deployment has and this deployment does not:
+
+| Feature | Partner | Here |
+| --- | --- | --- |
+| World boss (the Ant Queen), full-server health, last-hit and participation rewards | yes | no |
+| PVP with gear: 1v1 and 2v2, quick match and directed challenge, summoned monsters | yes | no |
+| Boss fury (enrage below half health) on the Geffen Floor 2 MVP | yes | no |
+| T4 stage "Geffen Basement, Floor 2", with its cards and drops | yes | no |
+| Ant Hell (Ant Nest), the Ant Queen pet and its card | yes | no |
+| Orc Village, Forest Labyrinth, Glast Heim and Geffen Dungeon stages | yes | no |
+| Awakening, falcon riding, mirrored images, card triggers, Biolab aura | yes | no |
+| Save-code, save-history and save-transfer UI; item pages; jeweler; presets | yes | no |
+| Four-player party, host handover, background handover, reconnect grace | yes | no (this deployment has its own four-player party) |
+| Second job (14 jobs, 84 skills, 42 trees) | yes | yes |
+| Pets, Endless Tower, arena, the pyramid stage | yes | yes |
+
 
 ## Re-importing
 
