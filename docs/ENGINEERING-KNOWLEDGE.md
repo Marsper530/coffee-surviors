@@ -454,4 +454,128 @@ host 端（QA venv）：`test-party`、`test-plaza-character`、`test-party-cap`
 
 **順帶確認的缺口（不是缺陷）：** 原版會送 `disc`，我們的 server 忽略它（安全）。jewel 機制（背包、`jbreak` 合成、`jset`/`junset` 鑲嵌、`jewel_*` 圖示）已完整。
 
-**一般 run cap 與 Arena 規則仍需檢視** —— 評估只覆蓋上述四項。
+**一般 run cap 與 Arena 規則仍需檢視** —— 評估只覆蓋上述四項。（已於 2026-12-14 完成，見 §11。）
+
+
+---
+
+## 11. Official `Fl(i)`、一般 run cap 與 Arena 規則的差異檢視（2026-12-14）
+
+§10 留下的三個待檢視項目已完成。全部結論都來自 build 本身與上游 repo 的原始碼，
+不是推測。
+
+### 11.1 官方 build 自己的 gear cap：`Fl(i) = 100000 × i`
+
+`Fl` 在 build 裡是 `soul_linker` 匯出的 `XX`：
+
+```js
+const ZO = 1e5, XX = t => Math.floor(ZO * t + 1e-6);
+```
+
+`main` bundle 把它 import 成 `g3 as Fl`，用處只有兩處：
+
+- `if (!f && this.mobLoot >= Fl(i)) break;` —— 難度索引 `i` 的每局裝備上限。
+- 說明文字：「一般怪物與菁英在最低難度時每局最多掉落 `${md}` 件，全部拉滿時最多 `${Fl(2)}` 件」。
+
+實測值（`scripts/probe-gear-cap.mjs`，直接從 build 取）：
+
+| 呼叫 | 值 |
+|---|---|
+| `Fl(0)` | 0 |
+| `Fl(1)` | 100000 |
+| `Fl(2)` | 200000 |
+| `Fl(3)` | 300000 |
+| `Fl(4)` | 400000 |
+
+**這不是一個會生效的限制。** 官方 UI 自己寫的「最高難度每局最多 20 萬件」永遠碰不到。
+唯一的例外是難度索引為 0 的情況，而難度索引是 `Dr(difficulty)`，正常 run 恆為 1 以上。
+
+### 11.2 我們的 `run_cap` 與上游的兩個版本
+
+我們的 `standalone.py:1199`：
+
+```python
+return {'mob': max(4, math.ceil(4*mult)), 'card': 4, 'boss': {...}}
+```
+
+上游 repo 的 `standalone.py` 同一個函式有兩個版本：
+
+| 版本 | 一般 run 的 cap |
+|---|---|
+| baseline `6a755de` | `max(4, math.ceil(4*mult))` —— **與我們完全相同** |
+| 之後 `7c4656b` / `f9b1819` / `9d8a8a5` | `unlimited = 2**53-1` —— 無上限 |
+
+所以 §10 記的「參考 repo 改成無限 cap」是真的，但**我們的版本就是上游 baseline 的原版**。
+上游改成無上限是它自己的後來決定，不是原版 client 的規則。
+
+### 11.3 放寬 cap 的實際影響很小（這是不吸收上游改動的理由）
+
+`scripts/probe-mob-cap.mjs` 用 client 自己的掉落演算法量了三個 tier-3 關卡一輪的供給：
+
+| mob cap | garment/run | 九件套裝需要 | 單局產出件數 |
+|---|---|---|---|
+| 4（現在） | 0.384 | 23 輪 | 2.68 |
+| 6 | 0.437 | 21 輪 | 2.68 |
+| 8 | 0.446 | 20 輪 | 2.68 |
+| 12 | 0.452 | 20 輪 | 2.68 |
+| 32 | 0.452 | 20 輪 | 2.68 |
+| 1000 | 0.452 | 20 輪 | 2.68 |
+
+**cap 從 4 放寬到無上限，套裝只從 23 輪變 20 輪（快 13%）。** 而且瓶頸從來不是 cap：
+寶石兩排只要 6.7 輪，遠比裝備快。cap 放寬到 8 之後就完全不動了。
+在這個遊戲裡「每局只掉 4 件」本來就綁不住供給——真正的限制是怪的數量與掉率。
+
+⇒ **不吸收上游的無上限 cap。** 理由不是「原版 client 的規則」這句話（那句話不精確），
+而是：**放寬只快 13%，而且會讓每局結算的掉落數字與既有紀錄不可比**，收益遠小於代價。
+
+### 11.4 Arena 規則：我們比上游嚴謹，不吸收
+
+上游的 arena 分支（`9d8a8a5`）：
+
+```python
+if mult != 1 or request.get('speed',1) != 1 or request.get('easy') or request.get('t3') or request.get('sl'):
+    raise Reject('bad')
+```
+
+我們的（`standalone.py:1178`）：
+
+```python
+if request.get('mult',1) != 1: raise Reject('difficultyLimit', 409, limit=1)
+if request.get('speed',1) != 1 or request.get('easy') or request.get('t3') or request.get('sl'):
+    raise Reject('bad')
+```
+
+差異只有兩處，兩處都是我們比較好：
+
+1. **難度超標**：上游回 `bad`（格式錯誤），我們回 `difficultyLimit` 409 並附 `limit=1`。
+   玩家看得到「難度上限是 1」，而不是一句無意義的「格式錯誤」。
+2. **稀有 boss 納入 boss cap**：上游的 arena boss cap 是空字典 `{}`；
+   我們把 stage 的 `rare` boss 也算進去（見 `standalone.py:1190` 的註解）。
+
+⇒ **不吸收。** 上游的 arena 分支是我們的子集。
+
+### 11.5 一個必須記下的陷阱：`var/prodstates.json` 不是官方 capture
+
+`var/prodstates.json` 裡的 `drops.cap` 寫著 `{"mob": 11, "card": 4, ...}`，
+很容易被誤讀成「官方 server 送 11」。**它不是。**
+
+`11` 正是**我們自己的公式**在 `mult = 2.75` 時的結果：`ceil(4 × 2.75) = 11`。
+而且 `who` 欄位是 `acct3` / `acct5` 這種佔位名稱，不是真實玩家。
+官方 capture（`reference/official-ws/`）裡**完全沒有** `drops` 欄位——
+那些 frame 只有大廳的 `moves` / `chat` / `join` / `leave` / `look`，沒有任何 run 起始影格。
+
+⇒ 官方的 run cap **沒有 capture 可比**。我們只能靠 build 自己的 `Fl(i)` 判斷，
+而 `Fl(i)` 告訴我們的是「官方 client 自己的上限是 10 萬量級，永遠不會生效」。
+這反而支持維持現況。
+
+### 11.6 這一輪的結論
+
+三項都檢視完了，**沒有需要吸收上游的改動**：
+
+| 項目 | 結論 |
+|---|---|
+| Official `Fl(i)` | `Fl(i) = 100000 × i`，永不生效；我們的 server cap 才是真實限制 |
+| 一般 run cap | 維持 `max(4, ceil(4*mult))`；放寬只快 13%，收益小於「結算數字不可比」的代價 |
+| Arena 規則 | 我們比上游嚴謹（`difficultyLimit` 409 + 稀有 boss 納入 cap），上游是子集 |
+
+新增 `scripts/probe-gear-cap.mjs`：直接從 build 取 `Fl` 的數值，不靠猜。
