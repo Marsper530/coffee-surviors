@@ -280,3 +280,23 @@
 
 - 2026-12-02：掉落修復綁定 HEAD `f683b0540b3328170da1b201492fbec7bbc96e7a` 加本次 diff；`scripts/test-loot.py` 隔離 PostgreSQL／HTTP 3 案例 PASS（3.604 秒），涵蓋裝備與卡片、同時重送一次交付、保存／登出／重登、三關召喚、非本關怪物／負數／超額／時間／越權拒絕不寫入。原版龍蠅的召喚技能實際執行後擊殺 6 隻 chonchon，`scripts/test-loot-ui.cjs grant` PASS：真實創角與隊長入口、原版 RNG seed 12345 的測試擊殺、3 件裝備結算圖片、背包相等、收據重送及重登；`reject` PASS：故意混入非本關 kraken_leg，HTTP 400，顯示結算未完成而非空掉落、背包不變，兩者 pageErrors=0。測試是隔離的受控擊殺／結算驗證，沒有把 5 秒內的合成戰鬥宣稱為自然完整通關；探查時不合法的加速時間／擊殺數曾觸發 clock/kills，另一次新角色入場 400 bad，均不記 PASS，最終合法案例才列入。未逐關完整自然通關，未在使用者另一台電腦驗證。舊零掉落案例漏掉召喚閉包，後續調整關卡、首領技能／召喚或 loot 契約時觸發這組回歸；尚未接入 CI。
   **版本與部署：**standalone.py SHA-256 `357eb8894f63719e989205271490c997796c58a219c08b6fa1ca28e456938ea7`；native-engine `e72490c7d06f0db09ae6f19624a92b30b4cfaf53eb648c614529fa207e4e606d`；client 主程式 `6580605ee91cb564e290e7a346548fd0ca6fc78e634967965ad3281b34cd56ce`。完整來源／測試 hash 於私人 `var/loot-verification.json`；畫面 `var/loot-grant.png`、`var/loot-reject.png`。已保留本機 8787 資料庫，複製 Python 與原生規則後以 `docker compose restart -t 45 web` 更新，核對執行檔及 HTTP 提供的 client bytes 符合被測版本；既有分頁需重新整理。其他電腦更新完整來源、執行 Start-Coffee 重建 web，再重開分頁；不要只更新 client 或刪除 volume。原版掉率與既有存檔均未調整，先前被拒絕且未保存的掉落不能由本次修復自動補發。
+
+- 2026-12-14：**金字塔關卡正式部署**（commit `cd94fa1`）。金字塔以 **tier-3 一般可玩關卡** 上線（非 story stage：
+  story protocol 會抑制寶石掉落，而金字塔是 tier-3 線的獎勵關卡）。client build 與 `client/rules.json` 經
+  `client/` 唯讀 bind mount 掛載，server 的 `RULES` 於啟動時讀入（`standalone.py:45`）。
+  - **部署前**：正式庫唯讀盤點 —— `runs` 近 30 分鐘無進行中（0）、`group_sessions.settling` 0、最近一次 run 為
+    09-05 前 9 小時（正式環境當時無人）；庫存盤點 235 帳號 / 342 runs / 3926 writes / max_rev 2779。
+  - **部署**：`scripts/deploy-web-when-idle.sh`（重建 image + 重建 web container），container 於
+    2026-12-14T01:06:53Z 重啟，`/api/health` 回 `{"ok":true,...}`；container 內 `coop.py`
+    SHA-256 `bde13f0ec15d1e34c5ce98b3961dbd09459cbb59b2e2fe0ae22d76d29bceddfe` 與主機相符；
+    重啟後 server log 無 error／traceback。
+  - **部署後驗證**：served build 含 `pyramid`；served `rules.json` 的 `stages.pyramid` 為
+    `map:pyramid bgm:glast runLength:540 mood:cave`、bosses `ghostring@180 / deviling@360 / osiris@540`、
+    6 段 waves、`bossHp {ghostring:315789, deviling:631579, osiris:8421053}`、
+    `mobCurve {like:payon_cave, mult:1.726725}`；`osiris` drops `2235/1460/1613`。
+    引擎實算門檻：`geffen 280`、`goblin_throne 340`、`pyramid 1200`（皆 tier-3，無裝備角色 gs=0）。
+    素材 HTTP 200：`maps/pyramid/map.json`、`sprites/pyramid/mummy.png`、`sprites/pyramid/mimic.png`、
+    `bgm/glast.mp3`、`manifest.json`、`manifest-philforge.json`。
+  - **正式庫未寫入**：部署前後盤點一致（235 / 342 / 3926 / max_rev 2779）。
+  - **授權**：上游程式碼快照 `reference/philforge/modules/` 未入版控（`.gitignore`），僅留
+    `reference/philforge/modules-lock.json` 記雜湊與來源（5 檔雜湊逐一比對相符）；金字塔只用上游**資料**。
