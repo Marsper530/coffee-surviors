@@ -14,3 +14,10 @@ reference/official-ws/history/
 
 # local QA venv for the isolated acceptance stack
 .qa-venv/
+
+# The upstream behavioural modules of the partner deployment.  They are
+# a snapshot of third-party code whose licence is not settled, so they
+# stay out of the history.  `reference/philforge/modules-lock.json`
+# records their hashes and their source, and the pyramid uses only the
+# *data* of that upstream, not its code.
+reference/philforge/modules/

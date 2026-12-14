@@ -12,12 +12,19 @@ from pathlib import Path
 import json
 import re
 import shutil
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 client = ROOT / 'client'
 OFFICIAL = ROOT / 'reference/official-2026.12.01'
 main = client / 'build/main-B5fPZH1M.js'
 source = (OFFICIAL / 'build/main-B5fPZH1M.js').read_text('utf8')
+
+# The pyramid is defined once, in `scripts/pyramid_data.py`, and both this
+# generator and `scripts/add-pyramid-stage.py` read it: the build gets the
+# stage, the server gets the same stage in its own rule file.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pyramid_data  # noqa: E402
 
 ALLOWED_HOSTS = '["127.0.0.1","localhost","[::1]","100.122.233.2","chenmac-mini.tail600973.ts.net"]'
 
@@ -484,6 +491,34 @@ patch(
     'const i=ce=new mU(n,Oc(e),o,e.name,Es);window.__lobby=ce;',
     'lobby test hook')
 
+# 14f. The Morroc Pyramid stage.
+#      The build keeps the pyramid in its catalog (`We`) but, unlike every
+#      other entry of that catalog, it does not expand it with `sn(...)`,
+#      so it has no `map` and the client draws its card as "Próximamente":
+#      the stage can be seen but not entered.  Giving it a playable
+#      definition and expanding it with `sn(...)` is what opens it.
+#
+#      The stage itself is defined once, in `scripts/pyramid_data.py`, and
+#      the server's own rule file (`client/rules.json`, written by
+#      `scripts/add-pyramid-stage.py`) reads the very same definition, so
+#      the client and the server settle the same run.
+patch(
+    '{id:"pyramid",name:"Pirámides de Morroc",place:"Desierto de Morroc",'
+    'levels:"41–50",tier:3,monsters:["zombie","orc_skeleton"],'
+    'minis:[{id:"ghostring"},{id:"deviling"}],mvp:{id:"osiris"},gsMin:1200}',
+    '{id:"pyramid",name:"Pirámides de Morroc",place:"Desierto de Morroc",'
+    'levels:"41–50",tier:3,gsMin:1200,...sn("pyramid")}',
+    'pyramid catalog entry')
+
+#      The race, the element and the size of the five new monsters of the
+#      stage.  The build reads them from its kind table (`jr`) when it
+#      draws the tooltip of a monster and when it decides the multiplier
+#      of a hit against it.
+patch(
+    'baby_desert_wolf:te("brute","fire","small")',
+    'baby_desert_wolf:te("brute","fire","small"),' + pyramid_data.js_kinds(),
+    'pyramid monster kinds')
+
 # 15. Native engine: strip the upstream boot and wire the local simulation.
 boot = 'LV().catch('
 assert source.count(boot) == 1, 'boot anchor'
@@ -561,6 +596,57 @@ overlay_new = ('this.manifest=await(await fetch(`${Ys}manifest.json${a}`)).json(
 assert party_src.count(overlay_old) == 1, 'overlay manifest anchor'
 party_chunk.write_text(party_chunk.read_text('utf8').replace(overlay_old, overlay_new), 'utf8')
 patched.append('philforge overlay manifest')
+
+# 17d. The Morroc Pyramid stage in the shared bundle.
+#      The shared bundle holds the four tables the stage needs:
+#        u1  the playable stage table (exported as `pt`),
+#        _l  the monster table (exported as `Xe`),
+#        Ff  the drop table (exported as `qi`),
+#        wX  the name of the maps (exported as `cK`).
+#      Every anchor below was read out of the 12-01 bundle and is unique
+#      in it.  The stage is defined once, in `scripts/pyramid_data.py`,
+#      which the server's own rule file reads as well, so the client and
+#      the server settle the very same run.
+bundle_src = party_chunk.read_text('utf8')
+
+# The stage itself.  It goes in front of `endless`, the last entry of
+# the playable stage table, so the order of the table stays the order of
+# the stages.
+stage_old = ('},endless:{map:"endless",bgm:"endless",'
+             'waves:[{from:0,to:1e9,pool:["poring"],perSecond:0,maxAlive:0}],'
+             'bosses:[],runLength:1e9}}')
+assert bundle_src.count(stage_old) == 1, 'pyramid stage anchor'
+bundle_src = bundle_src.replace(
+    stage_old,
+    '},' + pyramid_data.js_stage() + ',' + stage_old[2:])
+patched.append('pyramid stage')
+
+# The five monsters of the stage.  They go after `zombie`, the monster of
+# the same line the pyramid stands on.
+monster_old = ('Q({id:"zombie",name:"Zombie",level:26,hp:2875,speed:55,'
+               'damage:28,exp:15,radius:18,undead:!0})')
+assert bundle_src.count(monster_old) == 1, 'pyramid monster anchor'
+bundle_src = bundle_src.replace(
+    monster_old, monster_old + ';' + pyramid_data.js_monsters())
+patched.append('pyramid monsters')
+
+# The gear of the stage: the five monsters and the MVP of the stage.
+drop_old = 'zombie:[{id:2212,rate:30},{id:2608,rate:30}]'
+assert bundle_src.count(drop_old) == 1, 'pyramid drop anchor'
+bundle_src = bundle_src.replace(
+    drop_old, drop_old + ',' + pyramid_data.js_drops())
+patched.append('pyramid drops')
+
+# The name of the map, the way the build names every other map.
+name_old = 'goblin_pit:"Trono goblin",festival:"Louyang"}'
+assert bundle_src.count(name_old) == 1, 'pyramid map name anchor'
+bundle_src = bundle_src.replace(
+    name_old,
+    'goblin_pit:"Trono goblin",festival:"Louyang",'
+    + pyramid_data.js_map_name() + '}')
+patched.append('pyramid map name')
+
+party_chunk.write_text(bundle_src, 'utf8')
 
 (client / 'status.json').write_text('{"state":"ok"}', 'utf8')
 (client / 'sw.js').write_text(

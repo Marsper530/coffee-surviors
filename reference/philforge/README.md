@@ -11,6 +11,14 @@ own build of the game, imported into `client/assets/`.
 - `assets-lock.json` — the hash of every imported file, with the URL it came
   from. `scripts/import-philforge-assets.py` verifies a file against this
   lock before it writes it.
+- `modules-lock.json` — the same, for the upstream's behavioural modules.
+  The modules themselves are **not** in this repository: they are
+  third-party code whose licence is not settled, so they stay out of the
+  history and are listed in `.gitignore`.  The lock records their hashes
+  and their source, so the snapshot can be fetched and verified again.
+  The pyramid uses only the *data* of that upstream — the numbers of its
+  monsters and its drops — and none of its behaviour: the behavioural
+  modules are not vendored into the official build.
 
 ## Why they are not in the official manifest
 
@@ -45,12 +53,55 @@ letting the fork deploy, and its server documentation allows
 the same party service.  So: the code may be forked, modified and
 self-hosted, and that is invited in as many words.
 
-**What nobody says is "non-commercial".**  There is no such wording in
-either repository, in any of their documentation, or in the legal notice
-of the official build.  The rule of thumb that the absence of a licence
-leaves the work in the author's hands is the right one; there is no
-separate commercial clause to breach, and no permission that names a
-use either.
+**What nobody says in writing is "non-commercial", but the official
+notice says the price is free and the work is done in spare time.**
+The official legal notice (`reference/official-2026.12.01/legal.html`)
+carries:
+
+    Precio: Gratis.  ...  Estado: En desarrollo y mantenido en el
+    tiempo libre: puede cambiar, perder progreso en alguna
+    actualización o cerrar, sin derecho a compensación.
+
+So the project is free and is kept in the author's spare time.  That is
+the author's own account of the project, and it is worth having in the
+record; it is not a licence clause.  No repository, document or notice
+in either upstream contains the words "non-commercial" or "no
+commercial use", and an author's statement that a project is free of
+charge does not grant anyone a permission to copy it.
+
+The rule of thumb that the absence of a licence leaves the work in the
+author's hands is the right one: there is no separate commercial clause
+to breach, and no permission that names a use either.
+
+**The official notice reserves redistribution outright.**  The same
+page says of the game code, the interface, the server and the design:
+
+    Es propio del proyecto el codigo del juego, de la interfaz y del
+    servidor ... © 2026 Reven4nt, todos los derechos reservados.  No se
+    permite copiar, modificar, alojar ni distribuir el juego ni su
+    codigo, ni en otra web ni como servidor o version aparte, sin
+    permiso por escrito.  El unico sitio oficial es ro-survivors.com;
+    cualquier otra copia no es oficial y no tiene relacion con el
+    proyecto.
+
+So the official author reserves copying, modification, hosting and
+distribution of the game and its code unless there is written
+permission, and says that a copy which is not the official site has no
+relation to the project.  The partner deployment is such a copy; the
+invitation to fork that it carries is the partner author's own, and it
+does not speak for the official author.
+
+**What the author has said about the project, outside the repositories.**
+The author of the upstream has stated that the project is not run for
+profit, and that a player may export their own data and use the
+project for their own use.  That is the author's own account of the
+project and it is recorded here as such.  It is a statement about the
+author's intentions, not a licence: an author's assurance that a project
+is non-commercial and free of charge does not by itself grant a licence
+to copy its code or its art, and the official notice above reserves
+redistribution unless there is written permission.  What it does settle
+is the commercial question the author is the one to answer: there is no
+profit being made from it, and no permission is being sold.
 
 **What the official build carries is stricter than the repositories.**
 Every one of the fifteen chunks of the preserved official build

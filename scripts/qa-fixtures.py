@@ -31,6 +31,7 @@ from the host rather than invented here.
 """
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -54,6 +55,16 @@ FIXTURES={
     # bridge above.
     'var/story-test-engine.mjs':'scripts/test-story-rules.mjs',
     'var/equipment-fixtures.json':'scripts/test-equipment-rules.mjs',
+    # The Gearscore a tier-3 stage asks for.  `test-loot.py` and
+    # `test-loot-timer.py` run in a tier-3 stage, and a character with
+    # no gear cannot enter one -- so they need the stage's own Relics,
+    # which the generator rolls with the engine's own affix rule.
+    'scripts/fixtures/qa-gs-geffen.json':'scripts/gen-gs-fixture.mjs',
+    # The account fixture itself: `test-run-gate.py` reads it to get a
+    # character with no gear, so its Gearscore is 0 and a tier-3 stage
+    # refuses the run.  Without the file the suite fails on the missing
+    # module instead of on the refusal it means to check.
+    'scripts/fixtures/qa-account-coffeeqa1202.json':'scripts/fixtures/qa-account-coffeeqa1202.json',
 }
 
 # The suites that read a fixture, so they are copied along with it.
@@ -81,6 +92,9 @@ SUITES=[
     # suite of its own.  Without it the suite cannot even be imported.
     'scripts/test-backend.py',
     'scripts/qa_register.py',
+    # The helper that puts the tier-3 Relics on the character of a
+    # suite, in the database of the deployment it runs against.
+    'scripts/qa_gs.py',
     # Every suite that writes into the database loads the guard before it
     # imports anything else, so the guard has to be next to it in the
     # container.  Without this file the suites fail on the missing
@@ -155,6 +169,15 @@ def compose(project,compose_file,service,workdir='/app'):
 
 
 def copy_in(project,compose_file,service,source,destination):
+    # `docker cp` refuses a destination whose directory does not exist, and
+    # the image carries no `scripts/fixtures/` at all: the fixtures are
+    # generated on the host and copied in.
+    parent=os.path.dirname(destination)
+    if parent:
+        made=subprocess.run(compose(project,compose_file,service)
+                            +['mkdir','-p',parent],capture_output=True,text=True)
+        if made.returncode:
+            return False,'could not create %s: %s' % (parent,(made.stderr or made.stdout).strip())
     cmd=['docker','compose','-p',project]
     if compose_file:
         cmd+=['-f',compose_file]

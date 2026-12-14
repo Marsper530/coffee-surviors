@@ -36,6 +36,7 @@ _guard=_load_guard(__file__)
 _guard.require_isolated_env()
 
 import qa_register
+import qa_gs
 
 class LootContracts(unittest.TestCase):
     @classmethod
@@ -51,6 +52,12 @@ class LootContracts(unittest.TestCase):
         status,cls.account=qa_register.register(cls.call,dict(name=cls.name,password=cls.password,doc=cls.doc))
         assert status==200,cls.account
         cls.token=cls.account['token']
+        # Two of the cases below run in `geffen`, which is a tier-3 stage
+        # and refuses a character whose Gearscore is under its 280.  A
+        # character that grinds the tier-2 stages tops out around 139 GS,
+        # so the gear has to be handed to it: the stage's own Relics,
+        # rolled by the engine's own affix rule.
+        qa_gs.grant(cls.account['id'],cls.cid,'geffen')
 
     @classmethod
     def call(cls,action,body=None,token=None,method=None):

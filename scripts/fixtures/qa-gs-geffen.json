@@ -1,0 +1,300 @@
+{
+  "stage": "geffen",
+  "tier": 3,
+  "quality": 4,
+  "ilvl": 34,
+  "job": "swordsman",
+  "note": "The Relics of the stage own drop pool, rolled by the engine own affix rule.",
+  "inventory": [
+    {
+      "uid": "qa-gs-1452",
+      "itemId": 1452,
+      "cards": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "quality": 4,
+      "affixes": [
+        {
+          "stat": "int",
+          "value": 3
+        },
+        {
+          "stat": "vit",
+          "value": 3
+        },
+        {
+          "stat": "cd",
+          "value": 0.03
+        },
+        {
+          "stat": "discovery",
+          "value": 0.09
+        },
+        {
+          "stat": "basic",
+          "value": 0.15
+        }
+      ],
+      "ilvl": 34,
+      "tier": 3,
+      "refine": 0
+    },
+    {
+      "uid": "qa-gs-2329",
+      "itemId": 2329,
+      "cards": [
+        null,
+        null
+      ],
+      "quality": 4,
+      "affixes": [
+        {
+          "stat": "int",
+          "value": 3
+        },
+        {
+          "stat": "agi",
+          "value": 3
+        },
+        {
+          "stat": "crit",
+          "value": 0.03
+        },
+        {
+          "stat": "discovery",
+          "value": 0.09
+        },
+        {
+          "stat": "basic",
+          "value": 0.15
+        }
+      ],
+      "ilvl": 34,
+      "tier": 3,
+      "refine": 0
+    },
+    {
+      "uid": "qa-gs-2110",
+      "itemId": 2110,
+      "cards": [
+        null,
+        null
+      ],
+      "quality": 4,
+      "affixes": [
+        {
+          "stat": "str",
+          "value": 3
+        },
+        {
+          "stat": "luk",
+          "value": 3
+        },
+        {
+          "stat": "cd",
+          "value": 0.03
+        },
+        {
+          "stat": "armor",
+          "value": 1.2
+        },
+        {
+          "stat": "skill",
+          "value": 0.13,
+          "skill": "magnum"
+        }
+      ],
+      "ilvl": 34,
+      "tier": 3,
+      "refine": 0
+    },
+    {
+      "uid": "qa-gs-2402",
+      "itemId": 2402,
+      "cards": [
+        null,
+        null
+      ],
+      "quality": 4,
+      "affixes": [
+        {
+          "stat": "str",
+          "value": 3
+        },
+        {
+          "stat": "dex",
+          "value": 3
+        },
+        {
+          "stat": "area",
+          "value": 0.03
+        },
+        {
+          "stat": "spd",
+          "value": 0.03
+        },
+        {
+          "stat": "skill",
+          "value": 0.11,
+          "skill": "sword_dance"
+        }
+      ],
+      "ilvl": 34,
+      "tier": 3,
+      "refine": 0
+    },
+    {
+      "uid": "qa-gs-5012",
+      "itemId": 5012,
+      "cards": [
+        null,
+        null
+      ],
+      "quality": 4,
+      "affixes": [
+        {
+          "stat": "str",
+          "value": 3
+        },
+        {
+          "stat": "dex",
+          "value": 3
+        },
+        {
+          "stat": "cd",
+          "value": 0.03
+        },
+        {
+          "stat": "hp",
+          "value": 15
+        },
+        {
+          "stat": "skill",
+          "value": 0.16,
+          "skill": "shield_bash"
+        }
+      ],
+      "ilvl": 34,
+      "tier": 3,
+      "refine": 0
+    },
+    {
+      "uid": "qa-gs-2502",
+      "itemId": 2502,
+      "cards": [
+        null,
+        null
+      ],
+      "quality": 4,
+      "affixes": [
+        {
+          "stat": "vit",
+          "value": 3
+        },
+        {
+          "stat": "luk",
+          "value": 3
+        },
+        {
+          "stat": "cd",
+          "value": 0.03
+        },
+        {
+          "stat": "hp",
+          "value": 15
+        },
+        {
+          "stat": "skill",
+          "value": 0.15,
+          "skill": "shield_bash"
+        }
+      ],
+      "ilvl": 34,
+      "tier": 3,
+      "refine": 0
+    },
+    {
+      "uid": "qa-gs-2296",
+      "itemId": 2296,
+      "cards": [
+        null,
+        null
+      ],
+      "quality": 4,
+      "affixes": [
+        {
+          "stat": "vit",
+          "value": 3
+        },
+        {
+          "stat": "luk",
+          "value": 3
+        },
+        {
+          "stat": "crit",
+          "value": 0.03
+        },
+        {
+          "stat": "hp",
+          "value": 15
+        },
+        {
+          "stat": "skill",
+          "value": 0.19,
+          "skill": "magnum"
+        }
+      ],
+      "ilvl": 34,
+      "tier": 3,
+      "refine": 0
+    },
+    {
+      "uid": "qa-gs-2604",
+      "itemId": 2604,
+      "cards": [
+        null,
+        null
+      ],
+      "quality": 4,
+      "affixes": [
+        {
+          "stat": "int",
+          "value": 3
+        },
+        {
+          "stat": "dex",
+          "value": 3
+        },
+        {
+          "stat": "crit",
+          "value": 0.03
+        },
+        {
+          "stat": "armor",
+          "value": 1.2
+        },
+        {
+          "stat": "skill",
+          "value": 0.12,
+          "skill": "bash"
+        }
+      ],
+      "ilvl": 34,
+      "tier": 3,
+      "refine": 0
+    }
+  ],
+  "equipped": {
+    "weapon": "qa-gs-1452",
+    "armor": "qa-gs-2329",
+    "shield": "qa-gs-2110",
+    "shoes": "qa-gs-2402",
+    "head_top": "qa-gs-5012",
+    "garment": "qa-gs-2502",
+    "head_mid": "qa-gs-2296",
+    "acc": "qa-gs-2604"
+  }
+}

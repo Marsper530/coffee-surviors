@@ -70,8 +70,11 @@
     無 gk 的普通 run 接受；不存在的 gk 拒絕（403）；gk 非字串拒絕（403）。
   - QA stack（`coffee-survivors-qa`／`compose.qa.yaml`）：`test-backend` 10/10、`test-party`、
     `test-party-cap`、`test-plaza-character`、`test-gearscore`、`test-party-start-scope` 全通過。
-  - **已知無關失敗**：`test-loot-timer.py` 在 QA 上失敗（`gsRequired` geffen need 280 gs 0）。
-    以未改動的碼重跑得到**同樣失敗**，是 tier-3 gate 加入後該 suite 未跟著更新（角色 level 1、空裝備），與本次修正無關，待修。
+  - **該 tier-3 失敗已修**：`test-loot-timer.py`／`test-loot.py` 原本在 QA 上以 `gsRequired`（geffen need 280 gs 0）失敗，
+    原因是 suite 的角色 level 1、空裝備，而 280 GS 只靠 tier-2 掉落永遠達不到（實測天花板約 139 GS，tier-2 池沒有 Relic）。
+    已補 `scripts/gen-gs-fixture.mjs`（以引擎自己的 affix 規則滾出該關自己的掉落池，8 件、524 GS，可重現）與
+    `scripts/qa_gs.py`（把裝備寫進 QA 資料庫的帳號 row，與 `test-run-gate.py` 同一路徑，因為 protocol 拒絕加入非 starter 的裝備）。
+    現況：`test-loot.py` 5/5、`test-loot-timer.py` PASS。
   **部署：**`scripts/deploy-web-when-idle.sh`（部署前 `localro.runs` 近 30 分鐘未結算 = 0、
   `localro.group_sessions` settling = 0）；容器內 `lobby.py` SHA-256 `20e607a11401fe92e27de712c84f619ad2cde1a7f217dafcd12eec11525a2b05`、
   `standalone.py` SHA-256 `b07f75a6089498e83c7002a96d05b980300f96cec275b0e82cb484c0f85826db`，與主機相符；

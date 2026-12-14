@@ -59,6 +59,7 @@ from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 import qa_register
+import qa_gs
 
 # The QA stack (8799) by default: this registers accounts, and the test
 # accounts must stay in the isolated QA database.
@@ -113,6 +114,11 @@ def main():
     assert status == 200, 'register failed: %r' % account
     token = account['token']
     aid = account['id']
+    # `geffen` is a tier-3 stage: it refuses a character whose Gearscore
+    # is under its 280.  The gear has to be handed to the character --
+    # the stage's own Relics, rolled by the engine's own affix rule --
+    # because no amount of tier-2 grinding reaches that number.
+    qa_gs.grant(aid, cid, STAGE)
 
     def start():
         key = 'timer-' + secrets.token_hex(12)

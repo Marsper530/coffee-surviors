@@ -1,0 +1,37 @@
+{
+  "source": "https://github.com/Unknown-ai-game/ro-survivors-github-page",
+  "commit": "998eccb9118e2ede34d7cc06961ba078f38f1b91",
+  "licence": "none published; the upstream README invites forking and self-hosting",
+  "files": {
+    "standalone-pyramid.js": {
+      "size": 11033,
+      "sha256": "c5b38f8627367b7e3a67d585bb66b2b3391dce713baa6f679e22a36431c0dd57",
+      "source_url": "https://raw.githubusercontent.com/Unknown-ai-game/ro-survivors-github-page/main/ro-survivors-frontend-2026-12-02/standalone-pyramid.js",
+      "commit": "998eccb9118e2ede34d7cc06961ba078f38f1b91"
+    },
+    "standalone-pyramid-player.js": {
+      "size": 4293,
+      "sha256": "ce6df4c591cacfb3d93c6512b511d5866e9dbacf56176639843cfa6e13a1ffe3",
+      "source_url": "https://raw.githubusercontent.com/Unknown-ai-game/ro-survivors-github-page/main/ro-survivors-frontend-2026-12-02/standalone-pyramid-player.js",
+      "commit": "998eccb9118e2ede34d7cc06961ba078f38f1b91"
+    },
+    "standalone-pyramid-status.js": {
+      "size": 6340,
+      "sha256": "0be32f0f16cf34e4fefb7a732288e564424d5f99eaebdbb229e900ca17c48de7",
+      "source_url": "https://raw.githubusercontent.com/Unknown-ai-game/ro-survivors-github-page/main/ro-survivors-frontend-2026-12-02/standalone-pyramid-status.js",
+      "commit": "998eccb9118e2ede34d7cc06961ba078f38f1b91"
+    },
+    "standalone-stage-state.js": {
+      "size": 6029,
+      "sha256": "fad27ef104e468385e17a85481ae9a78c9fb9e79510f62cd192e23bc336d1467",
+      "source_url": "https://raw.githubusercontent.com/Unknown-ai-game/ro-survivors-github-page/main/ro-survivors-frontend-2026-12-02/standalone-stage-state.js",
+      "commit": "998eccb9118e2ede34d7cc06961ba078f38f1b91"
+    },
+    "standalone-boss-fury.js": {
+      "size": 4659,
+      "sha256": "058e2c035664d87bbfec0e2cc7f96a609419f2e4031594ddc48a23d3101a901a",
+      "source_url": "https://raw.githubusercontent.com/Unknown-ai-game/ro-survivors-github-page/main/ro-survivors-frontend-2026-12-02/standalone-boss-fury.js",
+      "commit": "998eccb9118e2ede34d7cc06961ba078f38f1b91"
+    }
+  }
+}

@@ -131,6 +131,16 @@
   "zombie": 4038
  },
  "drops": {
+  "ancient_mummy": [
+   {
+    "id": 1216,
+    "rate": 50
+   },
+   {
+    "id": 1214,
+    "rate": 12
+   }
+  ],
   "angeling": [
    {
     "id": 2254,
@@ -781,6 +791,16 @@
     "rate": 20
    }
   ],
+  "isis": [
+   {
+    "id": 1505,
+    "rate": 80
+   },
+   {
+    "id": 2609,
+    "rate": 30
+   }
+  ],
   "kapha": [
    {
     "id": 2323,
@@ -989,6 +1009,16 @@
     "rate": 1000
    }
   ],
+  "matyr": [
+   {
+    "id": 2306,
+    "rate": 80
+   },
+   {
+    "id": 13011,
+    "rate": 5
+   }
+  ],
   "merman": [
    {
     "id": 1460,
@@ -997,6 +1027,16 @@
    {
     "id": 2205,
     "rate": 10
+   }
+  ],
+  "mimic": [
+   {
+    "id": 1708,
+    "rate": 35
+   },
+   {
+    "id": 2285,
+    "rate": 3
    }
   ],
   "moonlight": [
@@ -1015,6 +1055,16 @@
    {
     "id": 1477,
     "rate": 50
+   }
+  ],
+  "mummy": [
+   {
+    "id": 2212,
+    "rate": 30
+   },
+   {
+    "id": 2608,
+    "rate": 30
    }
   ],
   "munak": [
@@ -1053,6 +1103,20 @@
    {
     "id": 2607,
     "rate": 20
+   }
+  ],
+  "osiris": [
+   {
+    "id": 2235,
+    "rate": 6
+   },
+   {
+    "id": 1460,
+    "rate": 4
+   },
+   {
+    "id": 1613,
+    "rate": 2
    }
   ],
   "peco_egg": [
@@ -6157,6 +6221,17 @@
   }
  },
  "monsters": {
+  "ancient_mummy": {
+   "damage": 46,
+   "exp": 28,
+   "hp": 5400,
+   "id": "ancient_mummy",
+   "level": 40,
+   "name": "Ancient Mummy",
+   "radius": 18,
+   "speed": 90,
+   "undead": true
+  },
   "angeling": {
    "boss": "mini",
    "damage": 30,
@@ -6937,6 +7012,16 @@
    "radius": 18,
    "speed": 100
   },
+  "isis": {
+   "damage": 43,
+   "exp": 26,
+   "hp": 5000,
+   "id": "isis",
+   "level": 39,
+   "name": "Isis",
+   "radius": 18,
+   "speed": 82
+  },
   "kapha": {
    "damage": 30,
    "exp": 16,
@@ -7230,6 +7315,16 @@
    "scale": 1.5,
    "speed": 82
   },
+  "matyr": {
+   "damage": 34,
+   "exp": 20,
+   "hp": 3800,
+   "id": "matyr",
+   "level": 37,
+   "name": "Matyr",
+   "radius": 15,
+   "speed": 118
+  },
   "merman": {
    "damage": 18,
    "exp": 9,
@@ -7239,6 +7334,16 @@
    "name": "Merman",
    "radius": 17,
    "speed": 105
+  },
+  "mimic": {
+   "damage": 44,
+   "exp": 27,
+   "hp": 5200,
+   "id": "mimic",
+   "level": 40,
+   "name": "Mimic",
+   "radius": 17,
+   "speed": 110
   },
   "moonlight": {
    "boss": "mvp",
@@ -7251,6 +7356,17 @@
    "radius": 41,
    "scale": 1.5,
    "speed": 110
+  },
+  "mummy": {
+   "damage": 40,
+   "exp": 24,
+   "hp": 4600,
+   "id": "mummy",
+   "level": 38,
+   "name": "Mummy",
+   "radius": 18,
+   "speed": 55,
+   "undead": true
   },
   "munak": {
    "damage": 32,
@@ -9159,6 +9275,7 @@
     "live_peach_tree": 1034040,
     "mastering": 806889,
     "moonlight": 1396281,
+    "osiris": 716236,
     "penomena": 683481,
     "rice_cake_boy": 1075434,
     "skeleton_general": 869676,
@@ -9280,6 +9397,10 @@
     },
     {
      "id": "moonlight",
+     "t": 60
+    },
+    {
+     "id": "osiris",
      "t": 60
     },
     {
@@ -9785,6 +9906,136 @@
       "orc_lady"
      ],
      "to": 90
+    }
+   ]
+  },
+  "pyramid": {
+   "bgm": "glast",
+   "bossHp": {
+    "deviling": 631579,
+    "ghostring": 315789,
+    "osiris": 8421053
+   },
+   "bosses": [
+    {
+     "id": "ghostring",
+     "t": 180
+    },
+    {
+     "id": "deviling",
+     "t": 360
+    },
+    {
+     "id": "osiris",
+     "t": 540
+    }
+   ],
+   "climb": 2.059,
+   "gemExp": 1,
+   "hpClimb": 2.091,
+   "jobCap": 20,
+   "jobExp": 3,
+   "map": "pyramid",
+   "mobAtk": 0.857,
+   "mobCurve": {
+    "like": "payon_cave",
+    "mult": 1.726725
+   },
+   "mobDmg": 0.75,
+   "mobHp": 0.791,
+   "mood": "cave",
+   "mvpAt": [
+    102,
+    102
+   ],
+   "ramp": {
+    "damage": 0.3,
+    "early": {
+     "hp": 0.24,
+     "until": 60
+    },
+    "full": 450,
+    "gems": 0.25,
+    "hp": 0.104
+   },
+   "runLength": 540,
+   "start": [
+    102,
+    163
+   ],
+   "waves": [
+    {
+     "from": 0,
+     "maxAlive": 55,
+     "perSecond": 1.2,
+     "pool": [
+      "mummy",
+      "zombie"
+     ],
+     "to": 60
+    },
+    {
+     "from": 60,
+     "maxAlive": 97,
+     "perSecond": 2,
+     "pool": [
+      "mummy",
+      "zombie",
+      "isis",
+      "skel_soldier"
+     ],
+     "to": 120
+    },
+    {
+     "from": 120,
+     "maxAlive": 138,
+     "perSecond": 2.8,
+     "pool": [
+      "skel_soldier",
+      "isis",
+      "ancient_mummy",
+      "skel_archer"
+     ],
+     "to": 210
+    },
+    {
+     "from": 210,
+     "maxAlive": 193,
+     "perSecond": 3.6,
+     "pool": [
+      "isis",
+      "ancient_mummy",
+      "mimic",
+      "mummy",
+      "matyr"
+     ],
+     "to": 300
+    },
+    {
+     "from": 300,
+     "maxAlive": 248,
+     "perSecond": 4.6,
+     "pool": [
+      "ancient_mummy",
+      "mimic",
+      "isis",
+      "skel_archer",
+      "mummy"
+     ],
+     "to": 390
+    },
+    {
+     "from": 390,
+     "maxAlive": 300,
+     "perSecond": 5.6,
+     "pool": [
+      "ancient_mummy",
+      "mimic",
+      "isis",
+      "mummy",
+      "zombie"
+     ],
+     "to": 540
     }
    ]
   },
@@ -10461,20 +10712,30 @@
    "gsMin": 1200,
    "id": "pyramid",
    "levels": "41–50",
+   "map": "pyramid",
    "minis": [
     {
-     "id": "ghostring"
+     "id": "ghostring",
+     "t": 180
     },
     {
-     "id": "deviling"
+     "id": "deviling",
+     "t": 360
     }
    ],
    "monsters": [
+    "mummy",
     "zombie",
-    "orc_skeleton"
+    "isis",
+    "skel_soldier",
+    "ancient_mummy",
+    "skel_archer",
+    "mimic",
+    "matyr"
    ],
    "mvp": {
-    "id": "osiris"
+    "id": "osiris",
+    "t": 540
    },
    "name": "夢羅克金字塔",
    "place": "蘇克拉特沙漠",
