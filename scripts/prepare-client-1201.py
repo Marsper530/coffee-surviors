@@ -26,6 +26,11 @@ source = (OFFICIAL / 'build/main-B5fPZH1M.js').read_text('utf8')
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pyramid_data  # noqa: E402
 
+# The Orc Village stage is defined the same way: once, in
+# `scripts/orc_village_data.py`, which `scripts/add-orc-village-stage.py`
+# reads as well, so the client and the server settle the same run.
+import orc_village_data  # noqa: E402
+
 ALLOWED_HOSTS = '["127.0.0.1","localhost","[::1]","100.122.233.2","chenmac-mini.tail600973.ts.net"]'
 
 patched = []
@@ -558,6 +563,49 @@ patch(
     'baby_desert_wolf:te("brute","fire","small"),' + pyramid_data.js_kinds(),
     'pyramid monster kinds')
 
+# 14g. The Orc Village stage.
+#      The partner deployment has this stage and this deployment does
+#      not.  Its art is already here -- the map (`gef_fild10`), the two
+#      newcomers and the sounds came in with the asset import -- so what
+#      is missing is only the rule data and the catalog entry.
+#
+#      The stage is defined once, in `scripts/orc_village_data.py`, and
+#      the server's own rule file (`client/rules.json`, written by
+#      `scripts/add-orc-village-stage.py`) reads the very same
+#      definition.
+#
+#      The entry goes after `pyramid`, so the order of the catalog
+#      follows the order of the stages and matches the partner
+#      deployment's own catalog:
+#
+#          goblin_throne, pyramid, orc_village, labyrinth, glast_heim
+#
+#      The order is not cosmetic.  The unlock of a stage asks for the
+#      MVP of the stage before it (`Ym` in the build), so putting this
+#      entry in front of `pyramid` would make the Morroc Pyramid ask
+#      for the Kobold Leader instead of the Goblin King -- a change to
+#      a stage that is already deployed.  After `pyramid`, the ladder
+#      is the one the partner deployment has and the one this
+#      deployment already had.
+patch(
+    '{id:"pyramid",name:"Pirámides de Morroc",place:"Desierto de Morroc",'
+    'levels:"41–50",tier:3,gsMin:1200,...sn("pyramid")}',
+    '{id:"pyramid",name:"Pirámides de Morroc",place:"Desierto de Morroc",'
+    'levels:"41–50",tier:3,gsMin:1200,...sn("pyramid")},'
+    '{id:"orc_village",name:"Aldea orca",place:"Al oeste de Geffen",'
+    'levels:"44–48",tier:3,gsMin:400,...sn("orc_village")}',
+    'orc village catalog entry')
+
+#      The race, the element and the size of the two newcomers of the
+#      stage.  The build reads them from its kind table (`jr`) when it
+#      draws the tooltip of a monster and when it decides the multiplier
+#      of a hit against it.
+patch(
+    'baby_desert_wolf:te("brute","fire","small"),' + pyramid_data.js_kinds(),
+    'baby_desert_wolf:te("brute","fire","small"),' + pyramid_data.js_kinds()
+    + ',' + orc_village_data.js_kinds(),
+    'orc village monster kinds')
+
 # 15. Native engine: strip the upstream boot and wire the local simulation.
 boot = 'LV().catch('
 assert source.count(boot) == 1, 'boot anchor'
@@ -684,6 +732,46 @@ bundle_src = bundle_src.replace(
     'goblin_pit:"Trono goblin",festival:"Louyang",'
     + pyramid_data.js_map_name() + '}')
 patched.append('pyramid map name')
+
+# 14g. The Orc Village stage, in the same four tables of the shared
+#      bundle.  The anchors below are the ones the pyramid patch left
+#      behind, so they are unique in the patched bundle as well.
+#
+# The stage itself.  It goes in front of the pyramid, so the order of
+# the table stays the order of the stages.
+orc_stage_old = '},' + pyramid_data.js_stage() + ',endless:{map:"endless"'
+assert bundle_src.count(orc_stage_old) == 1, 'orc village stage anchor'
+bundle_src = bundle_src.replace(
+    orc_stage_old,
+    '},' + orc_village_data.js_stage() + ',' + pyramid_data.js_stage()
+    + ',endless:{map:"endless"')
+patched.append('orc village stage')
+
+# The two newcomers of the stage.  They go after `zombie`, the monster of
+# the same line the pyramid stands on.
+orc_monster_old = ('Q({id:"zombie",name:"Zombie",level:26,hp:2875,speed:55,'
+                   'damage:28,exp:15,radius:18,undead:!0})')
+assert bundle_src.count(orc_monster_old) == 1, 'orc village monster anchor'
+bundle_src = bundle_src.replace(
+    orc_monster_old,
+    orc_monster_old + ';' + orc_village_data.js_monsters())
+patched.append('orc village monsters')
+
+# The gear of the two newcomers: the gear of the role each of them
+# replaces, copied out of the drop table of the build.
+orc_drop_old = 'zombie:[{id:2212,rate:30},{id:2608,rate:30}]'
+assert bundle_src.count(orc_drop_old) == 1, 'orc village drop anchor'
+bundle_src = bundle_src.replace(
+    orc_drop_old, orc_drop_old + ',' + orc_village_data.js_drops())
+patched.append('orc village drops')
+
+# The name of the map, the way the build names every other map.
+orc_name_old = 'pyramid:"Pirámides de Morroc"}'
+assert bundle_src.count(orc_name_old) == 1, 'orc village map name anchor'
+bundle_src = bundle_src.replace(
+    orc_name_old,
+    'pyramid:"Pirámides de Morroc",' + orc_village_data.js_map_name() + '}')
+patched.append('orc village map name')
 
 party_chunk.write_text(bundle_src, 'utf8')
 

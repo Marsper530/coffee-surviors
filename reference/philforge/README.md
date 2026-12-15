@@ -53,6 +53,35 @@ What changed since:
   an origin so that every player's fork can join the same party service.
   The code may be forked, modified and self-hosted, and that is invited
   in as many words.
+- **The consent is the author's own reply, in public, on the
+  deployment's own Facebook page** (screenshot kept in this repository
+  as `reference/philforge/philforge-facebook-consent.jpg`).  The
+  question asked of him was whether *all* of his source could be used
+  by others for non-profit self-hosting, and his answer was:
+
+  > 我的部分沒問題，但我是建立在ro停留在原作者之上，然後原作者之上還有原廠，所以…請自行決定囉。
+
+  ("My part is no problem, but I built it on top of ro staying with the
+  original author, and above the original author there is the original
+  factory, so… please decide for yourself.")
+
+  Two things in that sentence are load-bearing and are recorded here so
+  that they are not read wider than they are:
+
+  1. **「我的部分」 — "my part."**  He consents to *his own* part of
+     the tree.  The original author's part above him, and the original
+     factory's part above that, are explicitly **not** his to give.
+     That is why the art stays separable below: the Ragnarok client
+     exports are the original factory's, not his.
+  2. **「請自行決定」 — "decide for yourself."**  He leaves the
+     downstream decision to us.  That is consent with the scope stated,
+     not a blanket licence, and it is also the reason the formal licence
+     file is still worth asking for: he pointed at the chain rather
+     than closing it.
+
+  The question itself was asked by `marsperyaya` — the account of this
+  deployment's own author — so the consent is between the two parties
+  that actually matter here.
 
 So the modules that were kept out of the official build for want of a
 settled licence may now be integrated.  What follows is the record of

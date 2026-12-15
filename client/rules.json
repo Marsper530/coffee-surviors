@@ -1105,6 +1105,34 @@
     "rate": 20
    }
   ],
+  "orc_archer": [
+   {
+    "id": 1704,
+    "rate": 25
+   },
+   {
+    "id": 2297,
+    "rate": 3
+   },
+   {
+    "id": 2411,
+    "rate": 5
+   },
+   {
+    "id": 2214,
+    "rate": 3
+   }
+  ],
+  "orc_baby": [
+   {
+    "id": 1355,
+    "rate": 5
+   },
+   {
+    "id": 2316,
+    "rate": 3
+   }
+  ],
   "osiris": [
    {
     "id": 2235,
@@ -7399,6 +7427,35 @@
    "radius": 16,
    "speed": 100
   },
+  "orc_archer": {
+   "damage": 45,
+   "exp": 25,
+   "hp": 5250,
+   "id": "orc_archer",
+   "level": 48,
+   "name": "Orc Archer",
+   "radius": 16,
+   "ranged": {
+    "arrow": 560,
+    "cd": 4.3,
+    "fx": "fx_arrow",
+    "radius": 0,
+    "range": 380,
+    "warn": 0,
+    "windup": 0.3
+   },
+   "speed": 60
+  },
+  "orc_baby": {
+   "damage": 42,
+   "exp": 23,
+   "hp": 4800,
+   "id": "orc_baby",
+   "level": 47,
+   "name": "Orc Baby",
+   "radius": 15,
+   "speed": 105
+  },
   "orc_hero": {
    "boss": "mvp",
    "damage": 50,
@@ -9481,6 +9538,131 @@
     }
    ]
   },
+  "orc_village": {
+   "bgm": "orc_village",
+   "bossHp": {
+    "high_orc": 1473684,
+    "kobold_leader": 789474
+   },
+   "bosses": [
+    {
+     "id": "kobold_leader",
+     "t": 180
+    },
+    {
+     "id": "high_orc",
+     "t": 390
+    }
+   ],
+   "climb": 2.059,
+   "gemExp": 0.68,
+   "hpClimb": 2.091,
+   "jobCap": 20,
+   "jobExp": 3,
+   "map": "gef_fild10",
+   "mobAtk": 0.857,
+   "mobCurve": {
+    "like": "goblin_camp",
+    "mult": 1.5
+   },
+   "mobDmg": 0.75,
+   "mobHp": 0.791,
+   "mood": "field",
+   "mvpAt": [
+    180,
+    390
+   ],
+   "ramp": {
+    "damage": 0.3,
+    "early": {
+     "hp": 0.24,
+     "until": 60
+    },
+    "full": 450,
+    "gems": 0.25,
+    "hp": 0.104
+   },
+   "runLength": 720,
+   "start": [
+    200,
+    186
+   ],
+   "waves": [
+    {
+     "from": 0,
+     "maxAlive": 55,
+     "perSecond": 1.2,
+     "pool": [
+      "orc_warrior",
+      "orc_lady",
+      "orc_baby"
+     ],
+     "to": 90
+    },
+    {
+     "from": 90,
+     "maxAlive": 97,
+     "perSecond": 2,
+     "pool": [
+      "orc_warrior",
+      "orc_lady",
+      "orc_archer",
+      "orc_skeleton"
+     ],
+     "to": 180
+    },
+    {
+     "from": 180,
+     "maxAlive": 138,
+     "perSecond": 2.8,
+     "pool": [
+      "orc_warrior",
+      "orc_lady",
+      "orc_skeleton",
+      "orc_archer"
+     ],
+     "to": 330
+    },
+    {
+     "from": 330,
+     "maxAlive": 193,
+     "perSecond": 3.6,
+     "pool": [
+      "orc_warrior",
+      "orc_lady",
+      "orc_archer",
+      "orc_skeleton",
+      "orc_baby"
+     ],
+     "to": 480
+    },
+    {
+     "from": 480,
+     "maxAlive": 248,
+     "perSecond": 4.6,
+     "pool": [
+      "orc_warrior",
+      "orc_lady",
+      "orc_skeleton",
+      "orc_archer",
+      "orc_baby"
+     ],
+     "to": 600
+    },
+    {
+     "from": 600,
+     "maxAlive": 300,
+     "perSecond": 5.6,
+     "pool": [
+      "orc_warrior",
+      "orc_lady",
+      "orc_skeleton",
+      "orc_archer"
+     ],
+     "to": 720
+    }
+   ]
+  },
   "payon": {
    "bgm": "payon",
    "bosses": [
@@ -10739,6 +10921,32 @@
    },
    "name": "夢羅克金字塔",
    "place": "蘇克拉特沙漠",
+   "tier": 3
+  },
+  {
+   "gsMin": 400,
+   "id": "orc_village",
+   "levels": "44–48",
+   "map": "gef_fild10",
+   "minis": [
+    {
+     "id": "kobold_leader",
+     "t": 180
+    }
+   ],
+   "monsters": [
+    "orc_warrior",
+    "orc_lady",
+    "orc_baby",
+    "orc_archer",
+    "orc_skeleton"
+   ],
+   "mvp": {
+    "id": "high_orc",
+    "t": 390
+   },
+   "name": "獸人村",
+   "place": "吉芬西側",
    "tier": 3
   },
   {
